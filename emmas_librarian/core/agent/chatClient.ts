@@ -1,3 +1,5 @@
+import { postJson, type HttpAnswer } from './postJson';
+
 export interface ToolCallRequest {
   id: string;
   name: string;
@@ -107,6 +109,9 @@ export function wireBody(request: ChatRequest): Record<string, unknown> {
   };
 }
 
+/** Longer than writing a whole 16k-token context at 14 tok/s (about 19 min); it only ends a server that hung. */
+export const MODEL_REPLY_TIMEOUT_MS = 30 * 60_000;
+
 /**
  * A model served by llama-server on this machine.
  *
@@ -115,20 +120,28 @@ export function wireBody(request: ChatRequest): Record<string, unknown> {
  *   const reply = await model.complete({ messages, tools, sampling: { temperature: 0.1 } });
  */
 export class LlamaServerChat implements ChatModel {
-  constructor(private readonly baseUrl: string) {}
+  constructor(
+    private readonly baseUrl: string,
+    private readonly timeoutMs: number = MODEL_REPLY_TIMEOUT_MS,
+  ) {}
 
   async complete(request: ChatRequest): Promise<ChatReply> {
     const started = Date.now();
-    const body = JSON.stringify(wireBody(request));
-    const response = await fetch(`${this.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body,
-    });
-    if (!response.ok)
+    const answer = await this.post(JSON.stringify(wireBody(request)));
+    if (answer.status !== 200)
       throw new Error(
-        `[ERR_MODEL_HTTP] llama-server answered ${response.status}: ${(await response.text()).slice(0, 300)}. Expected 200.`,
+        `[ERR_MODEL_HTTP] llama-server answered ${answer.status}: ${answer.text.slice(0, 300)}. Expected 200.`,
       );
-    return fromWireReply((await response.json()) as WireReply, Date.now() - started);
+    return fromWireReply(JSON.parse(answer.text) as WireReply, Date.now() - started);
+  }
+
+  private async post(body: string): Promise<HttpAnswer> {
+    const url = `${this.baseUrl}/v1/chat/completions`;
+    try {
+      return await postJson(url, body, this.timeoutMs);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`[ERR_MODEL_REQUEST] POST ${url} failed: ${reason}. Expected an answer from llama-server.`);
+    }
   }
 }

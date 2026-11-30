@@ -2,7 +2,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LlamaServerChat, type ChatRequest } from '../chatClient';
+import { LlamaServerChat, MODEL_REPLY_TIMEOUT_MS, type ChatRequest } from '../chatClient';
 
 /** A stand-in for llama-server: answers the chat route with a prepared status and body, and remembers what it got. */
 class StandInServer {
@@ -66,5 +66,18 @@ describe('LlamaServerChat', () => {
     running = new StandInServer(503, 'Loading model');
     const model = new LlamaServerChat(await running.start());
     await expect(model.complete(request)).rejects.toThrow(/ERR_MODEL_HTTP.*503.*Loading model/);
+  });
+
+  it('says which request failed and why when the server cannot be reached', async () => {
+    const closed = new StandInServer(200, {});
+    const url = await closed.start();
+    await closed.stop();
+    await expect(new LlamaServerChat(url).complete(request)).rejects.toThrow(
+      /ERR_MODEL_REQUEST.*v1\/chat\/completions failed: .*ECONNREFUSED/,
+    );
+  });
+
+  it('waits far longer than the 300 s at which fetch used to give up', () => {
+    expect(MODEL_REPLY_TIMEOUT_MS).toBeGreaterThanOrEqual(20 * 60_000);
   });
 });
