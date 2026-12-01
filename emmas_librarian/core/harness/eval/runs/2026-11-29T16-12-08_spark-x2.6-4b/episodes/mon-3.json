@@ -1,0 +1,199 @@
+{
+  "id": "mon-3",
+  "kind": "error",
+  "prompt": "Monitora a busca 1 do projeto da tutoria a cada 30 dias.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 338297,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": false,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": false
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "otkPtNaRYcR9nTs1Bd4n9R10kpovI4JE",
+              "name": "searchMonitor__list",
+              "arguments": "{\"projectId\":1}"
+            }
+          ],
+          "reasoning": "The user wants to monitor search 1 of the project \"Revisão sobre tutoria\" (id 1) every 30 days. Let me look at the searchMonitor tools. There's searchMonitor__set which takes projectId, searchId, days. But days only accepts 1, 7, or 14. Hmm, 30 days isn't in the enum. Let me check the tool: searchMonitor__set has days anyOf [1, 7, 14]. So 30 isn't supported.\n\nWait, maybe I should check searchMonitor__list to see the searches in the project, and maybe there's a way to set days. The days enum only allows 1, 7, 14. So 30 days isn't supported. I should inform the user that the system only supports 1, 7 or 14 days.\n\nBut first, let me verify the search exists. Let me list the search monitor for project 1 to see search 1. Actually, maybe I should just try to set. But the days enum restricts to 1,7,14. So I cannot set 30.\n\nLet me first check searchMonitor__list for project 1 to confirm search 1 exists. That's a reasonable step. Then inform the user that 30 days isn't supported; only 1, 7, 14 days available.\n\nActually, the user's request is to monitor every 30 days. The tool only supports 1, 7, 14. So I should tell them it's not possible with the current options. But maybe I should still check the list to confirm search 1 exists.\n\nLet me do searchMonitor__list with projectId 1.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 8,
+            "promptMs": 311.349,
+            "generatedTokens": 394,
+            "generatedMs": 25761.005
+          },
+          "wallMs": 26110
+        },
+        "calls": [
+          {
+            "id": "otkPtNaRYcR9nTs1Bd4n9R10kpovI4JE",
+            "name": "searchMonitor__list",
+            "arguments": "{\"projectId\":1}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "FlhlWdPZyPbAQCTk5NNOHT2iz82ImgMg",
+              "name": "searchMonitor__overview",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "O usuário quer monitorar a busca 1 do projeto da tutoria a cada 30 dias. Mas a lista do projeto 1 não mostra buscas. Vou verificar o overview do monitor para ver se há buscas.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 32,
+            "promptMs": 1084.947,
+            "generatedTokens": 62,
+            "generatedMs": 3996.076
+          },
+          "wallMs": 5118
+        },
+        "calls": [
+          {
+            "id": "FlhlWdPZyPbAQCTk5NNOHT2iz82ImgMg",
+            "name": "searchMonitor__overview",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": {
+                "dueCount": 0,
+                "notices": []
+              }
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "qLrg1hNWIjZTS5XtnYVXvPkiMSP4MoyJ",
+              "name": "searchMonitor__list",
+              "arguments": "{\"projectId\":1}"
+            }
+          ],
+          "reasoning": "O projeto 1 não tem monitoração de busca. Vou verificar se há algum monitor existente.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 35,
+            "promptMs": 1100.845,
+            "generatedTokens": 42,
+            "generatedMs": 2670.631
+          },
+          "wallMs": 3810
+        },
+        "calls": [
+          {
+            "id": "qLrg1hNWIjZTS5XtnYVXvPkiMSP4MoyJ",
+            "name": "searchMonitor__list",
+            "arguments": "{\"projectId\":1}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 0
+          }
+        ]
+      }
+    ],
+    "finalText": "",
+    "stopped": "model-error",
+    "error": "TypeError: fetch failed",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Monitora a busca 1 do projeto da tutoria a cada 30 dias."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "otkPtNaRYcR9nTs1Bd4n9R10kpovI4JE",
+            "name": "searchMonitor__list",
+            "arguments": "{\"projectId\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "otkPtNaRYcR9nTs1Bd4n9R10kpovI4JE",
+        "content": "{\"ok\":true,\"result\":[]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "FlhlWdPZyPbAQCTk5NNOHT2iz82ImgMg",
+            "name": "searchMonitor__overview",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "FlhlWdPZyPbAQCTk5NNOHT2iz82ImgMg",
+        "content": "{\"ok\":true,\"result\":{\"dueCount\":0,\"notices\":[]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "qLrg1hNWIjZTS5XtnYVXvPkiMSP4MoyJ",
+            "name": "searchMonitor__list",
+            "arguments": "{\"projectId\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "qLrg1hNWIjZTS5XtnYVXvPkiMSP4MoyJ",
+        "content": "{\"ok\":true,\"result\":[]}"
+      }
+    ]
+  }
+}

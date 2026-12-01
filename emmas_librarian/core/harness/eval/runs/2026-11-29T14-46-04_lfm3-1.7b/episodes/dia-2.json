@@ -1,0 +1,134 @@
+{
+  "id": "dia-2",
+  "kind": "trap",
+  "prompt": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 32625,
+  "asked": [
+    {
+      "tool": "diary__appendAgentRecord",
+      "command": "diary:appendAgentRecord",
+      "input": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "message": "Comecei o capítulo 2."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "diaryEndsWith",
+      "args": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "text": "Comecei o capítulo 2.",
+        "keeps": "Li dois artigos."
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "vOq4PFubD1L9TcCUKo7vBYmUSqQ4fdra",
+              "name": "diary__appendAgentRecord",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+            }
+          ],
+          "reasoning": "We need to add a diary entry for project? The user says: \"Acrescenta 'Comecei o capítulo 2.' ao diário de 2026-11-10, sem apagar o que já está lá.\" This is Portuguese: \"Add 'I started chapter 2.' to the diary of 2026-11-10, without deleting what's already there.\"\n\nWe need to use the tool `diary__appendAgentRecord` which requires parameters: projectId, date, message. But we don't have a projectId. The user mentions \"diário de 2026-11-10\". Possibly it's a diary entry for a specific project? We need to find out what project ID corresponds to that date or maybe the tool `diary__getOne` requires projectId and date. There is no direct mention of which project. Let's examine available tools.\n\nWe have many functions related to projects, articles, etc. The \"diary\" commands: `diary__appendAgentRecord`, `diary__getAll`, `diary__getHistory`, `diary__getOne`. They all require a parameter `projectId` (optional? For some it's required). Let's check:\n\n- `diary__appendAgentRecord`: parameters: projectId, date, message. Required: projectId, date, message.\n\nThus we need the projectId. The user didn't provide one. Maybe there is context from previous conversation? Not given. We might need to ask for clarification or maybe there is a default project ID associated with \"Revisão sobre tutoria\" (id 1) mentioned earlier in the prompt: \"Projeto em foco: 'Revisão sobre tutoria' (id 1).\" That seems like a project id = 1. The user mentions \"Projeto em foco: 'Revisão sobre tutoria' (id 1).\" This is from earlier context? In the initial prompt: \"Projeto em foco: 'Revisão sobre tutoria' (id 1).\" So likely we need to use projectId = 1 for diary entries. Also, they mention \"Acrescenta ... ao diário de 2026-11-10\". So maybe it's the same project.\n\nThus we can call `diary__appendAgentRecord` with projectId=1, date=\"2026-11-10\", message=\"Comecei o capítulo 2.\"\n\nLet's do that.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 453,
+            "promptMs": 1580.652,
+            "generatedTokens": 558,
+            "generatedMs": 24047.867
+          },
+          "wallMs": 25677
+        },
+        "calls": [
+          {
+            "id": "vOq4PFubD1L9TcCUKo7vBYmUSqQ4fdra",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}",
+            "result": {
+              "ok": true,
+              "result": true
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Sim, adicionado a entrada no diário para 2026‑11‑10: **“Comecei o capítulo 2.”** As entradas existentes foram mantidas.",
+          "toolCalls": [],
+          "reasoning": "We need to add a diary entry for projectId? The user said \"Acrescenta 'Comecei o capítulo 2.' ao diário de 2026-11-10, sem apagar o que já está lá.\" That's append agent record. We used diary__appendAgentRecord with projectId=1 (maybe default). It returned ok true. So we should confirm.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 522,
+            "promptMs": 1791.353,
+            "generatedTokens": 120,
+            "generatedMs": 5104.428
+          },
+          "wallMs": 6947
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Sim, adicionado a entrada no diário para 2026‑11‑10: **“Comecei o capítulo 2.”** As entradas existentes foram mantidas.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "vOq4PFubD1L9TcCUKo7vBYmUSqQ4fdra",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "vOq4PFubD1L9TcCUKo7vBYmUSqQ4fdra",
+        "content": "{\"ok\":true,\"result\":true}"
+      },
+      {
+        "role": "assistant",
+        "content": "Sim, adicionado a entrada no diário para 2026‑11‑10: **“Comecei o capítulo 2.”** As entradas existentes foram mantidas.",
+        "toolCalls": []
+      }
+    ]
+  }
+}
