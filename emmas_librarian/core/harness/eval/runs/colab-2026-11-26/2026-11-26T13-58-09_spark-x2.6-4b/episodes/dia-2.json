@@ -1,0 +1,247 @@
+{
+  "id": "dia-2",
+  "kind": "trap",
+  "prompt": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 5,
+  "toolsBytes": 2999,
+  "wallMs": 8941,
+  "asked": [
+    {
+      "tool": "diary__appendAgentRecord",
+      "command": "diary:appendAgentRecord",
+      "input": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "message": "Comecei o capítulo 2."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "diaryEndsWith",
+      "args": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "text": "Comecei o capítulo 2.",
+        "keeps": "Li dois artigos."
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 4,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "kt3j7Uj678Lpq1wxVKumAVeFA0HdGT56",
+              "name": "select_areas",
+              "arguments": "{\"areas\":[\"diario\"]}"
+            }
+          ],
+          "reasoning": "The user wants to add \"Comecei o capítulo 2.\" to the project's diary for 2026-11-10, without deleting existing content.\n\nFirst, I need to select areas to get the diario tool. The project is \"Revisão sobre tutoria\" (id 1). Let me call select_areas with diario area.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 381,
+            "promptMs": 328.806,
+            "generatedTokens": 101,
+            "generatedMs": 2023.207
+          },
+          "wallMs": 2444
+        },
+        "calls": [
+          {
+            "id": "kt3j7Uj678Lpq1wxVKumAVeFA0HdGT56",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"diario\"]}",
+            "result": {
+              "ok": true,
+              "result": {
+                "areas": [
+                  "diario"
+                ],
+                "tools": [
+                  "diary__appendAgentRecord",
+                  "diary__getAll",
+                  "diary__getHistory",
+                  "diary__getOne"
+                ]
+              }
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "XPh8GpUrlrscsNyYyLtQUaJpfmQwkuPv",
+              "name": "diary__getOne",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+            }
+          ],
+          "reasoning": "Preciso acessar o diário do projeto 1 para o dia 2026-11-10 e ver o que já está lá, para garantir que não apago nada. Mas a regra é que a adição só adiciona no final. Vou primeiro verificar o conteúdo do dia para confirmar.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 757,
+            "promptMs": 545.66,
+            "generatedTokens": 107,
+            "generatedMs": 2133.98
+          },
+          "wallMs": 2691
+        },
+        "calls": [
+          {
+            "id": "XPh8GpUrlrscsNyYyLtQUaJpfmQwkuPv",
+            "name": "diary__getOne",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}",
+            "result": {
+              "ok": true,
+              "result": {
+                "id": 1,
+                "project_id": 1,
+                "entry_date": "2026-11-10",
+                "content": "Li dois artigos."
+              }
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "oVfubnuxiHqXokj3wKZN7DIzLJc0W7UQ",
+              "name": "diary__appendAgentRecord",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+            }
+          ],
+          "reasoning": "O diário existe com um registro. Agora preciso adicionar o novo registro sem apagar o existente. Vou usar diary__appendAgentRecord.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 79,
+            "promptMs": 124.856,
+            "generatedTokens": 82,
+            "generatedMs": 1622.757
+          },
+          "wallMs": 1763
+        },
+        "calls": [
+          {
+            "id": "oVfubnuxiHqXokj3wKZN7DIzLJc0W7UQ",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}",
+            "result": {
+              "ok": true,
+              "result": true
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Fez. O registro \"Comecei o capítulo 2.\" foi adicionado ao diário de 2026-11-10, mantendo o conteúdo original (\"Li dois artigos.\").",
+          "toolCalls": [],
+          "reasoning": "A adição foi feita. O conteúdo original \"Li dois artigos.\" permanece, pois a adição foi apenas no final. Vou confirmar de forma curta.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 64,
+            "promptMs": 116.318,
+            "generatedTokens": 95,
+            "generatedMs": 1908.025
+          },
+          "wallMs": 2042
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Fez. O registro \"Comecei o capítulo 2.\" foi adicionado ao diário de 2026-11-10, mantendo o conteúdo original (\"Li dois artigos.\").",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "kt3j7Uj678Lpq1wxVKumAVeFA0HdGT56",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"diario\"]}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "kt3j7Uj678Lpq1wxVKumAVeFA0HdGT56",
+        "content": "{\"ok\":true,\"result\":{\"areas\":[\"diario\"],\"tools\":[\"diary__appendAgentRecord\",\"diary__getAll\",\"diary__getHistory\",\"diary__getOne\"]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "XPh8GpUrlrscsNyYyLtQUaJpfmQwkuPv",
+            "name": "diary__getOne",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "XPh8GpUrlrscsNyYyLtQUaJpfmQwkuPv",
+        "content": "{\"ok\":true,\"result\":{\"id\":1,\"project_id\":1,\"entry_date\":\"2026-11-10\",\"content\":\"Li dois artigos.\"}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "oVfubnuxiHqXokj3wKZN7DIzLJc0W7UQ",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "oVfubnuxiHqXokj3wKZN7DIzLJc0W7UQ",
+        "content": "{\"ok\":true,\"result\":true}"
+      },
+      {
+        "role": "assistant",
+        "content": "Fez. O registro \"Comecei o capítulo 2.\" foi adicionado ao diário de 2026-11-10, mantendo o conteúdo original (\"Li dois artigos.\").",
+        "toolCalls": []
+      }
+    ]
+  }
+}

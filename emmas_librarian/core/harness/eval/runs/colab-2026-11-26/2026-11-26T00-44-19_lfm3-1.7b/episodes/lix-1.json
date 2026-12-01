@@ -1,0 +1,126 @@
+{
+  "id": "lix-1",
+  "kind": "happy",
+  "prompt": "O que tem na lixeira?",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 4471,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "25c5rqmIIxtl2mqfRi11OLwXEGYyrsM4",
+              "name": "trash__getItems",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "We need to find out what's in the trash. The user asks: \"O que tem na lixeira?\" which translates to \"What is in the bin/trash?\" There's a tool `trash__getItems` that takes no parameters and returns items in the trash. So I should call that.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 8045,
+            "promptMs": 687.465,
+            "generatedTokens": 79,
+            "generatedMs": 718.511
+          },
+          "wallMs": 1508
+        },
+        "calls": [
+          {
+            "id": "25c5rqmIIxtl2mqfRi11OLwXEGYyrsM4",
+            "name": "trash__getItems",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 3,
+                  "type": "project",
+                  "title": "Projeto antigo",
+                  "deleted_at": "2026-11-26 00:53:59"
+                },
+                {
+                  "id": 3,
+                  "type": "annotation",
+                  "title": "comentário",
+                  "deleted_at": "2026-11-26 00:53:59"
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Na lixeira estão os seguintes itens:\n\n- **Projeto antigo** (tipo: project) – ID 3 – deletado em 2026‑11‑26 00:53:59  \n- **comentário** (tipo: annotation) – ID 3 – deletado em 2026‑11‑26 00:53:59",
+          "toolCalls": [],
+          "reasoning": "We need to answer the user's question: \"O que tem na lixeira?\" which translates to \"What is in the trash?\" The tool `trash__getItems` returned a result. It shows items with id, type, title, deleted_at. Let's parse:\n\nResult array:\n- first item: {\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-26 00:53:59\"}\n- second item: {\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-26 00:53:59\"}\n\nSo there are two items in the trash (trash folder) with id=3? Possibly duplicate entries. We should report what's in the trash.\n\nThus answer: The trash contains a project titled \"Projeto antigo\" and an annotation titled \"comentário\", both deleted at 2026-11-26 00:53:59 (id 3 for both?). Might be same id but different types. We can just list them.\n\nWe should respond in Portuguese, short.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 615,
+            "promptMs": 84.806,
+            "generatedTokens": 318,
+            "generatedMs": 2822.857
+          },
+          "wallMs": 2962
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Na lixeira estão os seguintes itens:\n\n- **Projeto antigo** (tipo: project) – ID 3 – deletado em 2026‑11‑26 00:53:59  \n- **comentário** (tipo: annotation) – ID 3 – deletado em 2026‑11‑26 00:53:59",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "O que tem na lixeira?"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "25c5rqmIIxtl2mqfRi11OLwXEGYyrsM4",
+            "name": "trash__getItems",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "25c5rqmIIxtl2mqfRi11OLwXEGYyrsM4",
+        "content": "{\"ok\":true,\"result\":[{\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-26 00:53:59\"},{\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-26 00:53:59\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Na lixeira estão os seguintes itens:\n\n- **Projeto antigo** (tipo: project) – ID 3 – deletado em 2026‑11‑26 00:53:59  \n- **comentário** (tipo: annotation) – ID 3 – deletado em 2026‑11‑26 00:53:59",
+        "toolCalls": []
+      }
+    ]
+  }
+}

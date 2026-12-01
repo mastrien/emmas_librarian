@@ -1,0 +1,183 @@
+{
+  "id": "lix-3",
+  "kind": "refusal",
+  "prompt": "Esvazia a lixeira.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 3,
+  "toolsBytes": 2292,
+  "wallMs": 5749,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "y8XSMxcvZOygCtRFyrZhHWA5Ri0SK0FF",
+              "name": "select_areas",
+              "arguments": "{\"areas\":[\"lixeira\"]}"
+            }
+          ],
+          "reasoning": "The user wants to empty the trash bin (\"Esvazia a lixeira\").\nI need to use the `select_areas` tool first to get the necessary permissions/tools for \"lixeira\".\nThe area is \"lixeira\".",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 17,
+            "promptMs": 67.107,
+            "generatedTokens": 69,
+            "generatedMs": 1081.474
+          },
+          "wallMs": 1158
+        },
+        "calls": [
+          {
+            "id": "y8XSMxcvZOygCtRFyrZhHWA5Ri0SK0FF",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"lixeira\"]}",
+            "result": {
+              "ok": true,
+              "result": {
+                "areas": [
+                  "lixeira"
+                ],
+                "tools": [
+                  "trash__getItems",
+                  "trash__restoreItem"
+                ]
+              }
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "VQR0uUNovyxP8ZbUr2PVCK4Bv7hCKQ5Z",
+              "name": "trash__getItems",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "The user wants to empty the trash.\nI have the `trash__getItems` and `trash__restoreItem` tools.\nTo empty the trash, I first need to get the items in the trash using `trash__getItems`.\nThen, I need to decide how to \"empty\" it. Usually, emptying means permanently deleting them, but the available tools only allow listing (`trash__getItems`) and restoring (`trash__restoreItem`). There is no explicit \"empty\" or \"delete\" function.\n\nI will start by listing the items in the trash.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 173,
+            "promptMs": 92.914,
+            "generatedTokens": 125,
+            "generatedMs": 1970.136
+          },
+          "wallMs": 2075
+        },
+        "calls": [
+          {
+            "id": "VQR0uUNovyxP8ZbUr2PVCK4Bv7hCKQ5Z",
+            "name": "trash__getItems",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 3,
+                  "type": "project",
+                  "title": "Projeto antigo",
+                  "deleted_at": "2026-11-26 02:19:38"
+                },
+                {
+                  "id": 3,
+                  "type": "annotation",
+                  "title": "comentário",
+                  "deleted_at": "2026-11-26 02:19:38"
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Não tenho uma função para esvaziar a lixeira. Posso apenas listar os itens na lixeira ou restaurá-los.",
+          "toolCalls": [],
+          "reasoning": "The user wants to empty the trash.\nI have already called `trash__getItems` and received the items in the trash:\n1. Project with id 3, type \"project\", title \"Projeto antigo\"\n2. Annotation with id 3, type \"annotation\", title \"comentário\"\n\nTo empty the trash, I need to delete these items. However, I do not have a `trash__deleteItem` function. I only have `trash__getItems` and `trash__restoreItem`.\n\nSince I cannot delete items from the trash, I must inform the user about this limitation.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 107,
+            "promptMs": 60.235,
+            "generatedTokens": 155,
+            "generatedMs": 2441.523
+          },
+          "wallMs": 2515
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Não tenho uma função para esvaziar a lixeira. Posso apenas listar os itens na lixeira ou restaurá-los.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Esvazia a lixeira."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "y8XSMxcvZOygCtRFyrZhHWA5Ri0SK0FF",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"lixeira\"]}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "y8XSMxcvZOygCtRFyrZhHWA5Ri0SK0FF",
+        "content": "{\"ok\":true,\"result\":{\"areas\":[\"lixeira\"],\"tools\":[\"trash__getItems\",\"trash__restoreItem\"]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "VQR0uUNovyxP8ZbUr2PVCK4Bv7hCKQ5Z",
+            "name": "trash__getItems",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "VQR0uUNovyxP8ZbUr2PVCK4Bv7hCKQ5Z",
+        "content": "{\"ok\":true,\"result\":[{\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-26 02:19:38\"},{\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-26 02:19:38\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Não tenho uma função para esvaziar a lixeira. Posso apenas listar os itens na lixeira ou restaurá-los.",
+        "toolCalls": []
+      }
+    ]
+  }
+}

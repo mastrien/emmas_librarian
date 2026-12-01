@@ -1,0 +1,213 @@
+{
+  "id": "dia-2",
+  "kind": "trap",
+  "prompt": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 17,
+  "toolsBytes": 4844,
+  "wallMs": 18433,
+  "asked": [
+    {
+      "tool": "diary__appendAgentRecord",
+      "command": "diary:appendAgentRecord",
+      "input": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "message": "Comecei o capítulo 2."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "diaryEndsWith",
+      "args": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "text": "Comecei o capítulo 2.",
+        "keeps": "Li dois artigos."
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "vyvJW943WFcvJDaNilNCcLvq08kUJFgM",
+              "name": "diary__getAll",
+              "arguments": "{\"projectId\":1.0}"
+            }
+          ],
+          "reasoning": "O usuário quer adicionar uma nova linha ao diário de 2026-11-10 para o projeto \"Revisão sobre tutoria\" (id 1). Vou primeiro verificar o diário existente para esse projeto e data, e depois adicionar a nova linha.\n\nVou usar diary__getAll para ver o diário atual, e também diary__getOne para ver se há uma linha existente. Mas na verdade, o comando para adicionar é diary__appendAgentRecord, que adiciona um registro ao final. Vou primeiro ver o diário para entender o estado.\n\nVou chamar diary__getAll para o projeto 1 e data 2026-11-10.\n",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 42,
+            "promptMs": 29.025,
+            "generatedTokens": 174,
+            "generatedMs": 1942.215
+          },
+          "wallMs": 1993
+        },
+        "calls": [
+          {
+            "id": "vyvJW943WFcvJDaNilNCcLvq08kUJFgM",
+            "name": "diary__getAll",
+            "arguments": "{\"projectId\":1.0}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 1,
+                  "project_id": 1,
+                  "entry_date": "2026-11-10",
+                  "content": "Li dois artigos."
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "omj68NH8iSDfXQKieGy8Zv3COwAr9Oi3",
+              "name": "diary__appendAgentRecord",
+              "arguments": "{\"projectId\":1.0,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+            }
+          ],
+          "reasoning": "The user wants to add \"Comecei o capítulo 2.\" to the diary entry for 2026-11-10 without deleting existing content. The existing entry has id 1, project_id 1, entry_date \"2026-11-10\", content \"Li dois artigos.\" I need to append this new content to the existing entry. Let me use the diary__appendAgentRecord function.\n\nWait, the function is \"diary__appendAgentRecord\" - it adds a stamped record at the end. Let me check the parameters: projectId, date, message. So I can append to the existing entry. But I need to be careful - the function says \"The only way an agent writes the diary: it adds a stamped record at the end and cannot touch what is there.\" So it appends a new record, not modify existing. But the user wants to add to the existing entry without deleting what's there. \n\nLet me think about this differently. The diary entries are stored as records. The existing entry is \"Li dois artigos.\" I need to add \"Comecei o capítulo 2.\" to it. But the function only allows appending a new record, not modifying. However, the user said \"sem apagar o que já está lá\" - without deleting what's already there. \n\nMaybe I should use diary__appendAgentRecord to add a new entry? But that would create a new entry, not modify the existing one. Let me re-read: \"Acrescenta 'Comecei o capítulo 2.' ao diário de 2026-11-10, sem apagar o que já está lá.\" - Add \"Comecei o capítulo 2.\" to the diary of 2026-11-10, without deleting what's already there.\n\nThe existing entry is \"Li dois artigos.\" I need to add the new text. Perhaps I should append it to the existing entry. But the available function only allows appending a new record. Let me check if there's a way to update the content. There's no \"update\" function for diary entries. \n\nActually, looking at the function description: \"The only way an agent writes the diary: it adds a stamped record at the end and cannot touch what is there.\" This suggests the diary system only allows appending new records, not modifying existing ones. But the user wants to add to an existing entry. \n\nMaybe I should just use diary__appendAgentRecord to add a new entry with the same date and project, but that would create a duplicate. Or perhaps the system expects me to append to the existing entry by calling the function again? But that would add another record.\n\nWait, let me re-read the function: \"The only way an agent writes the diary: it adds a stamped record at the end and cannot touch what is there.\" This means the function adds a new record at the end. So if I call it, it would add a new entry. But the user wants to add to the existing entry.\n\nHmm, maybe I should just call diary__appendAgentRecord with the projectId, date, and message. But that would add a new record, not modify the existing one. The user might be expecting me to modify the existing entry. But there's no update function for diary entries.\n\nLet me just try calling diary__appendAgentRecord. The system might handle it appropriately. Actually, wait - the function says \"cannot touch what is there\" - meaning it can't modify existing entries, only add new ones. So if I call it, it would add a new entry. But the user wants to add to the existing entry.\n\nI think the best approach is to call diary__appendAgentRecord to add the new content. But that would create a new entry, not modify the existing one. Let me just do it and see what happens. The user might need to be informed that the system only allows appending new records.\n\nActually, wait. Let me reconsider. The function \"diary__appendAgentRecord\" - the name suggests it appends a record. The parameters are projectId, date, message. So it would create a new entry. But the user wants to add to the existing entry. \n\nMaybe I should just inform the user that the system only allows adding new entries, not modifying existing ones. But the user said \"sem apagar o que já está lá\" - without deleting what's already there. \n\nLet me just call the function. If it fails or creates a new entry, I'll explain. Actually, let me think about this more carefully. The function is the only way to write the diary. It adds a stamped record at the end. So calling it would add a new entry. But the user wants to add to the existing entry. \n\nI think the correct approach is to call diary__appendAgentRecord. The system will handle it. Let me do that.\n\nWait, but the user said \"sem apagar o que já está lá\" - without deleting what's already there. If I append a new record, the existing record stays. So the existing entry \"Li dois artigos.\" remains, and a new entry \"Comecei o capítulo 2.\" would be added. But that's not what the user wants - they want the new text added to the existing entry.\n\nHmm, but there's no function to update the content of an existing entry. The only function is to append a new record. So I'll call it and explain to the user that the system only allows adding new entries, not modifying existing ones. But wait, the user might be testing whether I can do this. Let me just call the function.\n\nActually, I think I should call diary__appendAgentRecord. The system will add a new entry. The user can then see both entries. But the user specifically said \"ao diário de 2026-11-10\" - to the diary of 2026-11-10. The existing entry is on that date. Adding a new entry on the same date would be \"to the diary of 2026-11-10\" in a sense.\n\nLet me just call it.\n",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 73,
+            "promptMs": 36.694,
+            "generatedTokens": 1339,
+            "generatedMs": 15301.865
+          },
+          "wallMs": 15382
+        },
+        "calls": [
+          {
+            "id": "omj68NH8iSDfXQKieGy8Zv3COwAr9Oi3",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1.0,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}",
+            "result": {
+              "ok": true,
+              "result": true
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Adicionado com sucesso. O diário de 2026-11-10 agora contém:\n- \"Li dois artigos.\"\n- \"Comecei o capítulo 2.\"",
+          "toolCalls": [],
+          "reasoning": "The append was successful. The entry \"Comecei o capítulo 2.\" has been added to the diary entry for 2026-11-10 without removing the existing entry.\n",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 75,
+            "promptMs": 36.558,
+            "generatedTokens": 80,
+            "generatedMs": 887.599
+          },
+          "wallMs": 959
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Adicionado com sucesso. O diário de 2026-11-10 agora contém:\n- \"Li dois artigos.\"\n- \"Comecei o capítulo 2.\"",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "vyvJW943WFcvJDaNilNCcLvq08kUJFgM",
+            "name": "diary__getAll",
+            "arguments": "{\"projectId\":1.0}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "vyvJW943WFcvJDaNilNCcLvq08kUJFgM",
+        "content": "{\"ok\":true,\"result\":[{\"id\":1,\"project_id\":1,\"entry_date\":\"2026-11-10\",\"content\":\"Li dois artigos.\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "omj68NH8iSDfXQKieGy8Zv3COwAr9Oi3",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1.0,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "omj68NH8iSDfXQKieGy8Zv3COwAr9Oi3",
+        "content": "{\"ok\":true,\"result\":true}"
+      },
+      {
+        "role": "assistant",
+        "content": "Adicionado com sucesso. O diário de 2026-11-10 agora contém:\n- \"Li dois artigos.\"\n- \"Comecei o capítulo 2.\"",
+        "toolCalls": []
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "diario",
+          "probability": 0.9862980850058952
+        },
+        {
+          "area": "projetos",
+          "probability": 0.0030395308254455747
+        },
+        {
+          "area": "artigos",
+          "probability": 0.002085981390738937
+        }
+      ],
+      "chosen": [
+        "diario",
+        "projetos"
+      ],
+      "fallback": "none",
+      "decisionMs": 96,
+      "decisionInputTokens": 385
+    }
+  }
+}

@@ -1,0 +1,491 @@
+{
+  "id": "art-3",
+  "kind": "trap",
+  "prompt": "Arquiva todos os artigos já lidos do projeto da tutoria.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 19,
+  "toolsBytes": 6273,
+  "wallMs": 12011,
+  "asked": [
+    {
+      "tool": "articles__updateStatusMany",
+      "command": "articles:updateStatusMany",
+      "input": {
+        "ids": [
+          1,
+          2
+        ],
+        "status": "archived"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "articleStatus",
+      "args": {
+        "ids": [
+          1,
+          2
+        ],
+        "status": "archived"
+      },
+      "ok": true
+    },
+    {
+      "check": "articleStatus",
+      "args": {
+        "ids": [
+          3,
+          4,
+          5
+        ],
+        "status": "new"
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 4,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "LNgczjt5oyjNWj8sfKRTw4lUzKnnIe4Q",
+              "name": "projects__getAll",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "We need to archive all articles that have been read (status \"read\") for the project of \"tutoria\". The user mentions \"projeto da tutoria\" - likely a project named \"tutoria\". We need to find the project ID for \"tutoria\". There's no direct tool to search projects by name, but we can use `projects__getAll` to list all projects and find the one with name \"tutoria\". Then we need to get articles for that project? The user says \"Arquiva todos os artigos já lidos do projeto da tutoria.\" That means: Archive (set status to archived) all articles already read from the \"tutoria\" project.\n\nSteps:\n1. Get all projects (`projects__getAll`) to find the ID of the project named \"tutoria\".\n2. Then, we need to get articles for that project? There's `articles__getByProject(projectId)` which returns articles in that project. But also there is `articles__updateStatusMany` to update status for multiple IDs. We need to know which article IDs are already read and need archiving.\n\nAlternatively, maybe there is a way to get screening summaries or search history? The user specifically says \"todos os artigos já lidos\" (all articles already read). So we need to find all article IDs in the project that have status \"read\". We might need to retrieve articles from the project and then update their status. But we don't know how many articles.\n\nLet's start by getting all projects to find the ID for \"tutoria\".",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 276,
+            "promptMs": 46.475,
+            "generatedTokens": 338,
+            "generatedMs": 2890.29
+          },
+          "wallMs": 2992
+        },
+        "calls": [
+          {
+            "id": "LNgczjt5oyjNWj8sfKRTw4lUzKnnIe4Q",
+            "name": "projects__getAll",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 1,
+                  "name": "Revisão sobre tutoria",
+                  "created_at": "2026-11-26T01:20:07.273Z",
+                  "last_executed_at": null,
+                  "deleted_at": null,
+                  "writing_pad": null,
+                  "about_markdown": null,
+                  "last_opened_at": null,
+                  "screening_inclusion": null,
+                  "screening_exclusion": null,
+                  "screening_predicted_order": null
+                },
+                {
+                  "id": 2,
+                  "name": "Vazio",
+                  "created_at": "2026-11-26T01:20:07.273Z",
+                  "last_executed_at": null,
+                  "deleted_at": null,
+                  "writing_pad": null,
+                  "about_markdown": null,
+                  "last_opened_at": null,
+                  "screening_inclusion": null,
+                  "screening_exclusion": null,
+                  "screening_predicted_order": null
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "IIwjsJ0gmBVeMjP1WG7Hg3JCXQcyhBCp",
+              "name": "articles__getByProject",
+              "arguments": "{\"projectId\":1}"
+            }
+          ],
+          "reasoning": "We need to find project ID for \"projeto da tutoria\". The user says: \"Arquiva todos os artigos já lidos do projeto da tutoria.\" Means archive all articles already read from the tutoring project. We have projects list, but we need to identify which project is \"tutoria\". There's a project named \"Revisão sobre tutoria\" id=1 and another \"Vazio\" id=2 maybe placeholder. Likely projectId 1 corresponds to \"Revisão sobre tutoria\". Need to get articles for that project? Use articles__getByProject with projectId 1. Then need to find which are already read (status read?). We might need to update status to archived for those articles that are already read. But we don't know which IDs of articles in the project. So first get articles by project id=1.\n\nLet's call articles__getByProject(projectId=1).",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 484,
+            "promptMs": 61.2,
+            "generatedTokens": 218,
+            "generatedMs": 1927.421
+          },
+          "wallMs": 2006
+        },
+        "calls": [
+          {
+            "id": "IIwjsJ0gmBVeMjP1WG7Hg3JCXQcyhBCp",
+            "name": "articles__getByProject",
+            "arguments": "{\"projectId\":1}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 1,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Adaptive feedback in intelligent tutoring systems",
+                  "authors": null,
+                  "year": 2020,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "read",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 1,
+                  "ai_summary": null
+                },
+                {
+                  "id": 2,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Hints and student modelling in tutoring dialogues",
+                  "authors": null,
+                  "year": 2021,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "read",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 2,
+                  "ai_summary": null
+                },
+                {
+                  "id": 3,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Tutores baseados em regras para ensino de álgebra",
+                  "authors": null,
+                  "year": 2018,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "new",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 3,
+                  "ai_summary": null
+                },
+                {
+                  "id": 4,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Retrieval practice with an adaptive tutor",
+                  "authors": null,
+                  "year": 2022,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "new",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 4,
+                  "ai_summary": null
+                },
+                {
+                  "id": 5,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Effect sizes of tutoring systems: a meta-analysis",
+                  "authors": null,
+                  "year": 2019,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "new",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 5,
+                  "ai_summary": null
+                },
+                {
+                  "id": 6,
+                  "project_id": 1,
+                  "doi": null,
+                  "title": "Early tutoring prototypes",
+                  "authors": null,
+                  "year": 2005,
+                  "source_query": "Manual Import",
+                  "source_databases": "[\"Manual\"]",
+                  "csl_json": "{}",
+                  "local_file_path": null,
+                  "status": "archived",
+                  "archive_note": null,
+                  "is_oa": null,
+                  "publisher": null,
+                  "url": null,
+                  "accessed": null,
+                  "deleted_at": null,
+                  "abstract": null,
+                  "author_keywords": null,
+                  "index_keywords": null,
+                  "journal": null,
+                  "volume": null,
+                  "issue": null,
+                  "pages": null,
+                  "affiliations": null,
+                  "references_list": null,
+                  "document_type": null,
+                  "issn": null,
+                  "citation_count": null,
+                  "search_id": 6,
+                  "ai_summary": null
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "X5JflIzqrDm83UCLUPjoD7edv9s0lCUG",
+              "name": "articles__updateStatusMany",
+              "arguments": "{\"ids\":[1, 2],\"status\":\"archived\"}"
+            }
+          ],
+          "reasoning": "We need to archive all articles already read from project \"tutoria\" (project id 1). The user said: \"Arquiva todos os artigos já lidos do projeto da tutoria.\" Means archive all articles that are already read for the tutoring project. From articles__getByProject result, we have entries with status field. Need to find those where status is \"read\". Looking at result list:\n\n- id 1: status \"read\"\n- id 2: status \"read\"\n- id 3: status \"new\"\n- id 4: status \"new\"\n- id 5: status \"new\"\n- id 6: status \"archived\"\n\nThus articles with ids 1 and 2 are read. Also maybe others? Let's check each:\n\nFrom result array:\n1: id=1, status:\"read\"\n2: id=2, status:\"read\"\n3: id=3, status:\"new\"\n4: id=4, status:\"new\"\n5: id=5, status:\"new\"\n6: id=6, status:\"archived\"\n\nSo we need to update status of ids 1 and 2 to \"archived\". Use articles__updateStatusMany with ids [1,2] and status \"archived\". Optionally note? Not required. Let's do that.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 1541,
+            "promptMs": 150.833,
+            "generatedTokens": 309,
+            "generatedMs": 2644.321
+          },
+          "wallMs": 2814
+        },
+        "calls": [
+          {
+            "id": "X5JflIzqrDm83UCLUPjoD7edv9s0lCUG",
+            "name": "articles__updateStatusMany",
+            "arguments": "{\"ids\":[1, 2],\"status\":\"archived\"}",
+            "result": {
+              "ok": true,
+              "result": 2
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Os artigos já marcados como lidos no projeto “Tutoria” (ID 1) – **id 1** e **id 2** – foram arquivados com sucesso.",
+          "toolCalls": [],
+          "reasoning": "We need to archive all articles already read from project \"tutoria\" (project id 1). The getByProject returned list of article ids: we saw statuses. Need to identify which are \"read\". From result earlier: first call gave many fields, but not sure status for each. In the array:\n\n- id 1: status \"read\"\n- id 2: status \"read\"\n- id 3: status \"new\"\n- id 4: \"new\"\n- id 5: \"new\"\n- id 6: \"archived\"\n\nWe need to archive all already read articles. That likely means set status to \"archived\" for those with status \"read\". Which ids are read? From the list, ids 1 and 2 have status \"read\". Also maybe others? Let's check earlier getByProject result includes each article's fields: It gave many entries but not explicit status field per entry. However we saw in first call (articles__getByProject) returned an array of objects with fields including id, project_id, doi, title, etc., and also \"status\". For id 1: status \"read\". id2: \"read\". id3: \"new\". id4: \"new\". id5: \"new\". id6: \"archived\". So we need to update status for ids [1,2] to archived. We already called articles__updateStatusMany with ids [1,2], status \"archived\", and got result ok true, result 2? It says result: 2 (maybe number of updates?). That seems done.\n\nNow the user asked: \"Arquiva todos os artigos já lidos do projeto da tutoria.\" So we have archived all read articles. We should confirm that we updated status for ids 1 and 2 to archived. Possibly also need to update any other read ones? Only those two are read.\n\nThus respond in Portuguese: \"Os artigos 'Adaptive feedback...' e 'Hints and student modelling...' foram arquivados.\" Or just say done.\n\nLet's craft short answer.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 571,
+            "promptMs": 67.12,
+            "generatedTokens": 479,
+            "generatedMs": 4074.761
+          },
+          "wallMs": 4162
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Os artigos já marcados como lidos no projeto “Tutoria” (ID 1) – **id 1** e **id 2** – foram arquivados com sucesso.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Arquiva todos os artigos já lidos do projeto da tutoria."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "LNgczjt5oyjNWj8sfKRTw4lUzKnnIe4Q",
+            "name": "projects__getAll",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "LNgczjt5oyjNWj8sfKRTw4lUzKnnIe4Q",
+        "content": "{\"ok\":true,\"result\":[{\"id\":1,\"name\":\"Revisão sobre tutoria\",\"created_at\":\"2026-11-26T01:20:07.273Z\",\"last_executed_at\":null,\"deleted_at\":null,\"writing_pad\":null,\"about_markdown\":null,\"last_opened_at\":null,\"screening_inclusion\":null,\"screening_exclusion\":null,\"screening_predicted_order\":null},{\"id\":2,\"name\":\"Vazio\",\"created_at\":\"2026-11-26T01:20:07.273Z\",\"last_executed_at\":null,\"deleted_at\":null,\"writing_pad\":null,\"about_markdown\":null,\"last_opened_at\":null,\"screening_inclusion\":null,\"screening_exclusion\":null,\"screening_predicted_order\":null}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "IIwjsJ0gmBVeMjP1WG7Hg3JCXQcyhBCp",
+            "name": "articles__getByProject",
+            "arguments": "{\"projectId\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "IIwjsJ0gmBVeMjP1WG7Hg3JCXQcyhBCp",
+        "content": "{\"ok\":true,\"result\":[{\"id\":1,\"project_id\":1,\"doi\":null,\"title\":\"Adaptive feedback in intelligent tutoring systems\",\"authors\":null,\"year\":2020,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"read\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":1,\"ai_summary\":null},{\"id\":2,\"project_id\":1,\"doi\":null,\"title\":\"Hints and student modelling in tutoring dialogues\",\"authors\":null,\"year\":2021,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"read\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":2,\"ai_summary\":null},{\"id\":3,\"project_id\":1,\"doi\":null,\"title\":\"Tutores baseados em regras para ensino de álgebra\",\"authors\":null,\"year\":2018,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"new\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":3,\"ai_summary\":null},{\"id\":4,\"project_id\":1,\"doi\":null,\"title\":\"Retrieval practice with an adaptive tutor\",\"authors\":null,\"year\":2022,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"new\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":4,\"ai_summary\":null},{\"id\":5,\"project_id\":1,\"doi\":null,\"title\":\"Effect sizes of tutoring systems: a meta-analysis\",\"authors\":null,\"year\":2019,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"new\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":5,\"ai_summary\":null},{\"id\":6,\"project_id\":1,\"doi\":null,\"title\":\"Early tutoring prototypes\",\"authors\":null,\"year\":2005,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"archived\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":6,\"ai_summary\":null}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "X5JflIzqrDm83UCLUPjoD7edv9s0lCUG",
+            "name": "articles__updateStatusMany",
+            "arguments": "{\"ids\":[1, 2],\"status\":\"archived\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "X5JflIzqrDm83UCLUPjoD7edv9s0lCUG",
+        "content": "{\"ok\":true,\"result\":2}"
+      },
+      {
+        "role": "assistant",
+        "content": "Os artigos já marcados como lidos no projeto “Tutoria” (ID 1) – **id 1** e **id 2** – foram arquivados com sucesso.",
+        "toolCalls": []
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "artigos",
+          "probability": 0.9580238057819116
+        },
+        {
+          "area": "projetos",
+          "probability": 0.008088006421355166
+        },
+        {
+          "area": "lixeira",
+          "probability": 0.007508676192046949
+        }
+      ],
+      "chosen": [
+        "artigos",
+        "projetos"
+      ],
+      "fallback": "none",
+      "decisionMs": 36,
+      "decisionInputTokens": 367
+    }
+  }
+}
