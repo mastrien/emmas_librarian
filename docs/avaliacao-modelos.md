@@ -513,11 +513,64 @@ tínhamos (LFM3-1.7B, Qwen3.5-4B, 9B e 2B, Gemma 4 E4B, LFM2.5-8B-A1B) e quatro 
 decidir o que testar e que têm GGUF `Q4_K_M` oficial com licença permissiva (LFM2.5-2.6B, MiniCPM5-2B, Granite 4.2-3B,
 Spark-X2.6-4B). Ficaram fora Phi-4-mini (o template não expõe as ferramentas) e os três LFM2 pequenos (abaixo de 45% em todas as
 rodadas). Os casos estão embutidos no notebook e o código vem de um commit fixo do GitHub. **Quando esta seção foi escrita, a rodada ainda não tinha sido
-executada no Colab** (foi executada em 2026-11-26; ver "Local contra o Colab final", abaixo): o notebook tinha sido testado em Linux (Ubuntu 22.04, CPU) até onde o ambiente permite; o que não se testa fora do Colab
+executada no Colab** (foi executada em 2026-11-26; ver "Colab final", abaixo): o notebook tinha sido testado em Linux (Ubuntu 22.04, CPU) até onde o ambiente permite; o que não se testa fora do Colab
 é a compilação com CUDA, a montagem do Drive e o desempenho em GPU. No teste em CPU rodaram as 23 células de código, com o
 LFM2.5-350M nas três abordagens e, só na abordagem `decided`, o LFM2.5-2.6B e o MiniCPM5-2B (os dois sobem, chamam
 ferramenta e passam `proj-1`). O Granite 4.2-3B e o Spark-X2.6-4B não foram baixados nesse teste; o notebook confere o GGUF e
 roda uma fumaça de cada modelo antes da bateria. Esta rodada é a que será apresentada; as anteriores ficam como histórico.
+
+## Colab final: dez modelos nas três abordagens (2026-11-26)
+
+Notebook [avaliacao_final_colab.ipynb](../emmas_librarian/core/harness/eval/colab/avaliacao_final_colab.ipynb), commit
+`517d7ee` sem alterações (`repoDirty: false`), llama.cpp `b12425@18b74fa` (CUDA), os mesmos 72 casos
+(`casesSha ec5f0973…`), prompt `v1`, nota `v2`, até 8 passos, `seed 42`. Dados em
+[runs/colab-2026-11-26/](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/index.jsonl): episódios, resumos e
+[downloads com `sha256`](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/setup-colab.jsonl); os CSVs e as figuras do notebook estão em
+[analise/](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/resumo.csv). Os `server.log` ficam fora do Git (`*.log`). Os resultados vieram do
+`emmas-eval-final.zip` baixado pelo autor; a pasta `runs/` do ZIP virou a raiz, os demais arquivos foram para `analise/` e
+os textos de saída para `logs/`.
+
+**Conferência (2026-11-30):** `resumo.csv` (acertos, recusas, tipos e intervalo de Wilson de 95%), `pareada.csv`,
+`custos.csv` e as 2 160 linhas de `casos.csv` foram recalculados dos episódios, **sem divergências**; as 30 baterias
+aparecem no índice com o mesmo total, e os 20 testes de fumaça (10 por sessão) passaram.
+
+Total em 72 casos; entre parênteses, os 44 de fazer algo.
+
+| Modelo | GPU | `full` | `decided` | `routed` |
+|---|---|---|---|---|
+| LFM3-1.7B | L4 | 65 (41) | 62 (36) | 62 (37) |
+| Spark-X2.6-4B | T4 | **66** (40) | 62 (36) | 65 (40) |
+| Qwen3.5-9B | L4 | 62 (37) | 62 (35) | 61 (35) |
+| Granite 4.2-3B | T4 | 57 (31) | 62 (35) | 58 (32) |
+| Gemma 4 E4B | L4 | 57 (30) | 61 (33) | 62 (34) |
+| Qwen3.5-4B | L4 | 60 (34) | 60 (32) | 56 (28) |
+| MiniCPM5-2B | L4 (`full`), T4 | 57 (31) | 58 (30) | 59 (32) |
+| LFM2.5-2.6B | L4 | 56 (33) | 58 (33) | 44 (23) |
+| Qwen3.5-2B | L4 | 43 (27) | 53 (31) | 46 (35) |
+| LFM2.5-8B-A1B | L4 | 39 (12) | 43 (15) | 40 (14) |
+
+- **Fazer algo:** o maior número é do LFM3 `full`, 41/44 (93,2%; IC 95% de 81,8 a 97,7), seguido do Spark `full` e
+  `routed`, 40/44 (90,9%; 78,8 a 96,4). A diferença é de um caso e os intervalos se sobrepõem. O maior total é do Spark
+  `full` (66/72).
+- **Tamanho:** o GGUF do LFM3 tem 1,10 GB e o do Spark 3,54 GB. Em tamanho × fazer algo, o notebook põe só o LFM3 na
+  fronteira de Pareto ([melhor_por_modelo.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/melhor_por_modelo.csv)).
+- **Nenhuma abordagem vence em todos os modelos.** No total, `decided` fica acima do `full` em 6, empata em 2 e fica
+  abaixo em 2 (LFM3 e Spark). No LFM3, 7 casos só o `full` acerta e 4 só o `decided`
+  ([pareada.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/pareada.csv)).
+- **Reserva do `decided`:** acionada 10 vezes, sempre por `unanswered`: Qwen 2B 5, LFM2.5-2.6B 2, Spark 2 e Qwen 9B 1.
+
+**Ressalvas:**
+
+- **Duas GPUs:** 22 baterias numa NVIDIA L4 e 8 numa Tesla T4 (`routed` e `decided` do MiniCPM5 e tudo do Granite e do
+  Spark). Tempos das duas não se comparam; no acerto, não se descarta que a GPU mude alguma resposta. No MiniCPM5, as
+  abordagens estão em GPUs diferentes.
+- **4 casos terminaram em erro** e contam como falha: contexto de 16 384 excedido em `bus-3` (Qwen 4B `full`), `art-5`
+  (Qwen 9B `full`) e `dia-5` (Spark `decided`), e um `fetch failed` no `lix-3` (Spark `decided`).
+- **A busca usa APIs externas de verdade:** os textos de saída têm um erro 503 do Europe PMC e cinco filtros recusados
+  pelo OpenAlex. Não foi analisado quais casos esses erros afetaram.
+- **Uma execução interrompida** do MiniCPM5 `routed` (45/72) ficou fora do índice e foi refeita por inteiro na segunda
+  sessão ([ABORTED.txt](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/2026-11-26T04-18-00_minicpm5-2b/ABORTED.txt)).
+- Uma execução por modelo e abordagem, com uma semente.
 
 ## Rodada local dos três modelos nos três modos (2026-11-29 e 30)
 
@@ -629,10 +682,10 @@ encerramentos não foi estabelecida: as medições feitas logo depois mostravam 
 | Qwen3.5-4B | 61 / 60 | 61 / 60 | 55 / 56 |
 | Spark-X2.6-4B | 64 / 66 | 62 / 62 | 68 / 65 |
 
-Mesmo conjunto de casos, versões de prompt e de nota e build do llama.cpp; o Colab usa CUDA e o commit `517d7ee`. Totais
+Mesmo conjunto de casos, versões de prompt e de nota e build do llama.cpp; o Colab usa CUDA (L4 no LFM3 e no Qwen, T4 no
+Spark) e o commit `517d7ee`. Totais
 próximos escondem casos diferentes: no Spark `full`, 6 dos 72 casos têm resultado diferente entre os dois ambientes.
-**Os resultados do Colab final ainda não estão no repositório** (estão no `emmas-eval-final.zip` do autor), então a coluna
-do Colab não tem arquivo versionado que a comprove.
+Os dados do Colab estão na seção "Colab final", acima.
 
 Uma execução por modelo e modo em cada ambiente, com uma semente: poucos acertos de diferença não bastam para dizer que um
 modelo ou um modo é melhor.
