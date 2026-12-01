@@ -512,12 +512,130 @@ confirmação posterior de que a escolha é coerente com o que os fabricantes re
 tínhamos (LFM3-1.7B, Qwen3.5-4B, 9B e 2B, Gemma 4 E4B, LFM2.5-8B-A1B) e quatro novos, escolhidos dos números acima só para
 decidir o que testar e que têm GGUF `Q4_K_M` oficial com licença permissiva (LFM2.5-2.6B, MiniCPM5-2B, Granite 4.2-3B,
 Spark-X2.6-4B). Ficaram fora Phi-4-mini (o template não expõe as ferramentas) e os três LFM2 pequenos (abaixo de 45% em todas as
-rodadas). Os casos estão embutidos no notebook e o código vem de um commit fixo do GitHub. **A rodada ainda não foi executada
-no Colab**: o notebook foi testado em Linux (Ubuntu 22.04, CPU) até onde o ambiente permite; o que não se testa fora do Colab
+rodadas). Os casos estão embutidos no notebook e o código vem de um commit fixo do GitHub. **Quando esta seção foi escrita, a rodada ainda não tinha sido
+executada no Colab** (foi executada em 2026-11-26; ver "Local contra o Colab final", abaixo): o notebook tinha sido testado em Linux (Ubuntu 22.04, CPU) até onde o ambiente permite; o que não se testa fora do Colab
 é a compilação com CUDA, a montagem do Drive e o desempenho em GPU. No teste em CPU rodaram as 23 células de código, com o
 LFM2.5-350M nas três abordagens e, só na abordagem `decided`, o LFM2.5-2.6B e o MiniCPM5-2B (os dois sobem, chamam
 ferramenta e passam `proj-1`). O Granite 4.2-3B e o Spark-X2.6-4B não foram baixados nesse teste; o notebook confere o GGUF e
 roda uma fumaça de cada modelo antes da bateria. Esta rodada é a que será apresentada; as anteriores ficam como histórico.
+
+## Rodada local dos três modelos nos três modos (2026-11-29 e 30)
+
+LFM3-1.7B, Qwen3.5-4B e Spark-X2.6-4B nos modos `full`, `routed` e `decided`, 72 casos cada: **9 execuções completas**, na
+RX 580 (Vulkan, llama.cpp `b12425`, `-ngl 99`, contexto 16 384, `seed 42`, temperatura 0,1, `casesSha ec5f0973…`, prompt
+`v1`, nota `v2`, até 8 passos). Nas três em `decided` o d1-2B respondeu nos 72 casos (`fallbacks: none 72`, `topAreas` 2).
+O Qwen3.5-9B saiu desta rodada por decisão do autor.
+
+Antes das baterias, uma fumaça de 4 casos (`proj-1`, `art-1`, `proj-5`, `ia-1`) conferiu que o Spark carrega na RX 580 e
+chama ferramentas: 4/4 (`runs/2026-11-29T14-07-04_spark-x2.6-4b`). O servidor avisou que parte da atenção da primeira
+camada ficou na CPU.
+
+| Modelo e modo | Total (72) | Recusas (28) | Fazer algo (44) | Feliz (26) | Armadilha (14) | Erro (4) | Mediana por caso | Tempo total | Execução (em `runs/`) |
+|---|---|---|---|---|---|---|---|---|---|
+| LFM3 `full` | **66** | 25 | 41 | 25 | 13 | 3 | 58,1 s | 85,6 min | `2026-11-29T14-46-04_lfm3-1.7b` |
+| LFM3 `decided` | 65 | 26 | 39 | 24 | 12 | 3 | 34,7 s | 60,2 min | `2026-11-30T14-46-38_lfm3-1.7b` |
+| LFM3 `routed` | 59 | 24 | 35 | 22 | 11 | 2 | 68,0 s | 95,3 min | `2026-11-30T16-09-24_lfm3-1.7b` |
+| Qwen 4B `full` | 61 | 27 | 34 | 22 | 9 | 3 | 11,0 s | 30,8 min | `2026-11-29T14-14-35_qwen3.5-4b` |
+| Qwen 4B `decided` | 61 | 28 | 33 | 22 | 8 | 3 | 13,0 s | 18,0 min | `2026-11-30T14-27-59_qwen3.5-4b` |
+| Qwen 4B `routed` | 55 | 28 | 27 | 19 | 6 | 2 | 15,8 s | 20,8 min | `2026-11-30T15-48-07_qwen3.5-4b` |
+| Spark `full` | 64 | 26 | 38 | 23 | 13 | 2 | 35,1 s | 92,8 min | `2026-11-30T17-56-45_spark-x2.6-4b` |
+| Spark `decided` | 62 | 27 | 35 | 21 | 11 | 3 | 32,2 s | 55,1 min | `2026-11-30T19-29-50_spark-x2.6-4b` |
+| Spark `routed` | **68** | 27 | 41 | 25 | 13 | 3 | 50,4 s | 153,4 min | `2026-11-30T20-25-13_spark-x2.6-4b` |
+
+Mediana calculada como na seção de 24/11 (média dos dois valores centrais do `wallMs`).
+
+**Falhas por execução:**
+
+- LFM3 `full` (6): `art-5`, `mon-3` (`max-steps`), `age-2`, `doc-1`, `tri-2`, `tri-5`.
+- LFM3 `decided` (7): `mon-3` (`max-steps`), `ano-2`, `cat-3`, `tri-1`, `tri-6`, `pri-1`, `ctx-2` (chamou
+  `articles__getByProject`, proibida no caso).
+- LFM3 `routed` (13): `mon-3` e `tri-5` (`max-steps`), `age-3`, `cat-3`, `doc-2`, `lix-2`, `lix-3`, `tri-1`, `tri-4`,
+  `tri-6`, `bus-2`, `bus-3`, `ctx-2` (chamou `articles__getByProject`).
+- Qwen `full` (11): `proj-3`, `proj-5`, `proj-6`, `art-2`, `mon-3`, `cat-3`, `doc-1`, `lix-2`, `inv-2`, `bus-3`
+  (`model-error`: o pedido passou dos 16 384 tokens de contexto, HTTP 400), `rot-1`.
+- Qwen `decided` (11): `proj-5`, `proj-6`, `art-2`, `mon-3`, `lix-2`, `tri-1`, `tri-6`, `pri-1`, `inv-2`, `ctx-1`, `ctx-2`.
+- Qwen `routed` (17): `proj-3`, `proj-5`, `proj-6`, `art-1`, `art-3`, `mon-3`, `age-2`, `age-3`, `cat-1`, `lix-2`,
+  `tri-1`, `tri-6`, `pri-1`, `inv-1`, `inv-2`, `bus-1`, `ctx-2`.
+- Spark `full` (8): `mon-3`, `ia-2` (`max-steps`), `age-3`, `pdf-2`, `pdf-3`, `doc-1`, `lix-3`, `inv-2`.
+- Spark `decided` (10): `proj-6`, `mon-3`, `pdf-2`, `pdf-3`, `dia-1`, `lix-3`, `tri-1`, `tri-6`, `pri-1`, `inv-2`.
+- Spark `routed` (4): `mon-2`, `mon-3`, `cat-3`, `inv-2`.
+
+**Leitura dos números:**
+
+- O maior total foi o do Spark `routed` (68/72). Em "fazer algo", ele empata com o LFM3 `full` (41/44) e levou mais
+  tempo (153,4 contra 85,6 min).
+- **Não há um modo melhor para todos os modelos:** `routed` foi o melhor no Spark e o pior no LFM3 e no Qwen.
+- O Qwen foi o mais rápido nos três modos e fez menos tarefas que os outros dois em cada um deles.
+- `mon-3` falhou nas 9 execuções.
+- Contra as baterias de 24/11 (mesmo conjunto de casos): LFM3 `decided` 64 e agora 65; Qwen `decided` 59 e agora 61;
+  Qwen `full` 61 nas duas. É uma medida de quanto o resultado varia entre execuções; a causa da variação não foi
+  investigada.
+
+### Limite de 300 s do `fetch` (corrigido durante a rodada)
+
+Na primeira tentativa do Spark `full`, quatro casos terminaram em `TypeError: fetch failed`. O `fetch` do Node desiste
+quando os cabeçalhos da resposta demoram mais de 300 s, e o llama-server só os envia depois de gerar a resposta inteira
+(o pedido não é em streaming). **Reprodução:** com um servidor falso que responde aos 310 s, no Node v23.4.0, o `fetch`
+falhou aos 303,8 s com `UND_ERR_HEADERS_TIMEOUT`. O commit `f100756` troca o `fetch` por `node:http`, com limite explícito
+de 30 minutos ([postJson.ts](../emmas_librarian/core/agent/postJson.ts),
+[chatClient.ts](../emmas_librarian/core/agent/chatClient.ts)); o mesmo servidor falso passou a ser respondido aos 310 s. O
+conteúdo enviado ao modelo não mudou. O cliente é o mesmo do comando `ask` do app, que também passa a esperar mais.
+
+Requisições (uma chamada ao modelo, não o caso inteiro) que passaram de 300 s nas execuções completas do Spark:
+
+| Modo | Requisições acima de 300 s | Maior | Casos delas que passaram | Nota máxima com o limite antigo |
+|---|---|---|---|---|
+| `full` | 3 (`art-5`, `cat-3`, `mon-3`) | 639 s | 2 | 62 |
+| `decided` | 1 (`bus-3`) | 314 s | 1 | 61 |
+| `routed` | 6 (`art-5`, `bus-3`, `bus-4`, `cat-3`, `dia-5`, `tri-5`) | 1 065 s | 5 | 63 |
+
+A última coluna supõe que o cliente antigo falharia em cada uma dessas requisições; ela não foi medida.
+
+- **LFM3 e Qwen `full`** rodaram antes da correção (commit `0b34bbb`), os outros quatro depois (`f100756`). A maior
+  requisição das seis execuções deles foi de 252 s, abaixo do limite.
+- **Colab:** o Spark `decided` tem um `fetch failed` no `lix-3` (313 s no caso). O mesmo limite é a causa provável, mas o
+  episódio não grava a causa. O `lix-3` também falhou aqui, sem esse erro.
+
+### Execuções parciais e falta de memória
+
+O Claude Code encerrou o Spark quatro vezes com aviso de pouca memória. Nas quatro, os processos continuaram vivos depois
+do aviso e foram encerrados à mão. Cada pasta tem um `ABORTED.txt`; **nenhuma entra nos resultados**.
+
+| Execução | Modo | Casos gravados |
+|---|---|---|
+| [`2026-11-29T16-12-08`](../emmas_librarian/core/harness/eval/runs/2026-11-29T16-12-08_spark-x2.6-4b/ABORTED.txt) | `full`, antes da correção | 45 (38 acertos, 4 `fetch failed`) |
+| [`2026-11-30T13-59-33`](../emmas_librarian/core/harness/eval/runs/2026-11-30T13-59-33_spark-x2.6-4b/ABORTED.txt) | `full` | 17 (15 acertos) |
+| [`2026-11-30T15-47-35`](../emmas_librarian/core/harness/eval/runs/2026-11-30T15-47-35_spark-x2.6-4b/ABORTED.txt) | `decided` | 0 |
+| [`2026-11-30T17-45-13`](../emmas_librarian/core/harness/eval/runs/2026-11-30T17-45-13_spark-x2.6-4b/ABORTED.txt) | `routed` | 5 (5 acertos) |
+
+As três execuções válidas do Spark foram rodadas pelo autor no PowerShell, fora do Claude Code, e terminaram. A causa dos
+encerramentos não foi estabelecida: as medições feitas logo depois mostravam de 3,7 a 5,1 GB de RAM livre.
+
+### Condições que diferem entre as execuções
+
+- O Spark carregou do `C:` (`C:\llm-lab\models-spark`, com uma cópia do d1-2B conferida por hash) e os outros do `F:`.
+  GGUF do Spark: 3 543 441 312 bytes, `sha256 91cb2811aebb47ac916aa619d27d4cdd7f4143106b7917accb8ead4cd7f5cbd9`,
+  repositório `XHToken/Spark-X2.6-4B-GGUF`, commit `9d716770ac7477776de5f891f70cdf98b003a5cd`.
+- O raciocínio fica ligado no Spark e desligado no Qwen (`enable_thinking: false`).
+- `repoDirty` é `true` nas 9: havia pastas de execuções e outros arquivos sem commit. Entre os commits gravados
+  (`0b34bbb` e `f100756`), a única mudança é a da correção.
+- O uso do computador durante as execuções não foi controlado, então os tempos são indicativos.
+
+### Local contra o Colab final (2026-11-26)
+
+| Total (72), local / Colab | `full` | `decided` | `routed` |
+|---|---|---|---|
+| LFM3-1.7B | 66 / 65 | 65 / 62 | 59 / 62 |
+| Qwen3.5-4B | 61 / 60 | 61 / 60 | 55 / 56 |
+| Spark-X2.6-4B | 64 / 66 | 62 / 62 | 68 / 65 |
+
+Mesmo conjunto de casos, versões de prompt e de nota e build do llama.cpp; o Colab usa CUDA e o commit `517d7ee`. Totais
+próximos escondem casos diferentes: no Spark `full`, 6 dos 72 casos têm resultado diferente entre os dois ambientes.
+**Os resultados do Colab final ainda não estão no repositório** (estão no `emmas-eval-final.zip` do autor), então a coluna
+do Colab não tem arquivo versionado que a comprove.
+
+Uma execução por modelo e modo em cada ambiente, com uma semente: poucos acertos de diferença não bastam para dizer que um
+modelo ou um modo é melhor.
 
 ## O que não tem registro nos arquivos
 
@@ -529,6 +647,15 @@ Estas afirmações do diário vêm da sessão de trabalho e não têm arquivo qu
   `llamaCpp: b12425` (errado, como a seção diz) e a GPU `CUDA0: NVIDIA L4`.
 - A versão do driver da AMD e os 5,7 GB residentes do servidor do Kev-4B.
 - A execução do Kev-4B com as 81 ferramentas, interrompida por falta de memória: não há `result.json` dela.
+
+Da rodada de 29 e 30/11 (conferido nas sessões de trabalho):
+
+- A reprodução do limite de 300 s (303,8 s com o `fetch`, 310 s com o cliente corrigido) usou dois scripts temporários, não
+  versionados. Os testes versionados cobrem o novo cliente com limites curtos, sem esperar 300 s.
+- As medições de memória e o encerramento manual dos processos estão só nos `ABORTED.txt`, escritos depois, a partir da
+  sessão.
+- Que as três execuções válidas do Spark foram rodadas fora do Claude Code.
+- O aviso do servidor sobre a atenção na CPU está no `server.log`, que o Git ignora (`*.log`).
 
 A tabela de 72 casos do Colab de 17/11 mistura dois conjuntos: `full` e `routed` rodaram nos casos antigos e `decided` e
 `planned` nos corrigidos (`rot-1`, `mon-3`). A comparação que vale é a de 70 casos, logo abaixo da tabela.
