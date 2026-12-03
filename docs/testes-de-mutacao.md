@@ -8,7 +8,9 @@ se algum teste percebe quando esse trecho muda.
 **De onde vêm os números:** [por_parte.csv](dados/mutacao/por_parte.csv) (cada execução, com o `sha256` do relatório de
 origem) e [por_arquivo.csv](dados/mutacao/por_arquivo.csv) (os 695 arquivos mutados, com o score original e o final). Os
 relatórios completos do Stryker têm centenas de MB, ficam em `emmas_librarian/reports/` (ignorada pelo Git) e **não estão
-no repositório**; os dois CSVs foram gerados a partir deles por um script temporário, também fora do repositório.
+no repositório**; os dois CSVs são gerados a partir deles por [resumir_mutacao.py](dados/mutacao/resumir_mutacao.py).
+As figuras saem do `por_arquivo.csv` com [gerar_figuras.py](dados/mutacao/gerar_figuras.py) (há versões em SVG na mesma
+pasta dos PNG).
 
 ## Como foi executado
 
@@ -86,6 +88,16 @@ cobertura do denominador. Ignorados e erros de execução ficam fora dos dois.
 | `src/pages` | 65,81% | 69,53% |
 | `src` inteiro | 65,27% | 69,86% |
 | **Total** | **70,73%** | **75,14%** |
+
+![Mutantes detectados, sobreviventes e sem cobertura em cada área do código](figuras/mutacao/mutacao_por_area.png)
+
+*Distribuição dos mutantes avaliados (sem os ignorados e os com erro de execução) por área. Total com os três arquivos
+discutidos abaixo.*
+
+![Quantidade de arquivos em cada faixa de score de mutação](figuras/mutacao/mutacao_por_arquivo.png)
+
+*Arquivos por faixa de score. Cada faixa inclui o limite inferior; a última inclui 100%. Dos 695 arquivos mutados, 677
+têm mutantes avaliados: 108 chegam a 100% e 86 ficam abaixo de 50%. Arquivos pequenos e grandes contam igual.*
 
 Total: 38 311 mutantes; 24 747 detectados (24 674 mortos e 73 por timeout), 8 189 sobreviventes, 2 054 sem cobertura,
 3 299 ignorados e 22 com erro de execução.
