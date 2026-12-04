@@ -111,6 +111,19 @@ isso o artigo deve mostrar os dois totais.
 **Detecções por tempo.** 166 detecções são de `Timeout` ou de teste que estourou o tempo limite, e o tempo depende da
 máquina e da carga. Sem contá-las como detectadas: 70,25% no total e **70,61%** no recorte sem os três arquivos.
 
+## Comparação com a execução de 26/06
+
+![Mutantes detectados, sobreviventes e sem cobertura em 26/06 e na rodada atual](figuras/mutacao/mutacao_junho_x_atual.png)
+
+*26/06: `electron/**`, `src/services` e `src/utils`. Rodada atual: as pastas correspondentes (`adapters/`, `core/`,
+`src/services`, `src/utils`).*
+
+O relatório de junho não foi localizado. Os totais (43,24% no total, 61,79% entre cobertos, 4 637 mutantes, 1 392 sem
+cobertura) vêm do que o autor registrou num prompt em 26/06; detectados (2 005) e sobreviventes (1 240) foram deduzidos
+deles. Não há divisão por área. **Não é o mesmo conjunto de código:** ele cresceu, há partes novas e a configuração do
+Stryker mudou. A melhora não pode ser atribuída a uma prática só. A auditoria de 21/09 dizia não haver evidência de
+execução no escopo completo; este registro indica o contrário.
+
 ## O que se pode afirmar
 
 - **Cobrir não é o mesmo que verificar:** entre os mutantes alcançados por algum teste, 8 189 de 32 936 (cerca de 1 em

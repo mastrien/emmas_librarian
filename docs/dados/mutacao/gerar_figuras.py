@@ -119,6 +119,35 @@ def figure_by_file(scores: list[float]) -> None:
     save(figure, 'mutacao_por_arquivo')
 
 
+# Execução de 26/06: o relatório original se perdeu. Restam os totais que o autor registrou num prompt
+# (43,24% no total, 61,79% entre cobertos, 4 637 mutantes, 1 392 sem cobertura); detectados e
+# sobreviventes saem deles: 2 005 + 1 240 + 1 392 = 4 637.
+JUNE = [2005, 1240, 1392]
+# Pastas de hoje que correspondem ao escopo de junho (electron/**, src/services, src/utils).
+JUNE_EQUIVALENT = ('adapters/', 'core/', 'src/services/', 'src/utils/')
+
+
+def equivalent_today(rows: list[dict[str, str]]) -> list[int]:
+    chosen = [outcome(r) for r in rows if r['arquivo'].startswith(JUNE_EQUIVALENT)]
+    return [sum(column) for column in zip(*chosen)]
+
+
+def figure_june(today: list[int]) -> None:
+    figure, axis = plt.subplots(figsize=(6.3, 1.75), layout='constrained')
+    bars = [('26/06', JUNE), ('Rodada atual', today)]
+    for y, (_, counts) in enumerate(bars):
+        draw_bar(axis, y, counts)
+    axis.set_yticks([0, 1], [f'{n}\n{thousands(sum(c))} mutantes' for n, c in bars], fontsize=8.5)
+    axis.invert_yaxis()
+    axis.set_xlim(0, 110)
+    axis.set_xticks(range(0, 101, 25), [f'{v}%' for v in range(0, 101, 25)], fontsize=8.5)
+    style(axis)
+    axis.spines['bottom'].set_bounds(0, 100)
+    figure.legend(['Detectados', 'Sobreviventes', 'Sem cobertura'], loc='outside upper center', ncols=3,
+                  frameon=False, fontsize=9)
+    save(figure, 'mutacao_junho_x_atual')
+
+
 def save(figure: plt.Figure, name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     figure.savefig(OUT / f'{name}.png', dpi=300)
@@ -130,6 +159,7 @@ def main() -> None:
     rows = read_files()
     figure_by_area(totals_by_area(rows))
     figure_by_file(file_scores(rows))
+    figure_june(equivalent_today(rows))
     scores = file_scores(rows)
     print(f'arquivos={len(rows)} avaliados={len(scores)} '
           f'em_100={sum(s == 100 for s in scores)} abaixo_de_50={sum(s < 50 for s in scores)}')
