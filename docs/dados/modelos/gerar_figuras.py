@@ -1,0 +1,180 @@
+"""Gera as figuras da avaliação dos modelos (Colab final e rodada local) a partir dos dados versionados.
+
+Uso (de qualquer pasta, com matplotlib): python -X utf8 docs/dados/modelos/gerar_figuras.py
+"""
+import csv
+import json
+import statistics
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[3]
+RUNS = ROOT / 'emmas_librarian/core/harness/eval/runs'
+COLAB = RUNS / 'colab-2026-11-26/analise'
+OUT = ROOT / 'docs/figuras/modelos'
+INK, MUTED, LINE = '#191919', '#666666', '#d4d4d4'
+MODES = [('full', '#1c5cab', 'o'), ('routed', '#f08a4b', 's'), ('decided', '#7a7a7a', '^')]
+NAMES = {'lfm3-1.7b': 'LFM3-1.7B', 'spark-x2.6-4b': 'Spark-X2.6-4B', 'qwen3.5-9b': 'Qwen3.5-9B',
+         'granite-4.2-3b': 'Granite 4.2-3B', 'qwen3.5-2b': 'Qwen3.5-2B', 'gemma-4-e4b': 'Gemma 4 E4B',
+         'qwen3.5-4b': 'Qwen3.5-4B', 'lfm2.5-2.6b': 'LFM2.5-2.6B', 'minicpm5-2b': 'MiniCPM5-2B',
+         'lfm2.5-8b-a1b': 'LFM2.5-8B-A1B'}
+LOCAL = {'lfm3-1.7b': ['2026-11-29T14-46-04', '2026-11-30T16-09-24', '2026-11-30T14-46-38'],
+         'qwen3.5-4b': ['2026-11-29T14-14-35', '2026-11-30T15-48-07', '2026-11-30T14-27-59'],
+         'spark-x2.6-4b': ['2026-11-30T17-56-45', '2026-11-30T20-25-13', '2026-11-30T19-29-50']}
+# Conferência contra a tabela de docs/avaliacao-modelos.md (acertos, mediana em s, tempo total em min).
+EXPECTED = {('lfm3-1.7b', 'full'): (66, 58.1, 85.6), ('lfm3-1.7b', 'decided'): (65, 34.7, 60.2),
+            ('lfm3-1.7b', 'routed'): (59, 68.0, 95.3), ('qwen3.5-4b', 'full'): (61, 11.0, 30.8),
+            ('qwen3.5-4b', 'decided'): (61, 13.0, 18.0), ('qwen3.5-4b', 'routed'): (55, 15.8, 20.8),
+            ('spark-x2.6-4b', 'full'): (64, 35.1, 92.8), ('spark-x2.6-4b', 'decided'): (62, 32.2, 55.1),
+            ('spark-x2.6-4b', 'routed'): (68, 50.4, 153.4)}
+
+
+def table(name: str) -> list[dict[str, str]]:
+    with open(COLAB / name, encoding='utf-8', newline='') as handle:
+        return list(csv.DictReader(handle))
+
+
+def br(value: float, places: int = 1) -> str:
+    return f'{value:.{places}f}'.replace('.', ',')
+
+
+def style(axis: plt.Axes) -> None:
+    for side in ('top', 'right', 'left'):
+        axis.spines[side].set_visible(False)
+    axis.spines['bottom'].set_color(LINE)
+    axis.tick_params(colors=MUTED, length=0, labelsize=8.5)
+    axis.grid(axis='x', color=LINE, linewidth=0.6)
+    axis.set_axisbelow(True)
+
+
+def legend(figure: plt.Figure, handles: list) -> None:
+    figure.legend(handles, [m for m, _, _ in MODES], loc='outside upper center', ncols=3, frameon=False, fontsize=9)
+
+
+def save(figure: plt.Figure, name: str) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    figure.savefig(OUT / f'{name}.png', dpi=300)
+    figure.savefig(OUT / f'{name}.svg', metadata={'Date': None})
+    plt.close(figure)
+
+
+def accuracy_points(axis: plt.Axes, rows: dict, models: list[str]) -> list:
+    handles = []
+    for offset, (mode, color, marker) in zip((-0.24, 0, 0.24), MODES):
+        found = [rows[model, mode] for model in models]
+        values = [float(r['fazer algo %']) for r in found]
+        errors = [[v - float(r['IC95% inf']) for v, r in zip(values, found)],
+                  [float(r['IC95% sup']) - v for v, r in zip(values, found)]]
+        ys = [i + offset for i in range(len(models))]
+        handles.append(axis.errorbar(values, ys, xerr=errors, fmt=marker, color=color, ecolor=color,
+                                     markersize=5, elinewidth=1))
+    return handles
+
+
+def figure_accuracy() -> None:
+    rows = {(r['modelo'], r['abordagem']): r for r in table('resumo.csv')}
+    models = sorted(NAMES, key=lambda m: -max(float(rows[m, mode]['fazer algo %']) for mode, _, _ in MODES))
+    figure, axis = plt.subplots(figsize=(6.3, 6.2), layout='constrained')
+    handles = accuracy_points(axis, rows, models)
+    axis.set_yticks(range(len(models)), [NAMES[m] for m in models])
+    axis.invert_yaxis()
+    for y in range(len(models) - 1):
+        axis.axhline(y + 0.5, color=LINE, linewidth=0.6)
+    axis.set_xlim(10, 100)
+    axis.set_xlabel('Acerto nos 44 casos de fazer algo (%), com intervalo de 95%', color=MUTED, fontsize=9)
+    style(axis)
+    legend(figure, handles)
+    save(figure, 'colab_acerto_por_modelo')
+
+
+# Rótulos do canto lotado do gráfico, ligados ao melhor ponto de cada modelo por uma linha.
+CALLOUTS = {'qwen3.5-2b': (1.95, 96.5), 'lfm2.5-2.6b': (2.1, 87.5), 'minicpm5-2b': (1.85, 58)}
+
+
+def label_model(axis: plt.Axes, model: str, size: float, top: float) -> None:
+    if model in CALLOUTS:
+        axis.annotate(NAMES[model], (size, top), xytext=CALLOUTS[model], fontsize=8, color=INK, ha='center',
+                      arrowprops={'arrowstyle': '-', 'color': MUTED, 'linewidth': 0.7, 'shrinkB': 5})
+        return
+    right = size > 5.5
+    axis.annotate(NAMES[model], (size, top), textcoords='offset points', fontsize=8, color=INK,
+                  xytext=(4 if right else 0, 7), ha='right' if right else 'center')
+
+
+def figure_size() -> None:
+    sizes = {r['modelo']: float(r['GB do arquivo']) for r in table('melhor_por_modelo.csv')}
+    rows = table('resumo.csv')
+    figure, axis = plt.subplots(figsize=(6.3, 4.2), layout='constrained')
+    handles = []
+    for mode, color, marker in MODES:
+        found = [r for r in rows if r['abordagem'] == mode]
+        handles.append(axis.scatter([sizes[r['modelo']] for r in found], [float(r['fazer algo %']) for r in found],
+                                    color=color, marker=marker, s=30, zorder=3))
+    for model, size in sizes.items():
+        label_model(axis, model, size, max(float(r['fazer algo %']) for r in rows if r['modelo'] == model))
+    axis.set_xlim(0.6, 6.0)
+    axis.set_ylim(20, 102)
+    axis.set_xlabel('Tamanho do arquivo do modelo (GB, Q4_K_M)', color=MUTED, fontsize=9)
+    axis.set_ylabel('Acerto nos casos de fazer algo (%)', color=MUTED, fontsize=9)
+    style(axis)
+    axis.grid(axis='y', color=LINE, linewidth=0.6)
+    legend(figure, handles)
+    save(figure, 'colab_tamanho_x_acerto')
+
+
+def local_run(model: str, stamp: str) -> tuple[str, tuple[int, float, float]]:
+    summary = json.loads((RUNS / f'{stamp}_{model}/summary.json').read_text(encoding='utf-8'))
+    median = statistics.median(r['wallMs'] for r in summary['results']) / 1000
+    return summary['mode'], (summary['passed'], round(median, 1), round(summary['totalWallMs'] / 60000, 1))
+
+
+def local_results() -> dict:
+    found = {}
+    for model, stamps in LOCAL.items():
+        for stamp in stamps:
+            mode, values = local_run(model, stamp)
+            found[model, mode] = values
+    for key, expected in EXPECTED.items():
+        got = found[key]
+        if got[0] != expected[0] or abs(got[1] - expected[1]) > 0.15 or abs(got[2] - expected[2]) > 0.15:
+            raise ValueError(f'{key}: calculado {got}, esperado {expected} (tabela do diário)')
+    return found
+
+
+def time_panel(axis: plt.Axes, found: dict, column: int, title: str) -> list:
+    handles = []
+    for offset, (mode, color, _) in zip((-0.26, 0, 0.26), MODES):
+        values = [found[model, mode][column] for model in LOCAL]
+        bars = axis.barh([i + offset for i in range(len(LOCAL))], values, height=0.24, color=color)
+        axis.bar_label(bars, labels=[br(v) for v in values], padding=3, fontsize=8, color=INK)
+        handles.append(bars)
+    axis.set_xlabel(title, color=MUTED, fontsize=9)
+    axis.invert_yaxis()
+    axis.margins(x=0.18)
+    style(axis)
+    return handles
+
+
+def figure_local_times(found: dict) -> None:
+    figure, axes = plt.subplots(1, 2, figsize=(6.3, 3.0), sharey=True, layout='constrained')
+    handles = time_panel(axes[0], found, 1, 'Mediana por caso (s)')
+    time_panel(axes[1], found, 2, 'Tempo total dos 72 casos (min)')
+    axes[0].set_yticks(range(len(LOCAL)), [f'{NAMES[m]}' for m in LOCAL])
+    axes[0].invert_yaxis()
+    legend(figure, handles)
+    save(figure, 'local_tempos')
+
+
+def main() -> None:
+    figure_accuracy()
+    figure_size()
+    figure_local_times(local_results())
+    print('figuras em', OUT)
+
+
+if __name__ == '__main__':
+    main()
