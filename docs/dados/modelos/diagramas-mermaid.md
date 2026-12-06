@@ -18,7 +18,7 @@ sequenceDiagram
     L->>B: diary__appendAgentRecord(texto)
     B-->>L: resultado: feito
     L-->>P: resposta: artigo marcado e diário atualizado
-    Note over L,B: As escritas pedem confirmação da pessoa antes de serem executadas
+    Note over L,B: Escritas pedem confirmação da pessoa
 ```
 
 ## routed
@@ -37,7 +37,7 @@ sequenceDiagram
     L->>B: diary__appendAgentRecord(texto)
     B-->>L: resultado: feito
     L-->>P: resposta: artigo marcado e diário atualizado
-    Note over L,B: As escritas pedem confirmação da pessoa antes de serem executadas
+    Note over L,B: Escritas pedem confirmação da pessoa
 ```
 
 ## decided
@@ -56,7 +56,7 @@ sequenceDiagram
     L->>B: diary__appendAgentRecord(texto)
     B-->>L: resultado: feito
     L-->>P: resposta: artigo marcado e diário atualizado
-    Note over L,B: As escritas pedem confirmação da pessoa antes de serem executadas
+    Note over L,B: Escritas pedem confirmação da pessoa
     opt Reserva: refaz no modo full, com as 81 ferramentas
         Note over D,B: se o modelo de decisão falha, ou se a tentativa termina sem resposta<br/>ou usa ferramenta de fora dos 2 assuntos e nada alterou a biblioteca
     end
