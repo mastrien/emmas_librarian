@@ -2,7 +2,7 @@
 
 Uso: python -X utf8 docs/dados/modelos/gerar_diagramas.py
 
-O mesmo pedido hipotético serve aos três. Fatos conferidos em: core/harness/RoutedToolkit.ts (select_areas, ferramentas por
+O caso mon-1 da avaliação serve aos três. Fatos conferidos em: core/harness/RoutedToolkit.ts (select_areas, ferramentas por
 assunto), core/agent/decidedEpisode.ts (decisão, restrição aos 2 assuntos e reserva), core/harness/toolAreas.ts (15 assuntos;
 artigos tem 6 comandos e diário, 4) e core/harness/toolAccess.ts (escritas pedem confirmação).
 """
@@ -19,44 +19,45 @@ INK, MUTED, LINE = '#191919', '#666666', '#b0b0b0'
 FILL = {'pessoa': ('#f1f1f1', '#8a8a8a'), 'decisao': ('#fde5d3', '#c9622a'), 'llm': ('#dbe7f7', '#1c5cab'),
         'biblioteca': ('#f1f1f1', '#8a8a8a')}
 X = {'pessoa': 9, 'decisao': 31, 'llm': 60, 'biblioteca': 87}
-EXAMPLE = 'Pedido de exemplo (hipotético): “Marque o artigo 3 como lido e registre no diário que li.”'
+EXAMPLE = 'Caso mon-1 da avaliação: “Quais buscas estão sendo monitoradas?” (LFM3-1.7B; passou nos três modos)'
 UNIT = 0.052  # polegadas por unidade vertical
 ROW, HEAD, TOP = 6.6, 11.5, 8.0
 
-LLM_ARTICLES = 'articles__updateStatus(3, lido)'
-LLM_DIARY = 'diary__appendAgentRecord(texto)'
-WORK = [('llm', 'biblioteca', '{n}. ' + LLM_ARTICLES, False), ('biblioteca', 'llm', '{n}. resultado: feito', True),
-        ('llm', 'biblioteca', '{n}. ' + LLM_DIARY, False), ('biblioteca', 'llm', '{n}. resultado: feito', True)]
-ANSWER = ('llm', 'pessoa', '{n}. resposta: artigo marcado e diário atualizado', True)
+# Chamadas e resultados reais dos episódios mon-1 do LFM3-1.7B (eval/runs/2026-11-29T14-46-04, 2026-11-30T16-09-24 e
+# 2026-11-30T14-46-38): a área "busca" tem 11 ferramentas e "projetos", 13; o d1-2B deu busca 0,88 e projetos 0,08.
+CALL = ('llm', 'biblioteca', '{n}. searchMonitor__overview()', False)
+RESULT = ('biblioteca', 'llm', '{n}. resultado: {{dueCount: 0, notices: []}}', True)
+ANSWER = ('llm', 'pessoa', '{n}. resposta: não há buscas monitoradas', True)
 
 SPECS = {
     'full': {
         'subtitle': 'ninguém escolhe o assunto: o modelo vê todas as ferramentas',
         'parts': [('pessoa', 'Usuário'), ('llm', 'Modelo de linguagem\n(vê as 81 ferramentas)'),
                   ('biblioteca', 'Núcleo do\nsistema')],
-        'messages': [('pessoa', 'llm', '{n}. pedido', False), *WORK, ANSWER],
+        'messages': [('pessoa', 'llm', '{n}. pedido', False), CALL, RESULT, ANSWER],
     },
     'routed': {
         'subtitle': 'o próprio modelo escolhe os assuntos',
         'parts': [('pessoa', 'Usuário'), ('llm', 'Modelo de linguagem\n(começa vendo só\nselect_areas)'),
                   ('biblioteca', 'Núcleo do\nsistema')],
         'messages': [('pessoa', 'llm', '{n}. pedido', False),
-                     ('llm', 'biblioteca', '{n}. select_areas(artigos, diario)', False),
-                     ('biblioteca', 'llm', '{n}. libera as 10 ferramentas\ndesses 2 assuntos', True),
-                     *WORK, ANSWER],
+                     ('llm', 'biblioteca', '{n}. select_areas(busca)', False),
+                     ('biblioteca', 'llm', '{n}. libera as 11 ferramentas\nde busca', True),
+                     CALL, RESULT, ANSWER],
     },
     'decided': {
         'subtitle': 'um modelo de decisão separado escolhe os assuntos',
         'parts': [('pessoa', 'Usuário'), ('decisao', 'Modelo de decisão\n(d1-2B, 15 assuntos,\nsem gerar texto)'),
-                  ('llm', 'Modelo de linguagem\n(vê só as 10 ferramentas\ndos 2 assuntos)'), ('biblioteca', 'Núcleo do\nsistema')],
+                  ('llm', 'Modelo de linguagem\n(vê só as 24 ferramentas\ndos 2 assuntos)'),
+                  ('biblioteca', 'Núcleo do\nsistema')],
         'messages': [('pessoa', 'decisao', '{n}. pedido', False),
-                     ('decisao', 'llm', '{n}. 2 assuntos mais prováveis:\nartigos e diário (+ pedido)', False),
-                     *WORK, ANSWER],
+                     ('decisao', 'llm', '{n}. busca (0,88) e projetos (0,08)\n(+ pedido)', False),
+                     CALL, RESULT, ANSWER],
         'fallback': ['Reserva (refaz no modo full, com as 81 ferramentas): se o modelo de decisão falha, ou se a tentativa',
                      'termina sem resposta ou usa ferramenta de fora dos 2 assuntos e nenhuma escrita foi executada.'],
     },
 }
-FOOTER = 'As escritas (artigo e diário) pedem confirmação do usuário antes de serem executadas.'
+FOOTER = 'Neste caso só há leitura; as escritas pedem confirmação do usuário antes de serem executadas.'
 
 
 def content_bottom(spec: dict) -> float:
