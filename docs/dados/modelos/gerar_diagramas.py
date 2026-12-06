@@ -32,13 +32,13 @@ ANSWER = ('llm', 'pessoa', '{n}. resposta: artigo marcado e diário atualizado',
 SPECS = {
     'full': {
         'subtitle': 'ninguém escolhe o assunto: o modelo vê todas as ferramentas',
-        'parts': [('pessoa', 'Pessoa'), ('llm', 'Modelo de linguagem\n(vê as 81 ferramentas)'),
+        'parts': [('pessoa', 'Usuário'), ('llm', 'Modelo de linguagem\n(vê as 81 ferramentas)'),
                   ('biblioteca', 'Biblioteca')],
         'messages': [('pessoa', 'llm', '{n}. pedido', False), *WORK, ANSWER],
     },
     'routed': {
         'subtitle': 'o próprio modelo escolhe os assuntos',
-        'parts': [('pessoa', 'Pessoa'), ('llm', 'Modelo de linguagem\n(começa vendo só\nselect_areas)'),
+        'parts': [('pessoa', 'Usuário'), ('llm', 'Modelo de linguagem\n(começa vendo só\nselect_areas)'),
                   ('biblioteca', 'Biblioteca')],
         'messages': [('pessoa', 'llm', '{n}. pedido', False),
                      ('llm', 'biblioteca', '{n}. select_areas(artigos, diario)', False),
@@ -47,7 +47,7 @@ SPECS = {
     },
     'decided': {
         'subtitle': 'um modelo de decisão separado escolhe os assuntos',
-        'parts': [('pessoa', 'Pessoa'), ('decisao', 'Modelo de decisão\n(d1-2B, 15 assuntos,\nsem gerar texto)'),
+        'parts': [('pessoa', 'Usuário'), ('decisao', 'Modelo de decisão\n(d1-2B, 15 assuntos,\nsem gerar texto)'),
                   ('llm', 'Modelo de linguagem\n(vê só as 10 ferramentas\ndos 2 assuntos)'), ('biblioteca', 'Biblioteca')],
         'messages': [('pessoa', 'decisao', '{n}. pedido', False),
                      ('decisao', 'llm', '{n}. 2 assuntos mais prováveis:\nartigos e diário (+ pedido)', False),
@@ -56,7 +56,7 @@ SPECS = {
                      'termina sem resposta ou usa ferramenta de fora dos 2 assuntos e nada alterou a biblioteca.'],
     },
 }
-FOOTER = 'As escritas (artigo e diário) pedem confirmação da pessoa antes de serem executadas.'
+FOOTER = 'As escritas (artigo e diário) pedem confirmação do usuário antes de serem executadas.'
 
 
 def content_bottom(spec: dict) -> float:
