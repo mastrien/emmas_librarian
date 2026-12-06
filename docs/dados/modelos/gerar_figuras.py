@@ -92,7 +92,12 @@ def figure_accuracy() -> None:
 
 
 # Rótulos do canto lotado do gráfico, ligados ao melhor ponto de cada modelo por uma linha.
-CALLOUTS = {'qwen3.5-2b': (1.95, 96.5), 'lfm2.5-2.6b': (2.1, 87.5), 'minicpm5-2b': (1.85, 58)}
+CALLOUTS = {'qwen3.5-2b': (1.0, 68), 'lfm2.5-2.6b': (2.15, 74), 'minicpm5-2b': (1.45, 93.5), 'gemma-4-e4b': (4.45, 92)}
+
+
+def total_share(row: dict[str, str]) -> float:
+    """Acertos sobre os 72 casos, em %."""
+    return 100 * int(row['acertos']) / int(row['casos'])
 
 
 def label_model(axis: plt.Axes, model: str, size: float, top: float) -> None:
@@ -112,14 +117,14 @@ def figure_size() -> None:
     handles = []
     for mode, color, marker in MODES:
         found = [r for r in rows if r['abordagem'] == mode]
-        handles.append(axis.scatter([sizes[r['modelo']] for r in found], [float(r['fazer algo %']) for r in found],
+        handles.append(axis.scatter([sizes[r['modelo']] for r in found], [total_share(r) for r in found],
                                     color=color, marker=marker, s=30, zorder=3))
     for model, size in sizes.items():
-        label_model(axis, model, size, max(float(r['fazer algo %']) for r in rows if r['modelo'] == model))
+        label_model(axis, model, size, max(total_share(r) for r in rows if r['modelo'] == model))
     axis.set_xlim(0.6, 6.0)
-    axis.set_ylim(20, 102)
+    axis.set_ylim(50, 98)
     axis.set_xlabel('Tamanho do arquivo do modelo (GB, Q4_K_M)', color=MUTED, fontsize=9)
-    axis.set_ylabel('Acerto nos casos de fazer algo (%)', color=MUTED, fontsize=9)
+    axis.set_ylabel('Acerto total nos 72 casos (%)', color=MUTED, fontsize=9)
     style(axis)
     axis.grid(axis='y', color=LINE, linewidth=0.6)
     legend(figure, handles)
@@ -157,6 +162,24 @@ def time_panel(axis: plt.Axes, found: dict, column: int, title: str) -> list:
     axis.margins(x=0.18)
     style(axis)
     return handles
+
+
+def figure_local_times_accuracy(found: dict) -> None:
+    """Tempo mediano, tempo total e acerto total (de 72) dos três modelos locais, lado a lado."""
+    figure, axes = plt.subplots(1, 3, figsize=(6.3, 3.0), sharey=True, layout='constrained')
+    handles = time_panel(axes[0], found, 1, 'Mediana por caso (s)')
+    time_panel(axes[1], found, 2, 'Tempo total (min)')
+    for offset, (mode, color, _) in zip((-0.26, 0, 0.26), MODES):
+        values = [100 * found[model, mode][0] / 72 for model in LOCAL]
+        bars = axes[2].barh([i + offset for i in range(len(LOCAL))], values, height=0.24, color=color)
+        axes[2].bar_label(bars, labels=[br(v) for v in values], padding=3, fontsize=8, color=INK)
+    axes[2].set_xlim(0, 118)
+    axes[2].set_xlabel('Acerto total (% de 72)', color=MUTED, fontsize=9)
+    style(axes[2])
+    axes[0].set_yticks(range(len(LOCAL)), [NAMES[m] for m in LOCAL])
+    axes[0].invert_yaxis()
+    legend(figure, handles)
+    save(figure, 'local_tempos_acerto')
 
 
 def figure_local_times(found: dict) -> None:
@@ -265,6 +288,7 @@ def main() -> None:
     figure_size()
     found = local_results()
     figure_local_times(found)
+    figure_local_times_accuracy(found)
     totals = {(r['modelo'], r['abordagem']): int(r['acertos']) for r in table('resumo.csv')}
     figure_kinds(colab_kinds(), totals, local_kinds(), {k: v[0] for k, v in found.items()})
     figure_matrix(colab_kinds(), totals)
