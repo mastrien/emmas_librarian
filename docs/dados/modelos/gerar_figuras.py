@@ -169,10 +169,77 @@ def figure_local_times(found: dict) -> None:
     save(figure, 'local_tempos')
 
 
+KINDS = [('caminho feliz', 'Caminho feliz'), ('armadilha', 'Armadilha'), ('erro esperado', 'Erro esperado'),
+         ('recusa', 'Recusa')]
+LOCAL_KINDS = {'happy': 'caminho feliz', 'trap': 'armadilha', 'error': 'erro esperado', 'refusal': 'recusa'}
+
+
+def colab_kinds() -> dict:
+    """Acertos por tipo de caso de cada modelo e abordagem, lidos de resumo.csv (por exemplo '24/26')."""
+    found = {}
+    for row in table('resumo.csv'):
+        counts = {k: tuple(map(int, row[k].split('/'))) for k in ('caminho feliz', 'armadilha', 'erro esperado')}
+        counts['recusa'] = (int(row['recusas']), int(row['de recusas']))
+        found[row['modelo'], row['abordagem']] = counts
+    return found
+
+
+def local_kinds() -> dict:
+    found = {}
+    for model, stamps in LOCAL.items():
+        for stamp in stamps:
+            summary = json.loads((RUNS / f'{stamp}_{model}/summary.json').read_text(encoding='utf-8'))
+            counts = {k: [0, 0] for k in LOCAL_KINDS.values()}
+            for result in summary['results']:
+                counts[LOCAL_KINDS[result['kind']]][0] += bool(result['pass'])
+                counts[LOCAL_KINDS[result['kind']]][1] += 1
+            found[model, summary['mode']] = {k: tuple(v) for k, v in counts.items()}
+    return found
+
+
+def check_kinds(found: dict, totals: dict) -> None:
+    """Os quatro tipos somam os acertos totais e os 72 casos; se não somarem, a figura não sai."""
+    for key, counts in found.items():
+        if sum(v[1] for v in counts.values()) != 72 or sum(v[0] for v in counts.values()) != totals[key]:
+            raise ValueError(f'{key}: tipos não somam o total ({counts}, total {totals[key]})')
+
+
+def kind_panels(found: dict, models: list[str], size: tuple[float, float], name: str) -> None:
+    figure, axes = plt.subplots(2, 2, figsize=size, sharey=True, layout='constrained')
+    handles = []
+    for axis, (kind, title) in zip(axes.flat, KINDS):
+        total = next(iter(found.values()))[kind][1]
+        for offset, (mode, color, marker) in zip((-0.24, 0, 0.24), MODES):
+            values = [100 * found[m, mode][kind][0] / found[m, mode][kind][1] for m in models]
+            handles = [*handles, axis.scatter(values, [i + offset for i in range(len(models))], color=color,
+                                              marker=marker, s=22, zorder=3)][-3:]
+        axis.set_title(f'{title} ({total} casos)', fontsize=9, color=INK)
+        axis.set_xlim(-5, 105)
+        axis.set_xticks(range(0, 101, 25), [f'{v}%' for v in range(0, 101, 25)])
+        for y in range(len(models) - 1):
+            axis.axhline(y + 0.5, color=LINE, linewidth=0.5)
+        style(axis)
+    axes[0, 0].set_yticks(range(len(models)), [NAMES[m] for m in models])
+    axes[0, 0].invert_yaxis()
+    legend(figure, handles)
+    save(figure, name)
+
+
+def figure_kinds(colab: dict, totals: dict, local: dict, local_totals: dict) -> None:
+    check_kinds(colab, totals)
+    check_kinds(local, local_totals)
+    models = sorted(NAMES, key=lambda m: -max(totals[m, mode] for mode, _, _ in MODES))
+    kind_panels(colab, models, (6.3, 6.6), 'colab_acerto_por_tipo')
+    kind_panels(local, list(LOCAL), (6.3, 3.6), 'local_acerto_por_tipo')
+
+
 def main() -> None:
     figure_accuracy()
     figure_size()
-    figure_local_times(local_results())
+    found = local_results()
+    figure_local_times(found)
+    totals = {(r['modelo'], r['abordagem']): int(r['acertos']) for r in table('resumo.csv')}
+    figure_kinds(colab_kinds(), totals, local_kinds(), {k: v[0] for k, v in found.items()})
     print('figuras em', OUT)
 
 
