@@ -233,6 +233,33 @@ def figure_kinds(colab: dict, totals: dict, local: dict, local_totals: dict) -> 
     kind_panels(local, list(LOCAL), (6.3, 3.6), 'local_acerto_por_tipo')
 
 
+def matrix_panel(axis: plt.Axes, found: dict, models: list[str], kind: str, title: str) -> None:
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list('azul', ['#eef3fb', '#1c5cab'])
+    shares = [[found[m, mode][kind][0] / found[m, mode][kind][1] for mode, _, _ in MODES] for m in models]
+    axis.imshow(shares, cmap=cmap, vmin=0, vmax=1, aspect='auto')
+    for row, model in enumerate(models):
+        for col, (mode, _, _) in enumerate(MODES):
+            ink = 'white' if shares[row][col] > 0.6 else INK
+            axis.text(col, row, str(found[model, mode][kind][0]), ha='center', va='center', color=ink, fontsize=8)
+    total = found[models[0], 'full'][kind][1]
+    axis.set_title(f'{title} (de {total})', fontsize=9, color=INK)
+    axis.set_xticks(range(3), [m for m, _, _ in MODES], fontsize=7.5, color=MUTED, rotation=35, ha='right', rotation_mode='anchor')
+    axis.tick_params(length=0)
+    for side in axis.spines.values():
+        side.set_visible(False)
+
+
+def figure_matrix(found: dict, totals: dict) -> None:
+    """Acertos de cada modelo e abordagem em cada um dos quatro tipos de caso (cor = fração acertada)."""
+    check_kinds(found, totals)
+    models = sorted(NAMES, key=lambda m: -max(totals[m, mode] for mode, _, _ in MODES))
+    figure, axes = plt.subplots(1, 4, figsize=(6.3, 4.1), sharey=True, layout='constrained')
+    for axis, (kind, title) in zip(axes, KINDS):
+        matrix_panel(axis, found, models, kind, title)
+    axes[0].set_yticks(range(len(models)), [NAMES[m] for m in models], fontsize=8.5, color=MUTED)
+    save(figure, 'colab_matriz_por_tipo')
+
+
 def main() -> None:
     figure_accuracy()
     figure_size()
@@ -240,6 +267,7 @@ def main() -> None:
     figure_local_times(found)
     totals = {(r['modelo'], r['abordagem']): int(r['acertos']) for r in table('resumo.csv')}
     figure_kinds(colab_kinds(), totals, local_kinds(), {k: v[0] for k, v in found.items()})
+    figure_matrix(colab_kinds(), totals)
     print('figuras em', OUT)
 
 
