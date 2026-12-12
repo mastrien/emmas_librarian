@@ -247,10 +247,10 @@ describe('ExportService', () => {
       expect(resEmpty.abbreviated).toBe('');
       expect(resEmpty.full).toBe('');
 
-      // 2. Author with comma and whitespace (no semicolon in whole string => splits on comma)
+      // 2. One family-first author, with stray spaces and no semicolon
       const resComma = runAuthorFormatTest('  Mendes ,  Emma ');
-      expect(resComma.abbreviated).toBe('Mendes; Emma');
-      expect(resComma.full).toBe('Mendes; Emma');
+      expect(resComma.abbreviated).toBe('Mendes E.');
+      expect(resComma.full).toBe('Mendes, Emma');
 
       // 2b. Single author with comma and semicolon (semicolon present => splits on semicolon, preserving single author)
       const resSingleAuthorWithSemi = runAuthorFormatTest('  Mendes ,  Emma ;');

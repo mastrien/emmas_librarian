@@ -1,9 +1,8 @@
 import React from 'react';
-import { failureNotice } from '../../../../components/common/dialogs/failureNotice';
 import { Download } from 'lucide-react';
 import { useDialogs } from '../../../../components/common/dialogs/DialogProvider';
 import { useProjectService } from '../../../../contexts/ServicesContext';
-import { EXPORT_DONE_TITLE, EXPORT_FAILED_TITLE } from '../../../../utils/exportWithFeedback';
+import { exportWithFeedback } from '../../../../utils/exportWithFeedback';
 import type { Article } from '../../../../types';
 import { chartsSvg } from './chartExport';
 
@@ -15,14 +14,8 @@ import { chartsSvg } from './chartExport';
 export const ExportChartsButton: React.FC<{ articles: Article[] }> = ({ articles }) => {
   const service = useProjectService();
   const { inform } = useDialogs();
-  const exportCharts = async () => {
-    try {
-      const saved = await service.saveExportedFile(chartsSvg(articles), 'graficos.svg');
-      if (saved) await inform({ title: EXPORT_DONE_TITLE, message: 'Gráficos exportados em SVG.' });
-    } catch (err) {
-      await inform(failureNotice(EXPORT_FAILED_TITLE, 'Os gráficos não foram exportados.', err));
-    }
-  };
+  const save = () => service.saveExportedFile(chartsSvg(articles), 'graficos.svg');
+  const exportCharts = () => exportWithFeedback(save, 'SVG', inform, 'Gráficos exportados em SVG.');
   return (
     <button type="button" className="btn-ghost" onClick={() => void exportCharts()}>
       <Download size={16} aria-hidden="true" /> Exportar gráficos

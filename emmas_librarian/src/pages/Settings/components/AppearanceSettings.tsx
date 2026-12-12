@@ -64,6 +64,26 @@ function TonePicker<T extends string>({ mode, title, options, value, onChange }:
   );
 }
 
+// Only the tones of the mode in use: the other mode's choice stays saved and shows when it is chosen (Arca 263).
+const ModeTones: React.FC<{ appearance: Appearance; change: (update: Partial<Appearance>) => void }> = (props) =>
+  props.appearance.mode === 'light' ? (
+    <TonePicker
+      mode="light"
+      title="Tom do modo claro"
+      options={LIGHT_TONES}
+      value={props.appearance.lightTone}
+      onChange={(lightTone) => props.change({ lightTone })}
+    />
+  ) : (
+    <TonePicker
+      mode="dark"
+      title="Tom do modo escuro"
+      options={DARK_TONES}
+      value={props.appearance.darkTone}
+      onChange={(darkTone) => props.change({ darkTone })}
+    />
+  );
+
 const AccentPicker: React.FC<{ value: string; onChange: (accent: string) => void }> = ({ value, onChange }) => (
   <div className="appearance-accents">
     <h3>Cor de Destaque</h3>
@@ -101,20 +121,7 @@ export const AppearanceSettings: React.FC<{ deps?: AppearanceDeps }> = ({ deps =
         <ModeCard mode="dark" selected={appearance.mode === 'dark'} onSelect={set({ mode: 'dark' })} />
       </div>
       <div className="appearance-tone-groups">
-        <TonePicker
-          mode="light"
-          title="Tom do modo claro"
-          options={LIGHT_TONES}
-          value={appearance.lightTone}
-          onChange={(lightTone) => change({ lightTone })}
-        />
-        <TonePicker
-          mode="dark"
-          title="Tom do modo escuro"
-          options={DARK_TONES}
-          value={appearance.darkTone}
-          onChange={(darkTone) => change({ darkTone })}
-        />
+        <ModeTones appearance={appearance} change={change} />
       </div>
       <AccentPicker value={appearance.accent} onChange={(accent) => change({ accent })} />
     </div>

@@ -21,23 +21,33 @@ describe('AppearanceSettings (Arca 134)', () => {
       .map((b) => b.textContent?.replace('Aa', ''));
   const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
-  it('offers white or warm white for light mode and neutral or warm graphite for dark mode', () => {
+  const chooseMode = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('offers only the tones of the mode in use', () => {
     render(<AppearanceSettings deps={deps} />);
 
     expect(tones('Tom do modo claro')).toEqual(['Branco', 'Branco quente']);
+    expect(screen.queryByRole('group', { name: 'Tom do modo escuro' })).not.toBeInTheDocument();
+    expect([pressed('Modo Claro'), pressed('Branco')]).toEqual(['true', 'true']);
+
+    chooseMode(/Modo Escuro/);
+
     expect(tones('Tom do modo escuro')).toEqual(['Grafite neutro', 'Grafite quente']);
-    expect([pressed('Modo Claro'), pressed('Branco'), pressed('Grafite neutro')]).toEqual(['true', 'true', 'true']);
+    expect(screen.queryByRole('group', { name: 'Tom do modo claro' })).not.toBeInTheDocument();
+    expect(pressed('Grafite neutro')).toBe('true');
   });
 
-  it('saves the dark tone while in light mode and uses it once dark mode is chosen', () => {
+  it('keeps the tone of each mode when the mode changes', () => {
     render(<AppearanceSettings deps={deps} />);
 
+    chooseMode(/Modo Escuro/);
     fireEvent.click(screen.getByRole('button', { name: 'Grafite quente' }));
-    expect(storage.getItem('theme_dark_tone')).toBe('warm');
+    chooseMode(/Modo Claro/);
     expect(deps.root.dataset.tone).toBe('white');
+    chooseMode(/Modo Escuro/);
 
-    fireEvent.click(screen.getByRole('button', { name: /Modo Escuro/ }));
     expect([deps.root.dataset.theme, deps.root.dataset.tone]).toEqual(['dark', 'warm']);
+    expect(storage.getItem('theme_dark_tone')).toBe('warm');
     expect(storage.getItem('theme')).toBe('dark');
   });
 
