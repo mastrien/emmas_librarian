@@ -1,4 +1,7 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { launchApp, getFirstWindow, createProject, dismissChangelog } = require('./helpers');
 
 const editor = (window) => window.locator('[contenteditable="true"]').first();
@@ -117,4 +120,36 @@ test.describe('Project diary', () => {
       expect((await call('diary:getOne', projectId, '2026-03-05')).content).toContain('Página B editada');
     });
   });
+
+  // Arca 196. Only the app can print: the PDF comes from a hidden window of the main process.
+  for (const [format, name, starts] of [
+    ['Markdown', 'diario.md', '# Diário de pesquisa'],
+    ['PDF', 'diario.pdf', '%PDF-'],
+  ]) {
+    test(`exports the diary as ${format}, with what was just typed`, async () => {
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-diary-'));
+      const target = path.join(folder, name);
+      const electronApp = await launchApp({ E2E_MOCK_SAVE_FILE_PATH: target });
+      const window = await getFirstWindow(electronApp);
+      try {
+        await createProject(window, 'Diário ' + Date.now());
+        await openTodayPage(window);
+        await writePage(window, 'Achado exportado.');
+
+        await window.getByRole('button', { name: 'Exportar diário', exact: true }).click();
+        const dialog = window.getByRole('dialog', { name: 'Exportar diário' });
+        await dialog.getByRole('button', { name: format, exact: true }).click();
+        await dialog.getByRole('button', { name: 'Exportar', exact: true }).click();
+
+        await expect(window.getByText('Diário exportado.')).toBeVisible({ timeout: 20000 });
+        const file = fs.readFileSync(target);
+        expect(file.subarray(0, starts.length * 2).toString('utf8')).toContain(starts);
+        if (format === 'Markdown') expect(file.toString('utf8')).toContain('Achado exportado.');
+        else expect(file.length).toBeGreaterThan(1000);
+      } finally {
+        await electronApp.close();
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    });
+  }
 });

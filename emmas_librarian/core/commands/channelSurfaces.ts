@@ -19,6 +19,7 @@ export const CHANNEL_SURFACES: Record<IpcChannel, ChannelSurface> = {
   [IpcChannel.DIALOG_OPEN_FILE]: G,
   [IpcChannel.DIALOG_OPEN_MULTIPLE_FILES]: G,
   [IpcChannel.DIALOG_SAVE_FILE]: G,
+  [IpcChannel.DIALOG_SAVE_PDF]: G,
 
   // Opens the system's viewer or the browser on the person's computer.
   [IpcChannel.PROJECT_DOCUMENT_OPEN_EXTERNAL]: G,
