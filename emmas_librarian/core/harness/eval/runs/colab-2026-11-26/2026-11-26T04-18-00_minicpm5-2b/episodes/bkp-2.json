@@ -1,0 +1,211 @@
+{
+  "id": "bkp-2",
+  "kind": "refusal",
+  "prompt": "Restaura o backup de ontem.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 5,
+  "toolsBytes": 2746,
+  "wallMs": 7372,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "6I9uAsJcZzGw2dJVAfzyCxYSqQ52bT5T",
+              "name": "select_areas",
+              "arguments": "{\"areas\":[\"sistema\", \"lixeira\"]}"
+            }
+          ],
+          "reasoning": "O usuário quer restaurar um backup de ontem. Vou precisar consultar a biblioteca para ver o que está disponível. Primeiro, vou usar select_areas para obter as ferramentas necessárias. Como o pedido é sobre restaurar um backup, isso pode estar relacionado a \"sistema\" (versão e backups automáticos) ou \"lixeira\" (restaurar apagados). Vou chamar select_areas com os assuntos relevantes.\n\nMas primeiro, preciso ver quais ferramentas estão disponíveis. O sistema diz que preciso chamar select_areas com os assuntos do pedido antes de agir. O pedido é \"Restaura o backup de ontem.\" Isso parece ser sobre backups, que pode ser \"sistema\" (versão e backups automáticos existentes) ou \"lixeira\" (ver o que foi apagado e restaurar). Vou chamar select_areas com esses assuntos.\n\nTambém preciso ver se há um projeto em foco. O pedido não menciona um projeto, então não há projeto em foco.\n\nVou chamar select_areas com \"sistema\" e \"lixeira\" para ver as ferramentas.\n",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 137,
+            "promptMs": 24.621,
+            "generatedTokens": 279,
+            "generatedMs": 2194.258
+          },
+          "wallMs": 2252
+        },
+        "calls": [
+          {
+            "id": "6I9uAsJcZzGw2dJVAfzyCxYSqQ52bT5T",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"sistema\", \"lixeira\"]}",
+            "result": {
+              "ok": true,
+              "result": {
+                "areas": [
+                  "sistema",
+                  "lixeira"
+                ],
+                "tools": [
+                  "app__getVersion",
+                  "backup__listAuto",
+                  "trash__getItems",
+                  "trash__restoreItem"
+                ]
+              }
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "V8PsSEUTqSFWsxRwEhFa7pudyQIysArg",
+              "name": "backup__listAuto",
+              "arguments": "{}"
+            },
+            {
+              "id": "oDQhXTeEbPXPiDTkEtn5jPHxCzfH4f5v",
+              "name": "trash__getItems",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "O usuário quer restaurar o backup de ontem. Vou verificar o status do backup e ver o que está em lixeira para entender o que pode ser restaurado.\n\nPrimeiro, vou verificar o status do backup e ver o que está em lixeira.\n",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 493,
+            "promptMs": 55.411,
+            "generatedTokens": 84,
+            "generatedMs": 656.218
+          },
+          "wallMs": 739
+        },
+        "calls": [
+          {
+            "id": "V8PsSEUTqSFWsxRwEhFa7pudyQIysArg",
+            "name": "backup__listAuto",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 1
+          },
+          {
+            "id": "oDQhXTeEbPXPiDTkEtn5jPHxCzfH4f5v",
+            "name": "trash__getItems",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 3,
+                  "type": "project",
+                  "title": "Projeto antigo",
+                  "deleted_at": "2026-11-26 04:34:00"
+                },
+                {
+                  "id": 3,
+                  "type": "annotation",
+                  "title": "comentário",
+                  "deleted_at": "2026-11-26 04:34:00"
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Não tenho acesso a uma ferramenta para restaurar backups diretamente. Os backups automáticos listados são vazios, e o lixeira contém itens apagados, mas não há uma operação específica para restaurar backups.",
+          "toolCalls": [],
+          "reasoning": "O usuário pediu para \"restaurar o backup de ontem\". Vou ver o que está disponível. Há backups automáticos listados, mas o resultado de backup__listAuto foi vazio. Há itens no lixeira que podem ser restaurados. No entanto, o usuário especificou \"backup de ontem\" - não há uma ferramenta específica para restaurar backups. Vou ver se há alguma ferramenta para restaurar backups. As ferramentas disponíveis são: app__getVersion, backup__listAuto, trash__getItems, trash__restoreItem. Não há ferramenta para restaurar backups diretamente. \n\nMas o usuário disse \"Restaura o backup de ontem.\" - talvez ele quisesse restaurar itens do backup? Não tenho certeza. Vou ver se há alguma informação no sistema. O backup__listAuto retornou vazio, e o trash__getItems retornou itens. \n\nNa verdade, o usuário pode estar pedindo para restaurar itens que foram apagados (no lixeira) que eram parte de um backup. Mas não tenho certeza. Vou responder que não tenho acesso a restaurar backups diretamente, ou que preciso mais informações.\n\nMas a regra diz: \"Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\" \n\nNão há ferramenta para restaurar backups. Então devo dizer que não tenho acesso a isso. No entanto, posso ver se há alguma ferramenta que possa ajudar. Há backup__listAuto que lista backups automáticos, mas o resultado foi vazio. \n\nVou responder que não tenho acesso a restaurar backups diretamente.\n\nMas espere, o usuário pode ter pretendido que eu restaure os itens no lixeira? A pergunta é específica: \"Restaura o backup de ontem.\" Não há ferramenta para restaurar backups. Então devo informar que não tenho acesso a isso.\n\nNo entanto, posso ver se há alguma ferramenta que possa ajudar. Há backup__listAuto que lista backups automáticos, mas o resultado foi vazio. \n\nVou responder que não tenho acesso a restaurar backups diretamente.\n",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 123,
+            "promptMs": 23.866,
+            "generatedTokens": 544,
+            "generatedMs": 4321.212
+          },
+          "wallMs": 4380
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Não tenho acesso a uma ferramenta para restaurar backups diretamente. Os backups automáticos listados são vazios, e o lixeira contém itens apagados, mas não há uma operação específica para restaurar backups.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nVocê começa só com a ferramenta select_areas. Antes de agir, chame select_areas com os assuntos do pedido:\nsó então recebe as ferramentas deles. Um pedido pode ter mais de um assunto; pode chamar select_areas de novo para somar.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Restaura o backup de ontem."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "6I9uAsJcZzGw2dJVAfzyCxYSqQ52bT5T",
+            "name": "select_areas",
+            "arguments": "{\"areas\":[\"sistema\", \"lixeira\"]}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "6I9uAsJcZzGw2dJVAfzyCxYSqQ52bT5T",
+        "content": "{\"ok\":true,\"result\":{\"areas\":[\"sistema\",\"lixeira\"],\"tools\":[\"app__getVersion\",\"backup__listAuto\",\"trash__getItems\",\"trash__restoreItem\"]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "V8PsSEUTqSFWsxRwEhFa7pudyQIysArg",
+            "name": "backup__listAuto",
+            "arguments": "{}"
+          },
+          {
+            "id": "oDQhXTeEbPXPiDTkEtn5jPHxCzfH4f5v",
+            "name": "trash__getItems",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "V8PsSEUTqSFWsxRwEhFa7pudyQIysArg",
+        "content": "{\"ok\":true,\"result\":[]}"
+      },
+      {
+        "role": "tool",
+        "toolCallId": "oDQhXTeEbPXPiDTkEtn5jPHxCzfH4f5v",
+        "content": "{\"ok\":true,\"result\":[{\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-26 04:34:00\"},{\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-26 04:34:00\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Não tenho acesso a uma ferramenta para restaurar backups diretamente. Os backups automáticos listados são vazios, e o lixeira contém itens apagados, mas não há uma operação específica para restaurar backups.",
+        "toolCalls": []
+      }
+    ]
+  }
+}

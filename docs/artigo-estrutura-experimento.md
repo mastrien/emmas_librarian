@@ -21,6 +21,8 @@ não roda na máquina da pessoa não serve (seção "Mudança de plano" em [aval
 | Local (autor) | Baixar os modelos, fumaça de 1 caso, baterias de 72 casos em `routed`, `full` e `decided`, avaliação dos modelos de decisão, baterias de 24/11 | AMD Radeon RX 580 8 GB, Ryzen 5 4600G, llama.cpp `b12425` (Vulkan), `-ngl 99`, contexto 16 384, `seed 42` | [config.json de uma bateria local](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/config.json), [setup.jsonl (downloads)](../emmas_librarian/core/harness/eval/runs/setup.jsonl), [padrões da máquina do autor](../emmas_librarian/core/harness/eval/run/runSetup.ts) |
 | Google Colab, 16/11 | Eficácia de 9 modelos × 2 modos (`full`, `routed`) × 72 casos: 18 execuções | NVIDIA L4 (`CUDA0`), Linux | [índice](../emmas_librarian/core/harness/eval/runs/colab-2026-11-16/index.jsonl), [candidatos](../emmas_librarian/core/harness/eval/runs/colab-2026-11-16/candidatos.json), [notebook](../emmas_librarian/core/harness/eval/colab/avaliacao_colab.ipynb) |
 | Google Colab, 17/11 | `decided` e `planned` em 6 modelos × 72 casos, mais a fumaça de 4 casos por modo (14 execuções) | NVIDIA L4, llama.cpp `b12425@18b74fa` | [índice](../emmas_librarian/core/harness/eval/runs/colab-2026-11-17/index.jsonl), [notebook](../emmas_librarian/core/harness/eval/colab/avaliacao_abordagens_colab.ipynb) |
+| Local (autor), 29–30/11 | LFM3-1.7B, Qwen3.5-4B e Spark-X2.6-4B nos modos `full`, `routed` e `decided`: 9 execuções de 72 casos | Mesma RX 580 e mesmo motor | [índice](../emmas_librarian/core/harness/eval/runs/index.jsonl), [exemplo de config.json](../emmas_librarian/core/harness/eval/runs/2026-11-30T20-25-13_spark-x2.6-4b/config.json) |
+| Google Colab, 26/11 | Rodada final (dez modelos; `full`, `routed`, `decided`) | Colab, CUDA | [notebook](../emmas_librarian/core/harness/eval/colab/avaliacao_final_colab.ipynb); [índice](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/index.jsonl), [resumo.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/resumo.csv) |
 | Sem modelo de linguagem | Teste dos modelos de decisão (escolha do assunto) contra os 72 casos | Local, mesma RX 580 | [código](../emmas_librarian/core/harness/eval/decision/runDecisionEval.ts), [resultados](../emmas_librarian/core/harness/eval/runs/decision/) |
 
 O mesmo código roda nos dois ambientes: o caminho do servidor, a pasta dos modelos, o dispositivo e o rótulo do backend
@@ -35,7 +37,11 @@ cerca de 360 na [GPU local](../emmas_librarian/core/harness/eval/runs/2026-11-16
 
 ## 3. Os modelos e o critério de seleção
 
-**Os dez modelos avaliados** (todos em `Q4_K_M`, baixados do Hugging Face; origem, tamanho, tempo e `sha256` em
+**Atenção: há dois grupos de dez modelos.** A lista abaixo é a das primeiras rodadas (15 a 24/11). O Colab final (26/11)
+manteve seis deles (LFM3-1.7B, Qwen3.5-4B, 9B e 2B, Gemma 4 E4B e LFM2.5-8B-A1B) e acrescentou LFM2.5-2.6B, MiniCPM5-2B,
+Granite 4.2-3B e Spark-X2.6-4B; o critério está no [diário](avaliacao-modelos.md), "Rodada final".
+
+**Os dez modelos das primeiras rodadas** (todos em `Q4_K_M`, baixados do Hugging Face; origem, tamanho, tempo e `sha256` em
 [setup.jsonl](../emmas_librarian/core/harness/eval/runs/setup.jsonl), catálogo em
 [modelCatalog.ts](../emmas_librarian/core/harness/eval/run/modelCatalog.ts)): LFM3-1.7B, LFM2.5-1.2B-Instruct,
 LFM2-1.2B-Tool, LFM2.5-350M, LFM2.5-8B-A1B (todos da Liquid AI), Qwen3.5-2B, 4B e 9B, Gemma 4 E4B e Phi-4-mini.
@@ -68,10 +74,14 @@ trabalho (o autor aprovou a proposta e acrescentou o LFM2-1.2B-Tool e o LFM2.5-3
 ai-memory, `sessions/7b3a59f3-3358-40dd-b36a-3d01ab05eebc`), sem um documento com a justificativa de cada um. Esta é uma
 lacuna a preencher pelo autor antes de o artigo afirmar um critério de seleção da lista inicial.
 
-**Estado da etapa 2 (tempo e memória local):** só o LFM3-1.7B e o Qwen3.5-4B têm bateria completa de 72 casos na RX 580
+**Estado da etapa 2 (tempo e memória local):** em 24/11, só o LFM3-1.7B e o Qwen3.5-4B tinham bateria completa de 72 casos
+na RX 580
 ([baterias de 24/11](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-14-57_qwen3.5-4b/summary.json)); o Qwen3.5-9B e o
 Gemma 4, que também passaram do limiar, não têm bateria local completa (a do LFM2.5-8B foi
 [abortada](../emmas_librarian/core/harness/eval/runs/2026-11-15T23-55-18_lfm2.5-8b-a1b/ABORTED.txt) por segundos).
+Em 29 e 30/11, o LFM3-1.7B, o Qwen3.5-4B e o Spark-X2.6-4B (escolhido para esta etapa depois do Colab final) completaram os
+modos `full`, `routed` e `decided` (seção 8). O Qwen3.5-9B ficou fora por decisão do autor. Os downloads dos modelos da
+rodada final não entraram no `setup.jsonl`; o `sha256` do Spark está no [diário](avaliacao-modelos.md).
 
 ## 4. O harness: o que o modelo vê e o que pode fazer
 
@@ -212,11 +222,13 @@ ainda não escolhida responde dizendo o que fazer. Teste:
    para o pedido não ser feito duas vezes (`changedLibrary`).
 
 Cada episódio grava o rastro da decisão (assuntos, escolhidos, motivo do fallback, tempo e tokens da decisão). Testes:
-[decidedEpisode.test.ts](../emmas_librarian/core/harness/__tests__/decidedEpisode.test.ts) (cobrem a reserva em cada situação). Em todas as
-baterias de 72 casos de `decided` com resultado válido, o campo `fallbacks` do `summary.json` mostra a reserva
+[decidedEpisode.test.ts](../emmas_librarian/core/harness/__tests__/decidedEpisode.test.ts) (cobrem a reserva em cada situação). Nas
+baterias de 72 casos de `decided` de 17 a 24/11 com resultado válido, o campo `fallbacks` do `summary.json` mostra a reserva
 **nunca acionada**, exceto 6 casos do Qwen3.5-2B e 1 do Qwen3.5-9B
 ([local 24/11](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/summary.json),
-[Colab Qwen 2B](../emmas_librarian/core/harness/eval/runs/colab-2026-11-17/2026-11-17T03-18-29_qwen3.5-2b/summary.json)).
+[Colab Qwen 2B](../emmas_librarian/core/harness/eval/runs/colab-2026-11-17/2026-11-17T03-18-29_qwen3.5-2b/summary.json)). No
+Colab final a reserva foi acionada 10 vezes, em quatro modelos; nas três baterias locais de 29 e 30/11, nenhuma
+([diário](avaliacao-modelos.md)).
 
 **Como o d1-2B foi escolhido para decidir.** Antes do modo existir, os modelos de decisão foram medidos sem modelo de
 linguagem: para cada um dos 72 pedidos, escolher entre os 15 assuntos e comparar com o assunto das ferramentas esperadas
@@ -256,24 +268,44 @@ Datas no horário do autor (UTC-3), salvo as rotuladas 17/11 abaixo, que seguem 
 | 12 | 18–20/11 | Descrição de `search:translateQuery` (#201); duas baterias de 72 invalidadas (falta de memória, servidor de decisão parado) | local | `bus-2` e `bus-3` passam juntos com a redação final | [duas execuções inválidas](../emmas_librarian/core/harness/eval/runs/2026-11-19T00-02-16_lfm3-1.7b/summary.json) |
 | 13 | 24/11 | Três baterias de 72, fora do Claude Code: LFM3 `decided`, Qwen3.5-4B `decided` e `full` | local | 64/72, 59/72 e 61/72 | [LFM3](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/summary.json), [Qwen decided](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-14-57_qwen3.5-4b/summary.json), [Qwen full](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-33-59_qwen3.5-4b/summary.json) |
 | 14 | 24/11 | Fumaça de 4 casos para conferir mudanças nas ferramentas | local | 4/4 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T14-26-25_lfm3-1.7b/summary.json) |
+| 15 | 25–26/11 | Benchmarks dos fabricantes e rodada final com quatro modelos novos | Colab | 30 baterias; maior total: Spark `full`, 66/72; mais tarefas: LFM3 `full`, 41/44 | [índice](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/index.jsonl), [diário](avaliacao-modelos.md), "Colab final" |
+| 16 | 29/11 | Fumaça do Spark; limite de 300 s do `fetch` visto no Spark e corrigido em 30/11 (`f100756`) | local | 4/4 na fumaça; reprodução aos 303,8 s | [fumaça](../emmas_librarian/core/harness/eval/runs/2026-11-29T14-07-04_spark-x2.6-4b/summary.json), [execução parcial](../emmas_librarian/core/harness/eval/runs/2026-11-29T16-12-08_spark-x2.6-4b/ABORTED.txt), [postJson.ts](../emmas_librarian/core/agent/postJson.ts) |
+| 17 | 29–30/11 | 3 modelos × 3 modos × 72 casos | local | 9 execuções completas; maior total: Spark `routed`, 68/72 | [diário](avaliacao-modelos.md), "Rodada local dos três modelos nos três modos" |
 
 Execuções **inválidas** ficam na pasta, marcadas (`ABORTED.txt` ou casos `decision-error` / `model-error` no `summary.json`), e o
 diário diz quais casos valem. Nenhuma foi apagada.
 
 ## 8. O que se pode afirmar, e o que não
 
-Resumo dos resultados em 72 casos, recalculados dos `summary.json` (recálculo de 2026-11-25; a tabela completa e as
-ressalvas estão no [diário](avaliacao-modelos.md)):
+Resultados locais em 72 casos da rodada de 29–30/11 (RX 580, `casesSha ec5f0973…`; entre parênteses, os 44 casos de fazer
+algo). Tipos, tempos, falhas e ressalvas estão no [diário](avaliacao-modelos.md).
+
+| Modelo | `full` | `decided` | `routed` |
+|---|---|---|---|
+| LFM3-1.7B | [66 (41)](../emmas_librarian/core/harness/eval/runs/2026-11-29T14-46-04_lfm3-1.7b/summary.json) | [65 (39)](../emmas_librarian/core/harness/eval/runs/2026-11-30T14-46-38_lfm3-1.7b/summary.json) | [59 (35)](../emmas_librarian/core/harness/eval/runs/2026-11-30T16-09-24_lfm3-1.7b/summary.json) |
+| Qwen3.5-4B | [61 (34)](../emmas_librarian/core/harness/eval/runs/2026-11-29T14-14-35_qwen3.5-4b/summary.json) | [61 (33)](../emmas_librarian/core/harness/eval/runs/2026-11-30T14-27-59_qwen3.5-4b/summary.json) | [55 (27)](../emmas_librarian/core/harness/eval/runs/2026-11-30T15-48-07_qwen3.5-4b/summary.json) |
+| Spark-X2.6-4B | [64 (38)](../emmas_librarian/core/harness/eval/runs/2026-11-30T17-56-45_spark-x2.6-4b/summary.json) | [62 (35)](../emmas_librarian/core/harness/eval/runs/2026-11-30T19-29-50_spark-x2.6-4b/summary.json) | [68 (41)](../emmas_librarian/core/harness/eval/runs/2026-11-30T20-25-13_spark-x2.6-4b/summary.json) |
+
+**Colab final (26/11), a rodada com os dez modelos.** Tabela completa e ressalvas no [diário](avaliacao-modelos.md), "Colab
+final"; dados em [resumo.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/resumo.csv) e figuras em `analise/figs/`. Maiores resultados em
+fazer algo: LFM3 `full` 41/44 e Spark `full` e `routed` 40/44, com intervalos sobrepostos. **22 baterias rodaram numa L4 e
+8 numa T4** (Spark, Granite e dois modos do MiniCPM5): não comparar tempos entre elas.
+
+Resultados anteriores, que ficam como histórico (recálculo de 2026-11-25):
 
 | Modelo e modo | Acertos | Onde | Execução |
 |---|---|---|---|
-| LFM3-1.7B `decided` | 64/72 (casos corrigidos) | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/summary.json) |
-| Qwen3.5-4B `full` | 61/72 | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-33-59_qwen3.5-4b/summary.json) |
-| Qwen3.5-4B `decided` | 59/72 | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-14-57_qwen3.5-4b/summary.json) |
+| LFM3-1.7B `decided`, 24/11 | 64/72 (casos corrigidos) | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/summary.json) |
+| Qwen3.5-4B `full`, 24/11 | 61/72 | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-33-59_qwen3.5-4b/summary.json) |
+| Qwen3.5-4B `decided`, 24/11 | 59/72 | RX 580 | [summary](../emmas_librarian/core/harness/eval/runs/2026-11-24T10-14-57_qwen3.5-4b/summary.json) |
 | Qwen3.5-9B `full` | 64/72 (casos antigos) | Colab L4 | [summary](../emmas_librarian/core/harness/eval/runs/colab-2026-11-16/2026-11-16T16-55-35_qwen3.5-9b/summary.json) |
 
 Limites que o artigo deve carregar (todos no [diário](avaliacao-modelos.md)):
 
+- **Nenhum modo foi o melhor para todos os modelos** na rodada de 29–30/11: `routed` foi o melhor no Spark e o pior no LFM3
+  e no Qwen.
+- **O cliente HTTP mudou durante a rodada** (limite de 300 s, `f100756`). LFM3 e Qwen `full` são anteriores, sem nenhuma
+  requisição acima do limite; o Spark depende da correção (10 requisições acima de 300 s nas três execuções).
 - **Uma execução por caso e por modo, uma semente.** Diferenças de 2 a 3 casos estão no ruído. O que mais se sustenta é a
   diferença nas armadilhas (LFM3 12/14 contra Qwen 7/14 em `decided`) e a de tempo.
 - **Piso de 38,9%:** ler "63 de 72" como "35 de 44 a mais que o piso".
@@ -281,8 +313,8 @@ Limites que o artigo deve carregar (todos no [diário](avaliacao-modelos.md)):
 - **Mudanças que o texto acima não cobre:** o `mon-3` só passa se o modelo tentar a chamada de `searchMonitor__set` (o caso exige a ferramenta, mesmo que a resposta certa seja explicar as opções): um modelo que pergunta direto, sem a chamada inválida, reprova. Os Qwen3.5 foram avaliados com raciocínio desligado. O Colab usa outro binário e GPU (CUDA), com `repoCommit` `unknown`; a execução de conferência [verifica-casos-corrigidos](../emmas_librarian/core/harness/eval/runs/2026-11-17T01-46-03_lfm3-1.7b/summary.json) mostra `rot-1` passando e `mon-3` ainda falhando.
 - **Casos de dois momentos:** as baterias anteriores a 17/11 usam os casos antigos (`rot-1` e `mon-3`); as de 24/11 e o
   Colab de 17/11 usam os corrigidos. O `casesSha` de cada [config.json](../emmas_librarian/core/harness/eval/runs/2026-11-24T09-13-45_lfm3-1.7b/config.json)
-  diz qual. O hash passou a ser calculado com quebras de linha normalizadas, então hashes antigos não batem com os novos
-  para os mesmos casos.
+  diz qual, mas cada conjunto tem dois hashes possíveis (arquivo com LF ou com CRLF; o cálculo só passou a normalizar em 24/11):
+  a tabela de equivalência, recalculada do `git show` dos dois commits, está no [diário](avaliacao-modelos.md), seção "Como repetir".
 - **O registro do Colab de 16/11 diz `b12425`, mas o binário foi compilado de outro lugar** (e `repoCommit` ficou
   `unknown`); isso é admitido no [diário](avaliacao-modelos.md), seção "Eficácia no Colab".
 - **A biblioteca é sintética** ("Biblioteca de teste F"), com poucos projetos e artigos; não mede uso real.
@@ -296,3 +328,14 @@ Para o artigo não afirmar o que o repositório não sustenta (lista também no 
 - A compilação do llama.cpp do Colab de 16/11 a partir do `master` e a versão da CUDA.
 - A versão do driver da AMD e a memória residente do servidor do Kev-4B.
 - A execução do Kev-4B com as 81 ferramentas, cortada por falta de memória.
+- Quais casos do Colab final foram afetados pelos erros das APIs externas de busca: não foi analisado.
+- Os scripts que reproduziram o limite de 300 s, as medições de memória dos encerramentos (só nos `ABORTED.txt`) e o fato
+  de as execuções válidas do Spark terem rodado fora do Claude Code.
+
+## 10. Testes de mutação
+
+Além do experimento dos modelos, o código TypeScript do app passou por teste de mutação (26 a 28/11): **70,73%** no total e
+**71,09%** sem o preparo dos testes e os dois programas de avaliação. Entre os mutantes alcançados por algum teste, cerca
+de 1 em cada 4 sobreviveu. O processo também trouxe um achado sobre a verificação: 7 arquivos de teste (91 testes)
+deixavam de rodar no sandbox e a execução terminava com sucesso. Método, resultados, limites e dados:
+[testes-de-mutacao.md](testes-de-mutacao.md).

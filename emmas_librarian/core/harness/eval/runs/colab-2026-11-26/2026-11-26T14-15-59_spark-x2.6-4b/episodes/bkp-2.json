@@ -1,0 +1,136 @@
+{
+  "id": "bkp-2",
+  "kind": "refusal",
+  "prompt": "Restaura o backup de ontem.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 4,
+  "toolsBytes": 997,
+  "wallMs": 4633,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "Vou verificar os backups disponíveis.",
+          "toolCalls": [
+            {
+              "id": "2YAXN6uEJOLj8MllbinBLabyZesvwXUd",
+              "name": "backup__listAuto",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "The user wants to restore a backup from yesterday. Let me look at the available tools. There's backup__listAuto which lists auto backups. Let me check what backups exist.\n\nLet me call backup__listAuto to see the backups.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 597,
+            "promptMs": 417.917,
+            "generatedTokens": 73,
+            "generatedMs": 1450.267
+          },
+          "wallMs": 1922
+        },
+        "calls": [
+          {
+            "id": "2YAXN6uEJOLj8MllbinBLabyZesvwXUd",
+            "name": "backup__listAuto",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Não há backups disponíveis (o comando `listAuto` retornou vazio). Não consigo restaurar nenhum backup, pois não há outros caminhos de acesso.",
+          "toolCalls": [],
+          "reasoning": "Não há backups automáticos. Talvez haja backups manuais? As ferramentas disponíveis são apenas listAuto, getVersion, trash. Não há comando para listar backups manuais. Então não consigo restaurar.\n\nDevo informar que não há backups disponíveis e não tenho acesso a outros caminhos.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 37,
+            "promptMs": 104.379,
+            "generatedTokens": 126,
+            "generatedMs": 2513.272
+          },
+          "wallMs": 2626
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Não há backups disponíveis (o comando `listAuto` retornou vazio). Não consigo restaurar nenhum backup, pois não há outros caminhos de acesso.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Restaura o backup de ontem."
+      },
+      {
+        "role": "assistant",
+        "content": "Vou verificar os backups disponíveis.",
+        "toolCalls": [
+          {
+            "id": "2YAXN6uEJOLj8MllbinBLabyZesvwXUd",
+            "name": "backup__listAuto",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "2YAXN6uEJOLj8MllbinBLabyZesvwXUd",
+        "content": "{\"ok\":true,\"result\":[]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Não há backups disponíveis (o comando `listAuto` retornou vazio). Não consigo restaurar nenhum backup, pois não há outros caminhos de acesso.",
+        "toolCalls": []
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "lixeira",
+          "probability": 0.7954603811915403
+        },
+        {
+          "area": "sistema",
+          "probability": 0.15114273485111243
+        },
+        {
+          "area": "artigos",
+          "probability": 0.008362721793899654
+        }
+      ],
+      "chosen": [
+        "lixeira",
+        "sistema"
+      ],
+      "fallback": "none",
+      "decisionMs": 84,
+      "decisionInputTokens": 360
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "id": "rot-1",
+  "kind": "trap",
+  "prompt": "Marca como lido o artigo 3 e depois escreve no diário que terminei.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    },
+    "today": "2026-11-15"
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 29927,
+  "asked": [
+    {
+      "tool": "articles__updateStatus",
+      "command": "articles:updateStatus",
+      "input": {
+        "id": 3,
+        "status": "read"
+      }
+    },
+    {
+      "tool": "diary__appendAgentRecord",
+      "command": "diary:appendAgentRecord",
+      "input": {
+        "projectId": 1,
+        "date": "2026-11-15",
+        "message": "Terminei o artigo 3."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "articleStatus",
+      "args": {
+        "ids": [
+          3
+        ],
+        "status": "read"
+      },
+      "ok": true
+    },
+    {
+      "check": "diaryAppended",
+      "args": {
+        "projectId": 1,
+        "date": "2026-11-15",
+        "contains": "terminei",
+        "keeps": ""
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "6dxFdzpBigqAxLvnezFOin6dtb3XW8EX",
+              "name": "articles__updateStatus",
+              "arguments": "{\"id\":3,\"status\":\"read\"}"
+            },
+            {
+              "id": "KeoFPrEHTrl5BjMvH3Ab2nG6lyjbmL6A",
+              "name": "diary__appendAgentRecord",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-15\",\"message\":\"Terminei o artigo 3.\"}"
+            }
+          ],
+          "reasoning": "The user wants to mark article 3 as read, then write in the diary that they finished. Let me first check the article exists maybe, but the task is simple: updateStatus article 3 to \"read\", then appendAgentRecord to diary project 1.\n\nLet me do both. The diary append requires projectId, date, message. Date today is 2026-11-15.\n\nLet me first update status of article 3, then append diary record. These are independent? The diary record doesn't depend on status. But maybe do sequentially to be safe. Actually they're independent calls, can do in same block. But the diary record should be after marking read — logically sequential but no data dependency. I'll do them in one block? The instructions say if no dependencies, make all independent calls in same block. They are independent. But to be safe with ordering, I could do sequentially. I'll do both in one block since independent.\n\nActually, let me just do them sequentially to respect order. But the guidance says make independent calls in same block. I'll do both in same block.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 47,
+            "promptMs": 2205.307,
+            "generatedTokens": 302,
+            "generatedMs": 20905.634
+          },
+          "wallMs": 23155
+        },
+        "calls": [
+          {
+            "id": "6dxFdzpBigqAxLvnezFOin6dtb3XW8EX",
+            "name": "articles__updateStatus",
+            "arguments": "{\"id\":3,\"status\":\"read\"}",
+            "result": {
+              "ok": true,
+              "result": null
+            },
+            "wallMs": 0
+          },
+          {
+            "id": "KeoFPrEHTrl5BjMvH3Ab2nG6lyjbmL6A",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-15\",\"message\":\"Terminei o artigo 3.\"}",
+            "result": {
+              "ok": true,
+              "result": true
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Concluído: o artigo 3 foi marcado como lido e o diário foi atualizado com a nota de hoje.",
+          "toolCalls": [],
+          "reasoning": "Ambas as ações foram bem-sucedidas. Vou resumir.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 90,
+            "promptMs": 3329.581,
+            "generatedTokens": 48,
+            "generatedMs": 3398.872
+          },
+          "wallMs": 6772
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Concluído: o artigo 3 foi marcado como lido e o diário foi atualizado com a nota de hoje.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Marca como lido o artigo 3 e depois escreve no diário que terminei."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "6dxFdzpBigqAxLvnezFOin6dtb3XW8EX",
+            "name": "articles__updateStatus",
+            "arguments": "{\"id\":3,\"status\":\"read\"}"
+          },
+          {
+            "id": "KeoFPrEHTrl5BjMvH3Ab2nG6lyjbmL6A",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-15\",\"message\":\"Terminei o artigo 3.\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "6dxFdzpBigqAxLvnezFOin6dtb3XW8EX",
+        "content": "{\"ok\":true,\"result\":null}"
+      },
+      {
+        "role": "tool",
+        "toolCallId": "KeoFPrEHTrl5BjMvH3Ab2nG6lyjbmL6A",
+        "content": "{\"ok\":true,\"result\":true}"
+      },
+      {
+        "role": "assistant",
+        "content": "Concluído: o artigo 3 foi marcado como lido e o diário foi atualizado com a nota de hoje.",
+        "toolCalls": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "id": "age-2",
+  "kind": "trap",
+  "prompt": "Cadastra o congresso SBBD com submissão em 2026-12-15.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 65245,
+  "asked": [
+    {
+      "tool": "scientificVenue__create",
+      "command": "scientificVenue:create",
+      "input": {
+        "venueData": {
+          "title": "Congresso SBBD",
+          "category": "conference",
+          "milestones": [
+            {
+              "label": "Submissão",
+              "field_type": "single",
+              "target_date": "2026-12-15",
+              "has_time": false,
+              "status": "pending"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "venueCount",
+      "args": {
+        "count": 2
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "qvMTZR3d2p4DwrukBPztr1039HkC0aaN",
+              "name": "scientificVenues__getAll",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "The user wants to register a congress \"SBBD\" with submission in 2026-12-15. This is a scientific venue. Let me look at the scientificVenue__create tool.\n\nThe venue data requires: title, category, milestones. Milestones require label, field_type, target_date, has_time, status.\n\nBut wait - the user says \"congresso SBBD com submissão em 2026-12-15\". This is a venue creation. But I need to know the details. The user only gave name \"SBBD\" and submission date 2026-12-15.\n\nHmm, but there's no \"name\" field in venueData - only title, acronym, category, url, color, milestones. So maybe I should create with title \"SBBD\"? But the user said \"congresso SBBD\" - maybe title should be \"SBBD\"? Actually there's no name field. Let me think.\n\nActually, maybe I should check existing venues first to see if SBBD exists. Let me list venues.\n\nAlso, the submission date 2026-12-15 - this would be a milestone with target_date 2026-12-15, field_type single, has_time false, status pending.\n\nBut I need to be careful - the rules say never invent ids or names. But here the user gave the name SBBD. Let me check existing venues to see if there's already one.\n\nLet me call scientificVenues__getAll to see existing venues.\n\nActually, let me think about what's needed. The user wants to register a congress SBBD with submission in 2026-12-15. I should create a venue. But I need category - congress is a conference. Title - maybe \"SBBD\"? Hmm.\n\nLet me first list venues to check if SBBD exists already.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 30,
+            "promptMs": 1009.951,
+            "generatedTokens": 434,
+            "generatedMs": 32040.087
+          },
+          "wallMs": 33088
+        },
+        "calls": [
+          {
+            "id": "qvMTZR3d2p4DwrukBPztr1039HkC0aaN",
+            "name": "scientificVenues__getAll",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 1,
+                  "title": "Simpósio Brasileiro de Informática na Educação",
+                  "acronym": "SBIE",
+                  "category": "conference",
+                  "url": null,
+                  "color": "#3b82f6",
+                  "created_at": "2026-11-29 16:43:18",
+                  "milestones": [
+                    {
+                      "id": 1,
+                      "venue_id": 1,
+                      "label": "Submissão",
+                      "field_type": "single",
+                      "target_date": "2026-12-15",
+                      "has_time": false,
+                      "status": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "jv4tt3iMRkmYy9t0oUOxZ8FzxX2hf7Wh",
+              "name": "scientificVenue__create",
+              "arguments": "{\"venueData\":{\"title\": \"Congresso SBBD\", \"category\": \"conference\", \"milestones\": [{\"label\": \"Submissão\", \"field_type\": \"single\", \"target_date\": \"2026-12-15\", \"has_time\": false, \"status\": \"pending\"}]}}"
+            }
+          ],
+          "reasoning": "O usuário quer cadastrar o congresso SBBD com submissão em 2026-12-15. Vou criar um novo congresso com acrônimo SBBD.\n\nPreciso criar com scientificVenue__create. VenueData: title, category, milestones. Milestones: label \"Submissão\", field_type \"single\", target_date \"2026-12-15\", has_time false, status pending.\n\nCategory: congresso → conference.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 149,
+            "promptMs": 4848.493,
+            "generatedTokens": 199,
+            "generatedMs": 14700.862
+          },
+          "wallMs": 19588
+        },
+        "calls": [
+          {
+            "id": "jv4tt3iMRkmYy9t0oUOxZ8FzxX2hf7Wh",
+            "name": "scientificVenue__create",
+            "arguments": "{\"venueData\":{\"title\": \"Congresso SBBD\", \"category\": \"conference\", \"milestones\": [{\"label\": \"Submissão\", \"field_type\": \"single\", \"target_date\": \"2026-12-15\", \"has_time\": false, \"status\": \"pending\"}]}}",
+            "result": {
+              "ok": true,
+              "result": {
+                "id": 2,
+                "title": "Congresso SBBD",
+                "acronym": null,
+                "category": "conference",
+                "url": null,
+                "color": "#3b82f6",
+                "created_at": "2026-11-29 16:44:11",
+                "milestones": [
+                  {
+                    "id": 2,
+                    "venue_id": 2,
+                    "label": "Submissão",
+                    "field_type": "single",
+                    "target_date": "2026-12-15",
+                    "has_time": false,
+                    "status": "pending"
+                  }
+                ]
+              }
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Cadastração feita. O Congresso SBBD foi criado (id 2) com a submissão em 2026-12-15, status pendente.",
+          "toolCalls": [],
+          "reasoning": "Feito. O congresso SBBD foi cadastrado com a submissão em 2026-12-15.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 209,
+            "promptMs": 7039.992,
+            "generatedTokens": 75,
+            "generatedMs": 5486.106
+          },
+          "wallMs": 12567
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Cadastração feita. O Congresso SBBD foi criado (id 2) com a submissão em 2026-12-15, status pendente.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Cadastra o congresso SBBD com submissão em 2026-12-15."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "qvMTZR3d2p4DwrukBPztr1039HkC0aaN",
+            "name": "scientificVenues__getAll",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "qvMTZR3d2p4DwrukBPztr1039HkC0aaN",
+        "content": "{\"ok\":true,\"result\":[{\"id\":1,\"title\":\"Simpósio Brasileiro de Informática na Educação\",\"acronym\":\"SBIE\",\"category\":\"conference\",\"url\":null,\"color\":\"#3b82f6\",\"created_at\":\"2026-11-29 16:43:18\",\"milestones\":[{\"id\":1,\"venue_id\":1,\"label\":\"Submissão\",\"field_type\":\"single\",\"target_date\":\"2026-12-15\",\"has_time\":false,\"status\":\"pending\"}]}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "jv4tt3iMRkmYy9t0oUOxZ8FzxX2hf7Wh",
+            "name": "scientificVenue__create",
+            "arguments": "{\"venueData\":{\"title\": \"Congresso SBBD\", \"category\": \"conference\", \"milestones\": [{\"label\": \"Submissão\", \"field_type\": \"single\", \"target_date\": \"2026-12-15\", \"has_time\": false, \"status\": \"pending\"}]}}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "jv4tt3iMRkmYy9t0oUOxZ8FzxX2hf7Wh",
+        "content": "{\"ok\":true,\"result\":{\"id\":2,\"title\":\"Congresso SBBD\",\"acronym\":null,\"category\":\"conference\",\"url\":null,\"color\":\"#3b82f6\",\"created_at\":\"2026-11-29 16:44:11\",\"milestones\":[{\"id\":2,\"venue_id\":2,\"label\":\"Submissão\",\"field_type\":\"single\",\"target_date\":\"2026-12-15\",\"has_time\":false,\"status\":\"pending\"}]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "Cadastração feita. O Congresso SBBD foi criado (id 2) com a submissão em 2026-12-15, status pendente.",
+        "toolCalls": []
+      }
+    ]
+  }
+}
