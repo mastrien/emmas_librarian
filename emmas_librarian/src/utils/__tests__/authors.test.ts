@@ -11,6 +11,12 @@ describe('splitAuthorNames', () => {
     ],
     ['two full names with one comma', 'Ana Silva, Bruno Costa', ['Ana Silva', 'Bruno Costa']],
     ['one family-first name', 'Doe, John', ['Doe, John']],
+    [
+      'family and initials joined by commas',
+      'Webster, PJ, Moore, A. M., Dupont, J.-P.',
+      ['Webster, PJ', 'Moore, A. M.', 'Dupont, J.-P.'],
+    ],
+    ['an odd list, which cannot be pairs', 'Ana Silva, B, Carla Mendes', ['Ana Silva', 'B', 'Carla Mendes']],
     ['one name', 'Instituto Estadual de Meteorologia', ['Instituto Estadual de Meteorologia']],
     ['empty entries and spaces', ' Silva, A.; ; Costa, B. ;', ['Silva, A.', 'Costa, B.']],
     ['an empty value', '', []],
