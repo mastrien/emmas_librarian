@@ -10,7 +10,7 @@ const value = (article_id: number, category_id: number, text: string): ProjectAr
 
 describe('categoryCharts', () => {
   it('counts each option, once per article that chose it, the most chosen first', () => {
-    const values = [value(1, 1, 'RF, LSTM'), value(2, 1, 'LSTM'), value(3, 2, 'true'), value(1, 2, 'false')];
+    const values = [value(1, 1, 'LSTM, RF'), value(2, 1, 'RF'), value(3, 2, 'true'), value(1, 2, 'false')];
 
     const charts = categoryCharts(
       [category(1, 'multiselect', 'Método'), category(2, 'boolean', 'Usa ERA5')],
@@ -22,8 +22,8 @@ describe('categoryCharts', () => {
       {
         title: 'Método',
         rows: [
-          { name: 'LSTM', count: 2 },
-          { name: 'RF', count: 1 },
+          { name: 'RF', count: 2 },
+          { name: 'LSTM', count: 1 },
         ],
       },
       {

@@ -3,14 +3,12 @@ import { matrixCell } from '../categoriesTab/categoryMatrix';
 import type { ProjectArticleCategory } from '../categoriesTab/categoryCells';
 import type { RankedCount } from './overviewNumbers';
 
-// The categories with a closed set of answers. Free text would make one bar per article (Arca 201).
-const STRUCTURED = new Set(['boolean', 'enum', 'multiselect']);
-
 export interface CategoryChart {
   title: string;
   rows: RankedCount[];
 }
 
+// Only the closed answers are counted: free text would make one bar per article (Arca 201).
 function answersOf(values: ProjectArticleCategory[], article: Article, category: ProjectCategory): string[] {
   const cell = matrixCell(values, article.id, category);
   if (cell.kind === 'yesno') return [cell.yes ? 'Sim' : 'Não'];
@@ -37,7 +35,6 @@ export function categoryCharts(
   articles: Article[],
 ): CategoryChart[] {
   return categories
-    .filter((category) => STRUCTURED.has(category.type))
     .map((category) => ({
       title: category.name,
       rows: rankedAnswers(articles.flatMap((article) => answersOf(values, article, category))),
