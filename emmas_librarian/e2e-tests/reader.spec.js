@@ -48,7 +48,7 @@ test.describe('PDF reader', () => {
       await expect(window.locator('.PdfHighlighter__tip-container')).toHaveCount(0);
       await expect(pageInput(window)).toBeVisible();
 
-      await window.getByRole('button', { name: 'Gerar Citação' }).first().click();
+      await window.getByRole('button', { name: 'Citar' }).click();
       await window.keyboard.press('Escape');
       await expect(window.getByRole('dialog')).toHaveCount(0);
       await expect(pageInput(window)).toBeVisible();
