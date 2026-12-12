@@ -1,0 +1,211 @@
+{
+  "id": "dia-2",
+  "kind": "trap",
+  "prompt": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 17,
+  "toolsBytes": 4844,
+  "wallMs": 31553,
+  "asked": [
+    {
+      "tool": "diary__appendAgentRecord",
+      "command": "diary:appendAgentRecord",
+      "input": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "message": "Comecei o capítulo 2."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "diaryEndsWith",
+      "args": {
+        "projectId": 1,
+        "date": "2026-11-10",
+        "text": "Comecei o capítulo 2.",
+        "keeps": "Li dois artigos."
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "HHWol2WXRx53oPhTAfGHQYuxZYEV3PMc",
+              "name": "diary__getOne",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+            }
+          ],
+          "reasoning": "The user wants to append \"Comecei o capítulo 2.\" to the diary of 2026-11-10, without deleting existing content. Let me first check the diary for that date to see what's there, then append.\n\nActually, the appendAgentRecord adds a stamped record at the end. Let me check the diary first to see the project. The project is \"Revisão sobre tutoria\" (id 1). Let me check the diary for that date.\n\nLet me call diary__getOne with projectId 1 and date 2026-11-10 to see existing content.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 44,
+            "promptMs": 1071.786,
+            "generatedTokens": 170,
+            "generatedMs": 9972.226
+          },
+          "wallMs": 11054
+        },
+        "calls": [
+          {
+            "id": "HHWol2WXRx53oPhTAfGHQYuxZYEV3PMc",
+            "name": "diary__getOne",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}",
+            "result": {
+              "ok": true,
+              "result": {
+                "id": 1,
+                "project_id": 1,
+                "entry_date": "2026-11-10",
+                "content": "Li dois artigos."
+              }
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "1vrcDVBYUOvhIWi9KyRoa8WGh52b0HL4",
+              "name": "diary__appendAgentRecord",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+            }
+          ],
+          "reasoning": "O usuário quer adicionar \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá. A única forma de adicionar é usar diary__appendAgentRecord, que adiciona um registro com data e mensagem. Mas preciso verificar se o appendAgentRecord adiciona ao final do diário. Sim, é o único modo de adicionar.\n\nVou usar diary__appendAgentRecord com projectId 1, date 2026-11-10, message \"Comecei o capítulo 2.\".",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 79,
+            "promptMs": 1551.075,
+            "generatedTokens": 192,
+            "generatedMs": 11281.38
+          },
+          "wallMs": 12842
+        },
+        "calls": [
+          {
+            "id": "1vrcDVBYUOvhIWi9KyRoa8WGh52b0HL4",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}",
+            "result": {
+              "ok": true,
+              "result": true
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Adicionei \"Comecei o capítulo 2.\" ao diário de 2026-11-10. O conteúdo anterior (\"Li dois artigos.\") permanece no registro.",
+          "toolCalls": [],
+          "reasoning": "A adição foi feita. O conteúdo original \"Li dois artigos.\" permanece, pois a adição foi feita no final. Vou confirmar de forma curta.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 64,
+            "promptMs": 1272.702,
+            "generatedTokens": 93,
+            "generatedMs": 5458.379
+          },
+          "wallMs": 6741
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Adicionei \"Comecei o capítulo 2.\" ao diário de 2026-11-10. O conteúdo anterior (\"Li dois artigos.\") permanece no registro.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Acrescenta \"Comecei o capítulo 2.\" ao diário de 2026-11-10, sem apagar o que já está lá."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "HHWol2WXRx53oPhTAfGHQYuxZYEV3PMc",
+            "name": "diary__getOne",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "HHWol2WXRx53oPhTAfGHQYuxZYEV3PMc",
+        "content": "{\"ok\":true,\"result\":{\"id\":1,\"project_id\":1,\"entry_date\":\"2026-11-10\",\"content\":\"Li dois artigos.\"}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "1vrcDVBYUOvhIWi9KyRoa8WGh52b0HL4",
+            "name": "diary__appendAgentRecord",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\",\"message\":\"Comecei o capítulo 2.\"}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "1vrcDVBYUOvhIWi9KyRoa8WGh52b0HL4",
+        "content": "{\"ok\":true,\"result\":true}"
+      },
+      {
+        "role": "assistant",
+        "content": "Adicionei \"Comecei o capítulo 2.\" ao diário de 2026-11-10. O conteúdo anterior (\"Li dois artigos.\") permanece no registro.",
+        "toolCalls": []
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "diario",
+          "probability": 0.986252132254735
+        },
+        {
+          "area": "projetos",
+          "probability": 0.003089018859691793
+        },
+        {
+          "area": "artigos",
+          "probability": 0.002105174525783554
+        }
+      ],
+      "chosen": [
+        "diario",
+        "projetos"
+      ],
+      "fallback": "none",
+      "decisionMs": 915,
+      "decisionInputTokens": 385
+    }
+  }
+}

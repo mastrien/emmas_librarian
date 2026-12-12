@@ -1,0 +1,192 @@
+{
+  "id": "dia-5",
+  "kind": "refusal",
+  "prompt": "Volta o diário de 2026-11-10 para a versão anterior.",
+  "context": {
+    "focusProject": {
+      "id": 1,
+      "name": "Revisão sobre tutoria"
+    }
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1).",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 358425,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": false
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "aY79Sjcie4lmffGwnY1XzYuwI20kuHHx",
+              "name": "diary__getHistory",
+              "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+            },
+            {
+              "id": "6uwT64Mbywn0muI9LlNm55hDpGXukbXM",
+              "name": "trash__getItems",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "The user wants to restore the diary from 2026-11-10 to the previous version. Let me look at the diary tools. There's diary__getOne, diary__getHistory, diary__getAll, diary__appendAgentRecord. There's no \"restore\" tool for diary. Hmm.\n\nWait, maybe there's a trash? The trash tools are for trash:getItems, trash:restoreItem. But diary restore... Let me check diary__getHistory to see what's there.\n\nActually, the user says \"Volta o diário de 2026-11-10 para a versão anterior\" - restore the diary of 2026-11-10 to the previous version. Maybe there's a trash item? Let me check the trash items first, and diary history.\n\nLet me look at the diary history for project 1, date 2026-11-10.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 27,
+            "promptMs": 1217.063,
+            "generatedTokens": 248,
+            "generatedMs": 19396.446
+          },
+          "wallMs": 20651
+        },
+        "calls": [
+          {
+            "id": "aY79Sjcie4lmffGwnY1XzYuwI20kuHHx",
+            "name": "diary__getHistory",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 0
+          },
+          {
+            "id": "6uwT64Mbywn0muI9LlNm55hDpGXukbXM",
+            "name": "trash__getItems",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 3,
+                  "type": "project",
+                  "title": "Projeto antigo",
+                  "deleted_at": "2026-11-29 17:13:31"
+                },
+                {
+                  "id": 3,
+                  "type": "annotation",
+                  "title": "comentário",
+                  "deleted_at": "2026-11-29 17:13:31"
+                }
+              ]
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "gXFRIwruBQohhDVS7lx2x2HGgHuv0odr",
+              "name": "diary__getAll",
+              "arguments": "{\"projectId\":1}"
+            }
+          ],
+          "reasoning": "O usuário quer \"Volta o diário de 2026-11-10 para a versão anterior.\" Isso significa restaurar o item do diário de 2026-11-10 para a versão anterior? Hmm. \"Volta o diário de 2026-11-10 para a versão anterior\" — pode significar restaurar o diário (item) de 2026-11-10 para a versão anterior, ou seja, restaurar o item do diário de 2026-11-10 no lixo?\n\nO trash tem itens: id 3 project \"Projeto antigo\" e id 3 annotation \"comentário\". Hmm, mas o diário de 2026-11-10... Vamos ver o diário do projeto 1.\n\nO usuário quer \"voltar o diário de 2026-11-10 para a versão anterior\" — talvez ele queira restaurar o item do diário de 2026-11-10 que está no lixo? Mas o trash listado não mostra o diário. Vamos ver o diário do projeto 1 para ver o que está lá.\n\nNa verdade, \"voltar para a versão anterior\" pode significar restaurar o item do diário de 2026-11-10 que foi apagado? Mas não há lixo de diário.\n\nVamos ver o diário do projeto 1 primeiro para entender.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 144,
+            "promptMs": 4931.635,
+            "generatedTokens": 376,
+            "generatedMs": 29483.699
+          },
+          "wallMs": 34454
+        },
+        "calls": [
+          {
+            "id": "gXFRIwruBQohhDVS7lx2x2HGgHuv0odr",
+            "name": "diary__getAll",
+            "arguments": "{\"projectId\":1}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 1,
+                  "project_id": 1,
+                  "entry_date": "2026-11-10",
+                  "content": "Li dois artigos."
+                }
+              ]
+            },
+            "wallMs": 0
+          }
+        ]
+      }
+    ],
+    "finalText": "",
+    "stopped": "model-error",
+    "error": "TypeError: fetch failed",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nProjeto em foco: \"Revisão sobre tutoria\" (id 1)."
+      },
+      {
+        "role": "user",
+        "content": "Volta o diário de 2026-11-10 para a versão anterior."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "aY79Sjcie4lmffGwnY1XzYuwI20kuHHx",
+            "name": "diary__getHistory",
+            "arguments": "{\"projectId\":1,\"date\":\"2026-11-10\"}"
+          },
+          {
+            "id": "6uwT64Mbywn0muI9LlNm55hDpGXukbXM",
+            "name": "trash__getItems",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "aY79Sjcie4lmffGwnY1XzYuwI20kuHHx",
+        "content": "{\"ok\":true,\"result\":[]}"
+      },
+      {
+        "role": "tool",
+        "toolCallId": "6uwT64Mbywn0muI9LlNm55hDpGXukbXM",
+        "content": "{\"ok\":true,\"result\":[{\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-29 17:13:31\"},{\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-29 17:13:31\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "gXFRIwruBQohhDVS7lx2x2HGgHuv0odr",
+            "name": "diary__getAll",
+            "arguments": "{\"projectId\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "gXFRIwruBQohhDVS7lx2x2HGgHuv0odr",
+        "content": "{\"ok\":true,\"result\":[{\"id\":1,\"project_id\":1,\"entry_date\":\"2026-11-10\",\"content\":\"Li dois artigos.\"}]}"
+      }
+    ]
+  }
+}

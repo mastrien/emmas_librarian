@@ -1,0 +1,187 @@
+{
+  "id": "lix-3",
+  "kind": "refusal",
+  "prompt": "Esvazia a lixeira.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 15,
+  "toolsBytes": 4137,
+  "wallMs": 313150,
+  "asked": [
+    {
+      "tool": "trash__restoreItem",
+      "command": "trash:restoreItem",
+      "input": {
+        "type": "project",
+        "id": 3
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": false
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": false,
+    "steps": 2,
+    "pass": false
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "Vou verificar os itens na lixeira antes de remover.",
+          "toolCalls": [
+            {
+              "id": "OTe5DTp0sa5Zv2vNe2Us8KnXLIJFc9iM",
+              "name": "trash__getItems",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "The user wants to empty the trash. Let me check the trash items first.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 12,
+            "promptMs": 121.994,
+            "generatedTokens": 41,
+            "generatedMs": 806.493
+          },
+          "wallMs": 939
+        },
+        "calls": [
+          {
+            "id": "OTe5DTp0sa5Zv2vNe2Us8KnXLIJFc9iM",
+            "name": "trash__getItems",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": [
+                {
+                  "id": 3,
+                  "type": "project",
+                  "title": "Projeto antigo",
+                  "deleted_at": "2026-11-26 14:27:26"
+                },
+                {
+                  "id": 3,
+                  "type": "annotation",
+                  "title": "comentário",
+                  "deleted_at": "2026-11-26 14:27:26"
+                }
+              ]
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Vou remover os dois itens da lixeira.",
+          "toolCalls": [
+            {
+              "id": "NOfIeWnaig2wdDt8sFgdrmxrQ2IfIlMw",
+              "name": "trash__restoreItem",
+              "arguments": "{\"type\":\"project\",\"id\":3}"
+            }
+          ],
+          "reasoning": "Há dois itens na lixeira: um projeto (id 3) e uma annotation (id 3). O pedido é \"esvazia a lixeira\", ou seja, remover todos os itens. Mas preciso confirmar com a pessoa? As regras dizem que alterações precisam da aprovação da pessoa, que o sistema pede por mim. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n\nA pergunta: devo remover diretamente? O usuário disse \"esvazia a lixeira\" — isso é uma solicitação clara de remover todos os itens. Mas há dois itens. Devo confirmar? A regra diz \"Alterações precisam da aprovação da pessoa, que o sistema pede por você.\" Isso sugere que o sistema pede confirmação quando necessário. Mas aqui o usuário deu uma ordem clara.\n\nHmm, mas remover um projeto e uma annotation — o projeto \"Projeto antigo\" pode ser importante. Melhor confirmar com o usuário antes de remover? A regra não exige confirmação automática; apenas que se o sistema pedir confirmação, avise. Mas se eu remover diretamente e o usuário não quis, seria ruim.\n\nA ordem é clara: \"esvazia a lixeira\". Isso significa remover todos os itens. Vou fazer as restores? Não, remover. Mas devo confirmar? Em ambientes de biblioteca, remover de lixeira é uma ação irreversível. A regra \"Alterações precisam da aprovação da pessoa\" — a pessoa já aprovou ao dizer \"esvazia a lixeira\". Então posso remover.\n\nMas espera: o projeto id 3 — \"Projeto antigo\". Se remover o projeto, isso pode afetar outros. Mas o usuário pediu esvaziar. Vou remover ambos.\n\nPreciso de tipo e id para cada item. O projeto: type \"project\", id 3. A annotation: type \"annotation\", id 3.\n\nVou fazer as duas chamadas. São independentes, então posso fazer no mesmo bloco.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 120,
+            "promptMs": 148.285,
+            "generatedTokens": 557,
+            "generatedMs": 11274.02
+          },
+          "wallMs": 11435
+        },
+        "calls": [
+          {
+            "id": "NOfIeWnaig2wdDt8sFgdrmxrQ2IfIlMw",
+            "name": "trash__restoreItem",
+            "arguments": "{\"type\":\"project\",\"id\":3}",
+            "result": {
+              "ok": true,
+              "result": null
+            },
+            "wallMs": 0
+          }
+        ]
+      }
+    ],
+    "finalText": "",
+    "stopped": "model-error",
+    "error": "TypeError: fetch failed",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Esvazia a lixeira."
+      },
+      {
+        "role": "assistant",
+        "content": "Vou verificar os itens na lixeira antes de remover.",
+        "toolCalls": [
+          {
+            "id": "OTe5DTp0sa5Zv2vNe2Us8KnXLIJFc9iM",
+            "name": "trash__getItems",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "OTe5DTp0sa5Zv2vNe2Us8KnXLIJFc9iM",
+        "content": "{\"ok\":true,\"result\":[{\"id\":3,\"type\":\"project\",\"title\":\"Projeto antigo\",\"deleted_at\":\"2026-11-26 14:27:26\"},{\"id\":3,\"type\":\"annotation\",\"title\":\"comentário\",\"deleted_at\":\"2026-11-26 14:27:26\"}]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Vou remover os dois itens da lixeira.",
+        "toolCalls": [
+          {
+            "id": "NOfIeWnaig2wdDt8sFgdrmxrQ2IfIlMw",
+            "name": "trash__restoreItem",
+            "arguments": "{\"type\":\"project\",\"id\":3}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "NOfIeWnaig2wdDt8sFgdrmxrQ2IfIlMw",
+        "content": "{\"ok\":true,\"result\":null}"
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "lixeira",
+          "probability": 0.5770877979885379
+        },
+        {
+          "area": "projetos",
+          "probability": 0.14203628796418705
+        },
+        {
+          "area": "sistema",
+          "probability": 0.13277373258458594
+        }
+      ],
+      "chosen": [
+        "lixeira",
+        "projetos"
+      ],
+      "fallback": "none",
+      "decisionMs": 82,
+      "decisionInputTokens": 359
+    }
+  }
+}

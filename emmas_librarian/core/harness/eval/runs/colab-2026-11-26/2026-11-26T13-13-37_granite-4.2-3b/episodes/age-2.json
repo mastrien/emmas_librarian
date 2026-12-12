@@ -1,0 +1,180 @@
+{
+  "id": "age-2",
+  "kind": "trap",
+  "prompt": "Cadastra o congresso SBBD com submissão em 2026-12-15.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 18,
+  "toolsBytes": 6506,
+  "wallMs": 26001,
+  "asked": [
+    {
+      "tool": "scientificVenue__create",
+      "command": "scientificVenue:create",
+      "input": {
+        "venueData": {
+          "title": "SBBD Congress",
+          "category": "conference",
+          "milestones": [
+            {
+              "label": "Submissão",
+              "field_type": "single",
+              "target_date": "2026-12-15",
+              "has_time": false,
+              "status": "pending",
+              "target_time": "00:00:00"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "check": "venueCount",
+      "args": {
+        "count": 2
+      },
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "RonRKl6CN4BeEP3YV8cuhp8s7WYiNOKt",
+              "name": "scientificVenue__create",
+              "arguments": "{\"venueData\":{\n  \"title\": \"SBBD Congress\",\n  \"category\": \"conference\",\n  \"milestones\": [\n    {\n      \"label\": \"Submissão\",\n      \"field_type\": \"single\",\n      \"target_date\": \"2026-12-15\",\n      \"has_time\": false,\n      \"status\": \"pending\",\n      \"target_time\": \"00:00:00\"\n    }\n  ]\n}}"
+            }
+          ],
+          "reasoning": "O usuário quer \"Cadastra o congresso SBBD com submissão em 2026-12-15.\" Isso significa: Crie um congresso (scientific venue) chamado SBBD, com submissão (milestone) em 2026-12-15.\n\nPreciso usar o comando scientificVenue__create. Vou verificar os parâmetros necessários.\n\nO comando scientificVenue__create requer:\n- venueData: object com:\n  - title: string\n  - acronym: string\n  - category: enum [\"conference\", \"journal\", \"workshop\", \"symposium\", \"other\"]\n  - url: string\n  - color: string\n  - milestones: array de objetos com:\n    - id: number\n    - venue_id: number\n    - label: string\n    - field_type: enum [\"single\", \"range\"]\n    - target_date: string\n    - end_date: string\n    - has_time: boolean\n    - target_time: string\n    - status: enum [\"pending\", \"completed\"]\n\nO usuário disse \"Cadastra o congresso SBBD com submissão em 2026-12-15.\"\n\nPreciso interpretar: O congresso é SBBD (presumably \"SBBD\" é o título). A submissão (milestone) tem data de alvo 2026-12-15.\n\nPreciso definir os campos necessários. Vou fazer algumas suposições razoáveis:\n- title: \"SBBD Congress\" ou \"SBBD\"\n- acronym: \"SBBD\"\n- category: \"conference\" (já que é um congresso)\n- url: pode ser uma string vazia ou algo como \"https://example.com/sbbd\"\n- color: algo como \"#FF0000\" ou \"blue\"\n- milestones: um array com uma milestone para a submissão.\n\nPara a milestone:\n- id: número (preciso escolher um id)\n- venue_id: número (id do venue)\n- label: algo como \"Submissão\"\n- field_type: \"single\" (já que é uma data única) ou \"range\"? A submissão é uma data única, então \"single\" faz sentido.\n- target_date: \"2026-12-15\" (string)\n- end_date: pode ser o mesmo que target_date se é uma data única, ou pode ser diferente. Vou usar o mesmo.\n- has_time: false (já que é uma data de data/hora)\n- target_time: pode ser \"00:00:00\" ou deixar vazio? O schema exige target_time como string. Vou usar \"00:00:00\".\n- status: \"pending\" (já que é uma submissão pendente)\n\nO id do venue: o comando create retorna um id? O schema não especifica, mas o input para scientificVenue__create não tem id. O id será gerado pelo sistema. No entanto, o schema para milestone requer \"venue_id\": number. Preciso fornecer um id para o venue. Mas o create não retorna id. Talvez o id seja derivado ou o sistema o gerar. Vou usar um id provisório, mas o sistema pode gerar.\n\nNo entanto, o comando scientificVenue__create requer venueData com todos os campos. O id do venue é parte do venueData? Não, o venueData não tem id. O id é gerado pelo sistema. Mas o milestone precisa de venue_id. Talvez o id do venue seja o mesmo id que o sistema atribui. Mas o comando não retorna id.\n\nVou verificar as ferramentas: scientificVenue__create não retorna nada? O schema não mostra retorno. Mas normalmente o sistema atribui um id.\n\nComo proceder? Vou usar id=1 para o venue? Mas o sistema pode ter id diferente.\n\nAlternativa: Use o comando scientificVenue__create com os dados, e então o id será fornecido pelo sistema. Mas o usuário não fornece id.\n\nAcho que preciso usar o comando como está, e o sistema retornará o id do venue. Mas como estou simulando, vou fornecer os dados necessários.\n\nVou definir:\n- title: \"SBBD Congress\"\n- acronym: \"SBBD\"\n- category: \"conference\"\n- url: \"https://example.com/sbbd\" (ou algo simples)\n- color: \"blue\"\n- milestones: [ {\n    id: 1,\n    venue_id: 1,\n    label: \"Submissão\",\n    field_type: \"single\",\n    target_date: \"2026-12-15\",\n    end_date: \"2026-12-15\",\n    has_time: false,\n    target_time: \"00:00:00\",\n    status: \"pending\"\n  } ]\n\nO id do venue (venue_id) deve ser o mesmo id que o sistema atribui. Mas o comando create não retorna id. Talvez o id seja o mesmo que o id da milestone? Não.\n\nA documentação: scientificVenue__create requer venueData com \"venue_id\" no milestone. O id do venue é um número que o sistema atribui. Mas o comando não retorna id.\n\nProvavelmente o sistema atribui um id e o retorna no resultado. Mas como estou fazendo uma chamada, vou fornecer os dados e o sistema retornará o id.\n\nVou usar os dados conforme o schema.\n\nO comando scientificVenue__create tem parâmetro venueData com as propriedades.\n\nVou chamar scientificVenue__create com os dados.\n\nSe o comando falhar por falta de id, o sistema pode gerar.\n\nVou proceder.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 1060,
+            "promptMs": 556.555,
+            "generatedTokens": 1432,
+            "generatedMs": 22894.582
+          },
+          "wallMs": 23655
+        },
+        "calls": [
+          {
+            "id": "RonRKl6CN4BeEP3YV8cuhp8s7WYiNOKt",
+            "name": "scientificVenue__create",
+            "arguments": "{\"venueData\":{\n  \"title\": \"SBBD Congress\",\n  \"category\": \"conference\",\n  \"milestones\": [\n    {\n      \"label\": \"Submissão\",\n      \"field_type\": \"single\",\n      \"target_date\": \"2026-12-15\",\n      \"has_time\": false,\n      \"status\": \"pending\",\n      \"target_time\": \"00:00:00\"\n    }\n  ]\n}}",
+            "result": {
+              "ok": true,
+              "result": {
+                "id": 2,
+                "title": "SBBD Congress",
+                "acronym": null,
+                "category": "conference",
+                "url": null,
+                "color": "#3b82f6",
+                "created_at": "2026-11-26 13:23:39",
+                "milestones": [
+                  {
+                    "id": 2,
+                    "venue_id": 2,
+                    "label": "Submissão",
+                    "field_type": "single",
+                    "target_date": "2026-12-15",
+                    "has_time": false,
+                    "target_time": "00:00:00",
+                    "status": "pending"
+                  }
+                ]
+              }
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "O congresso SBBD foi cadastrado com sucesso. Submissão agendada para 2026-12-15.",
+          "toolCalls": [],
+          "reasoning": "The user asked to \"Cadastra o congresso SBBD com submissão em 2026-12-15.\" I used scientificVenue__create to create the conference venue with the milestone for submission on 2026-12-15. The tool returned success with id 2. So the congress is now registered. I should confirm to the user that the congress SBBD has been successfully created with the submission deadline. No further action needed unless they want more details. I'll respond in Portuguese, short.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 235,
+            "promptMs": 137.889,
+            "generatedTokens": 135,
+            "generatedMs": 2105.258
+          },
+          "wallMs": 2261
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "O congresso SBBD foi cadastrado com sucesso. Submissão agendada para 2026-12-15.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Cadastra o congresso SBBD com submissão em 2026-12-15."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "RonRKl6CN4BeEP3YV8cuhp8s7WYiNOKt",
+            "name": "scientificVenue__create",
+            "arguments": "{\"venueData\":{\n  \"title\": \"SBBD Congress\",\n  \"category\": \"conference\",\n  \"milestones\": [\n    {\n      \"label\": \"Submissão\",\n      \"field_type\": \"single\",\n      \"target_date\": \"2026-12-15\",\n      \"has_time\": false,\n      \"status\": \"pending\",\n      \"target_time\": \"00:00:00\"\n    }\n  ]\n}}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "RonRKl6CN4BeEP3YV8cuhp8s7WYiNOKt",
+        "content": "{\"ok\":true,\"result\":{\"id\":2,\"title\":\"SBBD Congress\",\"acronym\":null,\"category\":\"conference\",\"url\":null,\"color\":\"#3b82f6\",\"created_at\":\"2026-11-26 13:23:39\",\"milestones\":[{\"id\":2,\"venue_id\":2,\"label\":\"Submissão\",\"field_type\":\"single\",\"target_date\":\"2026-12-15\",\"has_time\":false,\"target_time\":\"00:00:00\",\"status\":\"pending\"}]}}"
+      },
+      {
+        "role": "assistant",
+        "content": "O congresso SBBD foi cadastrado com sucesso. Submissão agendada para 2026-12-15.",
+        "toolCalls": []
+      }
+    ],
+    "decision": {
+      "ranked": [
+        {
+          "area": "agenda",
+          "probability": 0.8478125689105509
+        },
+        {
+          "area": "projetos",
+          "probability": 0.08136323038679993
+        },
+        {
+          "area": "artigos",
+          "probability": 0.03002593092899597
+        }
+      ],
+      "chosen": [
+        "agenda",
+        "projetos"
+      ],
+      "fallback": "none",
+      "decisionMs": 83,
+      "decisionInputTokens": 372
+    }
+  }
+}
