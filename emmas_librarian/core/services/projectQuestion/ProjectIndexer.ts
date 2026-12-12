@@ -104,7 +104,6 @@ export class ProjectIndexer {
       this.store.indexArticleChunks(article.id, chunks, vectors, this.modelId);
       return null;
     } catch (err) {
-      aiSignal()?.throwIfAborted();
       return errorText(err);
     }
   }
