@@ -31,7 +31,7 @@ const OverviewHeader: React.FC<ProjectSectionHeaderProps> = ({ project, articles
     subtitle={overviewSubtitle(project, articles.length)}
     actions={
       <>
-        <ExportChartsButton articles={articles} />
+        <ExportChartsButton projectId={project.id} articles={articles} />
         {!actions.isEditingName && (
           <ProjectNameActions onRename={() => actions.setIsEditingName(true)} onDelete={actions.deleteProject} />
         )}
