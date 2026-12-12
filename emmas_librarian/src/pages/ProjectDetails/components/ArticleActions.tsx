@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Plus, Upload, Share2, Download } from 'lucide-react';
 import { useProjectService } from '../../../contexts/ServicesContext';
 import { exportWithFeedback } from '../../../utils/exportWithFeedback';
 import { ToolbarMenu, type ToolbarMenuItem } from './toolbar/ToolbarMenu';
 import './toolbar/projectToolbar.css';
+import { ExportProjectDialog } from './ExportProjectDialog';
+import type { ProjectExportSelection } from '../../../types/projectExport';
 import { useDialogs, type Dialogs } from '../../../components/common/dialogs/DialogProvider';
 
 export interface ArticleActionsProps {
@@ -37,6 +39,7 @@ const exportItems = (
   projectId: number,
   service: ReturnType<typeof useProjectService>,
   inform: Dialogs['inform'],
+  choosePackage: () => void,
 ): ToolbarMenuItem[] => [
   {
     icon: <Download size={16} />,
@@ -45,8 +48,8 @@ const exportItems = (
   },
   {
     icon: <Download size={16} />,
-    label: 'Pacote .emmapcarc (com PDFs)',
-    onSelect: () => void exportWithFeedback(() => service.exportProject(projectId), 'Pacote .emmapcarc', inform),
+    label: 'Pacote .emmapcarc…',
+    onSelect: choosePackage,
   },
 ];
 
@@ -59,6 +62,12 @@ const exportItems = (
 export const ArticleActions: React.FC<ArticleActionsProps> = (props) => {
   const projectService = useProjectService();
   const { inform } = useDialogs();
+  const [choosing, setChoosing] = useState(false);
+  const exportPackage = (selection: ProjectExportSelection) => {
+    setChoosing(false);
+    const save = () => projectService.exportProject(props.projectId, selection);
+    void exportWithFeedback(save, 'Pacote .emmapcarc', inform);
+  };
   return (
     <>
       <ToolbarMenu
@@ -67,7 +76,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = (props) => {
         label="Exportar"
         open={props.isExportMenuOpen}
         onOpenChange={props.setIsExportMenuOpen}
-        items={exportItems(props.projectId, projectService, inform)}
+        items={exportItems(props.projectId, projectService, inform, () => setChoosing(true))}
         menuRef={props.exportMenuRef}
         onMouseEnter={props.handleExportMenuMouseEnter}
         onMouseLeave={props.handleExportMenuMouseLeave}
@@ -83,6 +92,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = (props) => {
         onMouseEnter={props.handleAddMenuMouseEnter}
         onMouseLeave={props.handleAddMenuMouseLeave}
       />
+      {choosing && <ExportProjectDialog onExport={exportPackage} onClose={() => setChoosing(false)} />}
     </>
   );
 };

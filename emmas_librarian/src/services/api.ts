@@ -1,3 +1,4 @@
+import type { ProjectExportSelection } from '../types/projectExport';
 import {
   IpcChannel,
   type Project,
@@ -662,7 +663,8 @@ export const projectService: IProjectService = {
   },
 
   // Sync
-  exportProject: (projectId: number): Promise<string | null> => safeInvoke(IpcChannel.SYNC_EXPORT_PROJECT, projectId),
+  exportProject: (projectId: number, selection?: ProjectExportSelection): Promise<string | null> =>
+    safeInvoke(IpcChannel.SYNC_EXPORT_PROJECT, projectId, selection),
 
   importProject: (filePath?: string): Promise<number | null> => safeInvoke(IpcChannel.SYNC_IMPORT_PROJECT, filePath),
 

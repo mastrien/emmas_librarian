@@ -808,7 +808,7 @@ export class FakeProjectService implements IProjectService {
   getAllProjectArticleCategories = vi.fn(async (_projectId: number): Promise<ArticleCategory[]> => []);
 
   // ── Sync ────────────────────────────────────────────────────────────
-  exportProject = vi.fn(async (_projectId: number): Promise<string | null> => null);
+  exportProject = vi.fn(async (_projectId: number, _selection?: unknown): Promise<string | null> => null);
 
   importProject = vi.fn(async (_filePath?: string): Promise<number | null> => null);
 

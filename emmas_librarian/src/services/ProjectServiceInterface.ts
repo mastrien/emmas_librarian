@@ -8,6 +8,7 @@
  *   const svc: IProjectService = projectService;   // real
  *   const svc: IProjectService = new FakeService(); // test double
  */
+import type { ProjectExportSelection } from '../types/projectExport';
 import type { SearchLimits } from '../utils/searchLimits';
 import type { CategorySetEntry, CategorySetResult } from '../utils/categoryTemplates';
 import type { AuditParams } from '../utils/auditSampling';
@@ -437,7 +438,8 @@ export interface IProjectService {
   duplicateQuestionSet(id: number, projectId: number | null): Promise<number>;
 
   // ── Sync ──────────────────────────────────────────────────────────
-  exportProject(projectId: number): Promise<string | null>;
+  /** Writes the chosen packages to a .emmapcarc; without a choice, what always went. */
+  exportProject(projectId: number, selection?: ProjectExportSelection): Promise<string | null>;
   importProject(filePath?: string): Promise<number | null>;
 
   // ── Agenda / Scientific Venues ─────────────────────────────────────

@@ -93,6 +93,19 @@ describe('exposeCommandsOverIpc', () => {
     });
   });
 
+  // Arca 264: the export's selection follows the file, and the file is still only the person's to choose.
+  it('passes on what follows the file only for a command that declares options after it', async () => {
+    commands.add('export:some', record('export', '/x'), {
+      file: { at: 1, mode: 'save', describe: csvNamed, optionsAfter: true },
+    });
+    expose();
+    picker.savePath = '/home/ana/saida.csv';
+
+    await ipc.invoke('export:some', 7, 'opções');
+
+    expect(ran).toEqual(['export(7, /home/ana/saida.csv, opções)']);
+  });
+
   it('fails before any dialog when the command rejects the arguments while describing the file', async () => {
     const refuse = (): FileSuggestion => {
       throw new Error('[ERR_NOT_FOUND] projectId=999');
