@@ -195,7 +195,7 @@ Regra que o autor fixou: a interface fica igual ao board; só se diverge quando 
 - [x] **Início (151)**: "Próximos prazos" em linhas, calendário compacto com letras e linha sob os dias com prazo, cartões no tamanho do board, título de 30px, "Termos de uso" na cor de destaque. A triagem conta arquivados como progresso; o projeto só vira "Revisão sistemática" depois que um artigo recebe uma decisão.
 - [x] **Novo projeto (152)**: centralizado na vertical; "Importar um projeto" é link de texto.
 - [x] **Artigos (153)**: o botão "Filtros" mostra a quantidade em selo de destaque. **Painel do artigo**: resumo na fonte de leitura, palavras-chave em chips, origem numa linha discreta (sem os chips "+ categoria" e "Resumir com IA", por decisão do autor).
-- [x] **Visão geral (154)**: "Exportar gráficos" salva ano, bases e editoras num SVG. Um gráfico por tipo de categoria fica no Arca (#201).
+- [x] **Visão geral (154)**: "Exportar gráficos" salva ano, bases e editoras num SVG. Desde a Arca 201, há também um gráfico por categoria estruturada.
 - [x] **Histórico (157)**: "Resultados por base" como tabela Base × Retornados, com "Salvos no projeto" e a nota de quantos já estavam no projeto.
 - [x] **Nova investigação (159)**: cartões de "Começar de um conjunto" com o escolhido marcado, perguntas em linhas P1…Pn, "+ Pergunta", barra de baixo com margem. Tipo de resposta, "Vira categoria" e "das categorias do projeto" ficam no Arca (#200).
 - [x] **Em andamento (160)**: "Investigação" com o selo "Rodando" e "Iniciada às HH:MM · modelo · N artigos · M perguntas"; "Indexar os PDFs" só aparece feita quando todos os artigos já passaram por ela.
