@@ -15,6 +15,16 @@ describe('useExitOnEscape', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
+  // Holding the key must not close a window and then leave the screen as well.
+  it('ignores the repeats of a key being held', () => {
+    const onExit = vi.fn();
+    renderHook(() => useExitOnEscape(onExit));
+
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
   it('stays while text is being typed', () => {
     const onExit = vi.fn();
     renderHook(() => useExitOnEscape(onExit));

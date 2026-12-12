@@ -13,7 +13,7 @@ const OVERLAYS = '[role="dialog"], .PdfHighlighter__tip-container';
 export function useExitOnEscape(onExit: () => void): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.key !== 'Escape' || e.repeat) return;
       if (isTextEntry(e.target) || document.querySelector(OVERLAYS)) return;
       onExit();
     };
