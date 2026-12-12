@@ -44,6 +44,19 @@ export function parseAuthors(authorsStr: string): any[] {
     .filter(Boolean);
 }
 
+// How each database names a conference paper: "proceedings-article" (OpenAlex, Crossref), "Conference Paper" (Scopus),
+// "Proceedings Paper" (Web of Science), "Conferences" (IEEE).
+const CONFERENCE_TYPE = /proceeding|conference/i;
+
+// Every other type is formatted as a journal article, the common case of the searched bases.
+function citationTypeOf(documentType?: string, cslType?: string): 'paper-conference' | 'article-journal' {
+  const conference = cslType === 'paper-conference' || CONFERENCE_TYPE.test(documentType ?? '');
+  return conference ? 'paper-conference' : 'article-journal';
+}
+
+// The DOI without its resolver, which the styles add themselves.
+const bareDoi = (doi?: string): string => (doi ?? '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
+
 export function generateCitation(
   article: any,
   style: CitationStyle = 'abnt',
@@ -75,7 +88,6 @@ export function generateCitation(
     }
     const data: any = {
       id: article.id,
-      type: 'article-journal', // Default to journal article
       title: article.title,
     };
 
@@ -109,6 +121,10 @@ export function generateCitation(
       data.page = article.pages ? article.pages.trim() : '';
     }
 
+    if (article.publisher) {
+      data.publisher = article.publisher.trim();
+    }
+
     if (article.url !== undefined) {
       data.URL = article.url ? article.url.trim() : '';
     }
@@ -132,6 +148,12 @@ export function generateCitation(
         console.error('Failed to parse csl_json', e);
       }
     }
+
+    finalData = {
+      ...finalData,
+      type: citationTypeOf(article.document_type, finalData.type),
+      DOI: bareDoi(finalData.DOI),
+    };
 
     const cite = new Cite(finalData);
 
