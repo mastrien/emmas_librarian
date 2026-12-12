@@ -423,6 +423,8 @@ export interface IProjectService {
     options?: CategoryOption[] | null,
   ): Promise<void>;
   deleteProjectCategory(categoryId: number): Promise<void>;
+  /** Saves the order the categories are shown in, as the ids are listed. */
+  reorderProjectCategories(projectId: number, orderedIds: number[]): Promise<void>;
   getArticleCategories(articleId: number): Promise<ArticleCategory[]>;
   setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void>;
   getAllProjectArticleCategories(projectId: number): Promise<ArticleCategory[]>;

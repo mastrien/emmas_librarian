@@ -30,6 +30,10 @@ export function registerCategoryAndInvestigationCommands(commands: CommandRegist
     db.deleteProjectCategory(categoryId);
     return true;
   });
+  commands.add(IpcChannel.CATEGORIES_REORDER_PROJECT, (projectId: number, orderedIds?: number[] | null) => {
+    db.reorderProjectCategories(projectId, orderedIds ?? []);
+    return true;
+  });
   commands.add(IpcChannel.CATEGORIES_GET_ARTICLE, (articleId: number) => db.getArticleCategories(articleId));
   commands.add(IpcChannel.CATEGORIES_SET_ARTICLE, (articleId: number, categoryId: number, value: string | null) => {
     db.setArticleCategory(articleId, categoryId, value);
