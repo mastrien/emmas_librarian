@@ -8,7 +8,7 @@ Lido em 2026-11-18 nas páginas oficiais; confira de novo antes de publicar uma 
 | Peça | Arquivo | Licença | Observação |
 |---|---|---|---|
 | LFM3-1.7B (modelo de linguagem) | `LFM3-1.7B-Q4_K_M.gguf`, 1,1 GB | LFM Open License v1.0 (`lfm1.0`) | Ver abaixo. |
-| d1-2B (modelo de decisão) | `d1-2B-Q4_K_M.gguf`, 1,10 GB | LFM Open License v1.0 (`lfm1.0`) | Mesma licença. A página do modelo não traz o texto. |
+| d1-2B (modelo de decisão) | `d1-2B-Q4_K_M.gguf`, 1,10 GB | LFM Open License v1.0 (`lfm1.0`) | Mesma licença; o repositório traz o arquivo `LICENSE`. |
 | llama.cpp `b12425` (servidor) | binário ou compilação própria | MIT | Pede manter o aviso de copyright. |
 
 ## LFM Open License v1.0, o que importa
@@ -53,7 +53,8 @@ casos do LFM3-1.7B (detalhes em `docs/avaliacao-modelos.md`, seção das bateria
   diga de quem é a responsabilidade do limite de receita do LFM (de quem usa; ver a leitura das licenças abaixo).
 - Para o Qwen3.5-4B no modo `full` (61/72 nas baterias de 2026-11-24) o modelo de decisão d1-2B não é usado, então só o Qwen e o
   llama.cpp (Apache-2.0 e MIT) entram: a única combinação sem nada sob a LFM Open License. Em `decided`, o d1-2B (LFM) continua
-  necessário. Issue de implementação: ver as issues da épica #27.
+  necessário. Ainda não implementado: a interface e o
+  Qwen3.5-4B no catálogo (`core/agent/runtime/agentModels.ts`) estão na issue #214.
 
 ## Spark-X2.6-4B: licença pesquisada (não adotado no app)
 
@@ -115,7 +116,7 @@ Lidos no site da Liquid AI, nos repositórios do Hugging Face e no GitHub. Não 
   entre a Liquid AI e o autor do aplicativo. A receita do autor ser zero não resolve o caso de um usuário institucional.
 - Não há definição de uso pessoal. A isenção expressa do limite é só para "Qualified Non-Profit Organization" (entidade
   organizada e operada exclusivamente para fins religiosos, de caridade, científicos etc., isenta pela Seção 501(c)(3) dos Estados
-  Unidos "or foreign equivalent"). O resumo da página diz que pesquisa e uso sem fins lucrativos não têm limite, mas esse texto é
+  Unidos "or any equivalent non-profit or charitable organization in a foreign jurisdiction"). O resumo da página diz que pesquisa e uso sem fins lucrativos não têm limite, mas esse texto é
   mais amplo que a cláusula. Se uma universidade pública brasileira é "equivalente estrangeiro" não está dito.
 - O texto principal escreve "Non-Commercial or Research Purposes" e o quadro de diferenças escreve "and": divergência de redação.
 - Redistribuição (Seção 4): permitida, entregando cópia da licença, marcando arquivos modificados e mantendo os avisos. O FAQ
