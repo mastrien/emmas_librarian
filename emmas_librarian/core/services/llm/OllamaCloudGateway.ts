@@ -1,3 +1,4 @@
+import { aiSignal } from './aiRequests';
 import type { LLMProviderGateway } from './LLMProviderGateway';
 import { AppError } from '../../errors/AppError';
 
@@ -23,6 +24,7 @@ export class OllamaCloudGateway implements LLMProviderGateway {
     const endpoint = this.buildEndpointUrl();
     const response = await fetch(endpoint, {
       method: 'POST',
+      signal: aiSignal(),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.apiKey}`,

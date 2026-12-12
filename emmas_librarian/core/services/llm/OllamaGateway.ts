@@ -1,3 +1,4 @@
+import { aiSignal } from './aiRequests';
 import type { LLMProviderGateway } from './LLMProviderGateway';
 
 export class OllamaGateway implements LLMProviderGateway {
@@ -11,6 +12,7 @@ export class OllamaGateway implements LLMProviderGateway {
 
     const response = await fetch(`${url}/chat/completions`, {
       method: 'POST',
+      signal: aiSignal(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: model || 'llama3.1',

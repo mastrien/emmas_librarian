@@ -4,6 +4,7 @@ import { LlmScreeningEngine, type ScreeningModel } from '../services/screening/S
 import { ScreeningSuggestionService, type SuggestionSources } from '../services/screening/ScreeningSuggestionService';
 import type { ScreeningCriteria, ScreeningEngineInfo } from '../../src/types/screeningSuggestion';
 import type { CommandRegistry } from './CommandRegistry';
+import { AiRequests } from '../services/llm/aiRequests';
 
 // A suggestion is about title and abstract, so it offers the labels of that stage; duplicates are not its call.
 function sourcesFrom(db: DatabaseAdapter): SuggestionSources {
@@ -35,6 +36,7 @@ export function registerScreeningSuggestionCommands(
   commands: CommandRegistry,
   db: DatabaseAdapter,
   model: () => ScreeningModel,
+  requests: AiRequests = new AiRequests(),
 ): void {
   const repo = db.screeningSuggestionRepo;
   commands.add(IpcChannel.SCREENING_CRITERIA_GET, (projectId: number) => repo.criteria(projectId));
@@ -46,6 +48,7 @@ export function registerScreeningSuggestionCommands(
   commands.add(IpcChannel.SCREENING_SUGGEST, (articleId: number) => {
     const { complete, modelId } = model();
     const engine = new LlmScreeningEngine(complete, modelId);
-    return new ScreeningSuggestionService(repo, sourcesFrom(db), engine).suggest(articleId);
+    const service = new ScreeningSuggestionService(repo, sourcesFrom(db), engine);
+    return requests.run('screening', () => service.suggest(articleId));
   });
 }

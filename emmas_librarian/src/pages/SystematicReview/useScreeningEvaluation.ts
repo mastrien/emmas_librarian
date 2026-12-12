@@ -1,3 +1,4 @@
+import { isAiCancelled } from '../../utils/aiCancel';
 import { useEffect, useRef, useState } from 'react';
 import { useProjectService } from '../../contexts/ServicesContext';
 import type { ScreeningSuggestion } from '../../types';
@@ -40,6 +41,7 @@ export function useScreeningEvaluation(onSuggestion: (suggestion: ScreeningSugge
         onSuggestion(await service.suggestScreening(articleId));
         failuresInARow = 0;
       } catch (err) {
+        if (isAiCancelled(err)) break;
         failuresInARow += 1;
         setProblem(describeError(err));
       }
@@ -51,8 +53,10 @@ export function useScreeningEvaluation(onSuggestion: (suggestion: ScreeningSugge
     progress,
     problem,
     run,
+    // Also stops the article being asked about, which may never answer (Arca 205).
     stop: () => {
       stopped.current = true;
+      void service.cancelAi('screening');
     },
   };
 }

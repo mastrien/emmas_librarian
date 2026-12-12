@@ -1,3 +1,4 @@
+import type { AiScope } from '../utils/aiCancel';
 import {
   IpcChannel,
   type Project,
@@ -375,6 +376,8 @@ export const projectService: IProjectService = {
   },
 
   sendAskQuestion: (input: AskQuestionInput): Promise<AskConversation> => safeInvoke(IpcChannel.ASK_SEND, input),
+
+  cancelAi: (scope: AiScope): Promise<void> => safeInvoke(IpcChannel.AI_CANCEL, scope),
 
   getAskCoverage: (projectIds: number[]): Promise<ProjectIndexCoverage> =>
     safeInvoke(IpcChannel.ASK_COVERAGE, projectIds),
