@@ -15,7 +15,7 @@ Serif 4, JetBrains Mono). Os dois modos abaixo continuam como estavam.
 | Onde | Para quê | Como chega |
 |---|---|---|
 | Servido pelo desktop (`https://<ip>:47810/`) | Controle remoto: lê a biblioteca ao vivo e faz as poucas escritas permitidas | QR code de Configurações › Acesso pelo celular |
-| Publicado na web (GitHub Pages, em `/app/`) | Abrir um `.emmapcarc` guardado no celular, sem o computador | Endereço do site; pode ser instalado como app |
+| Publicado na web (GitHub Pages, em `/app/`; **ainda não publicado**, entra com a release do mobile) | Abrir um `.emmapcarc` guardado no celular, sem o computador | Endereço do site; pode ser instalado como app |
 
 Por que dois: o desktop usa certificado autoassinado, e navegador não instala service worker (uso offline) em
 site assim; já uma página publicada na web não consegue falar com o desktop. A cópia da web só abre arquivos.
