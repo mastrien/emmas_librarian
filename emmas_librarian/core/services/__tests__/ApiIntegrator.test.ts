@@ -690,7 +690,10 @@ describe('ApiIntegrator', () => {
       expect(normalizeWoS(rawWos1).citationCount).toBe(5);
       expect(normalizeWoS(rawWos2).citationCount).toBe(10);
       // Arca 185: the names are "Family, Initials", so they are separated by ";".
-      const named = { uid: 'WOS:3', names: { authors: [{ displayName: 'Webster, PJ' }, { displayName: 'Moore, AM' }] } };
+      const named = {
+        uid: 'WOS:3',
+        names: { authors: [{ displayName: 'Webster, PJ' }, { displayName: 'Moore, AM' }] },
+      };
       expect(normalizeWoS(named).authors).toBe('Webster, PJ; Moore, AM');
     });
 
