@@ -4,7 +4,7 @@ import type { SearchBreakdown, SearchHistoryItem, SearchMonitor } from '../../..
 import { isMonitorResult } from '../../../utils/searchMonitor';
 import { databaseLabel } from '../searchSummary/SearchBreakdownList';
 import { HistoryBreakdown } from './HistoryBreakdown';
-import { SearchFromLinks, UndoButton } from './HistoryEntry';
+import { SearchFromLinks, UndoButton } from './HistoryActions';
 import { SearchMonitorControl, useSearchMonitors } from './SearchMonitorControl';
 import { historyLimitText, parseStoredObject, sortLabel } from './historyDetails';
 import { historyBasesLine, historyEntryTitle, historyWhen } from './historyListItem';

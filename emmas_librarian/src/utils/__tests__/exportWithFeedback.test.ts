@@ -13,6 +13,15 @@ describe('exportWithFeedback', () => {
     ]);
   });
 
+  it('says the given message when the saver only tells that it saved', async () => {
+    const dialogs = new FakeDialogs();
+
+    await exportWithFeedback(async () => true, 'SVG', dialogs.inform, 'Gráficos exportados em SVG.');
+    await exportWithFeedback(async () => false, 'SVG', dialogs.inform, 'Gráficos exportados em SVG.');
+
+    expect(dialogs.informed).toEqual([{ title: EXPORT_DONE_TITLE, message: 'Gráficos exportados em SVG.' }]);
+  });
+
   it('says nothing when the save dialog was cancelled', async () => {
     const dialogs = new FakeDialogs();
 

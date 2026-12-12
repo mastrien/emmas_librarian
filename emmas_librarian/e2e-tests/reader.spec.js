@@ -38,6 +38,28 @@ async function reopenReader(window) {
 }
 
 test.describe('PDF reader', () => {
+  // Arca 262. With a real PDF, because the highlight popup is react-pdf-highlighter's and closes on Escape itself.
+  test('Escape closes what is open first, then goes back to the project', async () => {
+    const { window, close } = await openFixtureInReader();
+    try {
+      await selectPdfText(window, METADATA.journal);
+      await expect(window.locator('.PdfHighlighter__tip-container')).toBeVisible();
+      await window.keyboard.press('Escape');
+      await expect(window.locator('.PdfHighlighter__tip-container')).toHaveCount(0);
+      await expect(pageInput(window)).toBeVisible();
+
+      await window.getByRole('button', { name: 'Citar' }).click();
+      await window.keyboard.press('Escape');
+      await expect(window.getByRole('dialog')).toHaveCount(0);
+      await expect(pageInput(window)).toBeVisible();
+
+      await window.keyboard.press('Escape');
+      await window.waitForURL(/\/projects\/\d+$/);
+    } finally {
+      await close();
+    }
+  });
+
   test('renders the article text layer, pages through it and zooms', async () => {
     const { window, close } = await openFixtureInReader();
     try {

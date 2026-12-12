@@ -40,15 +40,6 @@ vi.mock('../../../components/modals/ManualArticleModal', () => ({
       </div>
     ) : null,
 }));
-vi.mock('../../../components/modals/SearchHistoryModal', () => ({
-  SearchHistoryModal: ({ isOpen, onClose, onRevertSearch }: any) =>
-    isOpen ? (
-      <div data-testid="SearchHistoryModal">
-        <button onClick={() => onRevertSearch(1)}>Revert Search</button>
-        <button onClick={onClose}>Close History</button>
-      </div>
-    ) : null,
-}));
 vi.mock('../../../components/modals/ManageQuickAccessModal', () => ({
   ManageQuickAccessModal: ({ isOpen, onClose, onDocumentsChanged }: any) =>
     isOpen ? (
@@ -118,8 +109,6 @@ describe('ProjectModalsContainer', () => {
     setEditingArticle: vi.fn(),
     isManualModalOpen: false,
     setIsManualModalOpen: vi.fn(),
-    isHistoryOpen: false,
-    setIsHistoryOpen: vi.fn(),
     isQuickAccessModalOpen: false,
     setIsQuickAccessModalOpen: vi.fn(),
     citationArticle: null,
@@ -140,14 +129,12 @@ describe('ProjectModalsContainer', () => {
     projectId: 1,
     project: { id: 1 } as any,
     projectDocuments: [],
-    history: [],
     readArticles: [],
     modals: defaultModalsState,
     fetchData: vi.fn(),
     handleArchiveSubmit: vi.fn(),
     handleEditArticleSubmit: vi.fn(),
     handleManualArticleSubmit: vi.fn(),
-    handleRevertSearch: vi.fn(),
     showKeyAlert: false,
     setShowKeyAlert: vi.fn(),
   };
@@ -206,15 +193,6 @@ describe('ProjectModalsContainer', () => {
     expect(defaultProps.handleManualArticleSubmit).toHaveBeenCalled();
     fireEvent.click(screen.getByText('Close Manual'));
     expect(defaultModalsState.setIsManualModalOpen).toHaveBeenCalledWith(false);
-  });
-
-  it('renders and handles SearchHistoryModal', () => {
-    renderComponent({ modals: { ...defaultModalsState, isHistoryOpen: true } });
-    expect(screen.getByTestId('SearchHistoryModal')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Revert Search'));
-    expect(defaultProps.handleRevertSearch).toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Close History'));
-    expect(defaultModalsState.setIsHistoryOpen).toHaveBeenCalledWith(false);
   });
 
   it('renders and handles ManageQuickAccessModal', () => {

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { isTextEntry } from '../../utils/isTextEntry';
+import React, { useState } from 'react';
+import { useExitOnEscape } from '../../hooks/useExitOnEscape';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Article, ScreeningStage } from '../../types';
 import { useScreening } from './useScreening';
@@ -54,20 +54,6 @@ const ProgressBar: React.FC<{ guided: GuidedScreening }> = ({ guided }) => {
     </div>
   );
 };
-
-// Escape leaves the screening, unless a note is being typed or a window is open (those use Escape themselves).
-function useExitOnEscape(onExit: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (isTextEntry(e.target)) return;
-      if (document.querySelector('[role="dialog"]')) return;
-      onExit();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onExit]);
-}
 
 /**
  * The bar of the focus mode (board 165): the way out with its key, where the screening stands, the stage, the filter

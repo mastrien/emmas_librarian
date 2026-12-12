@@ -2,7 +2,6 @@ import React from 'react';
 import { KeyRequiredModal, AI_KEY_TEXT, AI_KEY_TITLE } from '../../../components/common/keyRequired/KeyRequiredModal';
 import { ExploreCitationsModal } from '../../../components/modals/citations/ExploreCitationsModal';
 import { useNavigate } from 'react-router-dom';
-import { SearchHistoryModal } from '../../../components/modals/SearchHistoryModal';
 import { ArchiveModal } from '../../../components/modals/ArchiveModal';
 import { ManualArticleModal } from '../../../components/modals/ManualArticleModal';
 import { EditArticleModal } from '../../../components/modals/EditArticleModal';
@@ -13,22 +12,18 @@ import { MassCitationModal } from '../../../components/modals/MassCitationModal'
 import { AttachPdfModal } from '../../../components/modals/AttachPdfModal';
 import { ImportArticlesModal } from '../../../components/modals/ImportArticlesModal';
 import { Project, Article, ProjectDocument } from '../../../types';
-import { useProjectService } from '../../../contexts/ServicesContext';
 import type { ProjectModals } from '../hooks/useProjectModals';
 
 interface ProjectModalsContainerProps {
   projectId: number;
-  /** Set when coming back from the reader to an audit (#48). */
   project: Project;
   projectDocuments: ProjectDocument[];
-  history: any[];
   readArticles: Article[];
   modals: ProjectModals;
   fetchData: () => void;
   handleArchiveSubmit: (note: string) => void;
   handleEditArticleSubmit: (data: Partial<Article>) => Promise<void>;
   handleManualArticleSubmit: (data: Partial<Article>, filePath?: string) => Promise<void>;
-  handleRevertSearch: (searchId: number) => void;
   showKeyAlert: boolean;
   setShowKeyAlert: (val: boolean) => void;
 }
@@ -37,18 +32,15 @@ export const ProjectModalsContainer: React.FC<ProjectModalsContainerProps> = ({
   projectId,
   project,
   projectDocuments,
-  history,
   readArticles,
   modals,
   fetchData,
   handleArchiveSubmit,
   handleEditArticleSubmit,
   handleManualArticleSubmit,
-  handleRevertSearch,
   showKeyAlert,
   setShowKeyAlert,
 }) => {
-  const projectService = useProjectService();
   const navigate = useNavigate();
 
   return (
@@ -86,17 +78,6 @@ export const ProjectModalsContainer: React.FC<ProjectModalsContainerProps> = ({
         onClose={() => modals.setIsManualModalOpen(false)}
         onSubmit={handleManualArticleSubmit}
       />
-
-      {modals.isHistoryOpen && (
-        <SearchHistoryModal
-          isOpen={modals.isHistoryOpen}
-          onClose={() => modals.setIsHistoryOpen(false)}
-          history={history}
-          onRevertSearch={handleRevertSearch}
-          onExportStrategy={(format) => projectService.exportSearchReport(project.id, format)}
-          projectId={projectId}
-        />
-      )}
 
       {modals.citationSeedArticles && (
         <ExploreCitationsModal
