@@ -612,7 +612,12 @@ const routes: RouteCase[] = [
     channel: IpcChannel.QUESTION_SETS_DUPLICATE,
     args: [6, 1],
   },
-  { method: 'exportProject', call: () => api.exportProject(1), channel: IpcChannel.SYNC_EXPORT_PROJECT, args: [1] },
+  {
+    method: 'exportProject',
+    call: () => api.exportProject(1),
+    channel: IpcChannel.SYNC_EXPORT_PROJECT,
+    args: [1, undefined],
+  },
   {
     method: 'importProject',
     call: () => api.importProject('/p.zip'),

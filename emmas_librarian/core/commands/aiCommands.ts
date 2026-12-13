@@ -1,3 +1,5 @@
+import { AiRequests } from '../services/llm/aiRequests';
+import type { AiScope } from '../../src/utils/aiCancel';
 import fs from 'fs';
 import { DatabaseAdapter } from '../database/DatabaseAdapter';
 import { AIService } from '../services/AIService';
@@ -42,8 +44,10 @@ export function registerAiCommands(
   db: DatabaseAdapter,
   aiService: AIService,
   env: Record<string, string | undefined> = process.env,
+  requests: AiRequests = new AiRequests(),
 ): void {
-  registerPdfAiCommands(commands, db, aiService, env);
+  registerPdfAiCommands(commands, db, aiService, env, requests);
+  commands.add(IpcChannel.AI_CANCEL, (scope: AiScope) => requests.cancel(scope));
   registerModelConfigCommands(commands, new AIModelConfigRepository(db.getDB()));
   registerQuestionSetCommands(commands, new QuestionSetRepository(db.getDB()));
   registerInvestigationResultCommands(commands, new InvestigationResultRepository(db.getDB()));
@@ -65,17 +69,20 @@ function registerPdfAiCommands(
   db: DatabaseAdapter,
   aiService: AIService,
   env: Record<string, string | undefined>,
+  requests: AiRequests,
 ): void {
   commands.add(IpcChannel.AI_GENERATE_SUMMARY, async (articleId: number) =>
-    aiService.generateSummary(articleId, requirePdfPath(db, articleId)),
+    requests.run('summary', () => aiService.generateSummary(articleId, requirePdfPath(db, articleId))),
   );
   commands.add(IpcChannel.AI_MASSIVE_EXTRACTION, async (articleId: number, questions: string[]) => {
     // E2E runs must not reach AI providers, and their articles need no PDF for this answer.
     if (env.E2E_MOCK_AI_EXTRACTION === 'true') return e2eExtraction(questions);
-    return aiService.massiveExtraction(articleId, requirePdfPath(db, articleId), questions);
+    return requests.run('extraction', () =>
+      aiService.massiveExtraction(articleId, requirePdfPath(db, articleId), questions),
+    );
   });
   commands.add(IpcChannel.AI_EXTRACT_METADATA, async (articleId: number) =>
-    aiService.extractMetadataFromPdf(articleId, requirePdfPath(db, articleId)),
+    requests.run('metadata', () => aiService.extractMetadataFromPdf(articleId, requirePdfPath(db, articleId))),
   );
 }
 

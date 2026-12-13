@@ -12,7 +12,7 @@ function renderButton(service = FakeProjectService.create()) {
   render(
     <ServicesProvider apiService={service}>
       <DialogProvider>
-        <ExportChartsButton articles={articles} />
+        <ExportChartsButton projectId={1} articles={articles} />
       </DialogProvider>
     </ServicesProvider>,
   );
@@ -30,6 +30,21 @@ describe('ExportChartsButton', () => {
     expect(name).toBe('graficos.svg');
     expect(content).toContain('<svg');
     expect(await screen.findByText('Gráficos exportados em SVG.')).toBeInTheDocument();
+  });
+
+  it('adds a chart for each structured category of the project', async () => {
+    const service = FakeProjectService.create();
+    service.getProjectCategories.mockResolvedValue([{ id: 7, project_id: 1, name: 'Usa ERA5', type: 'boolean' }]);
+    service.getAllProjectArticleCategories.mockResolvedValue([
+      { article_id: 1, category_id: 7, name: 'Usa ERA5', type: 'boolean', value: 'true' },
+    ]);
+    renderButton(service);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos' }));
+
+    await waitFor(() => expect(service.saveExportedFile).toHaveBeenCalledOnce());
+    expect(service.saveExportedFile.mock.calls[0][0]).toContain('>Usa ERA5</text>');
+    expect(service.saveExportedFile.mock.calls[0][0]).toContain('>Sim</text>');
   });
 
   it('says nothing when the save window was cancelled', async () => {

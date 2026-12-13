@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS project_categories (
     name TEXT NOT NULL,
     type TEXT NOT NULL DEFAULT 'text',
     options TEXT,
+    position INTEGER,
     FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 

@@ -28,6 +28,8 @@ test('F-17 a project shared as .emmapcarc opens in another installation with its
       // The menu opens on hover; a click after the hover would toggle it closed again.
       await window.getByRole('button', { name: 'Exportar', exact: true }).hover();
       await window.getByRole('button', { name: /Pacote \.emmapcarc/ }).click();
+      // Arca 264: what goes in the file is chosen first; it opens with what always went.
+      await window.getByRole('dialog', { name: 'Exportar projeto' }).getByRole('button', { name: 'Exportar' }).click();
       expect(await answerAppDialog(window, 'Exportação concluída', 'Entendi')).toBe(
         `Pacote .emmapcarc exportado com sucesso para: ${packagePath}`,
       );

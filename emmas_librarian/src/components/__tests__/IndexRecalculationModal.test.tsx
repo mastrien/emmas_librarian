@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { ServicesProvider } from '../../contexts/ServicesContext';
+import { FakeProjectService } from '../../services/__tests__/fakes/FakeProjectService';
 import { IndexRecalculationModal } from '../modals/IndexRecalculationModal';
 import type { AskIndexPlan } from '../../types';
 
@@ -45,10 +47,19 @@ describe('IndexRecalculationModal (board 179)', () => {
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
-  it('locks both buttons while it recalculates', () => {
-    renderModal({ running: true });
+  it('while it recalculates, locks the confirm button and lets Cancelar stop the indexing (Arca 205)', () => {
+    const service = FakeProjectService.create();
+    const onClose = vi.fn();
+    render(
+      <ServicesProvider apiService={service}>
+        <IndexRecalculationModal plan={PLAN} running confirmLabel="Refazer" onConfirm={vi.fn()} onClose={onClose} />
+      </ServicesProvider>,
+    );
 
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Recalculando/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(service.cancelAi).toHaveBeenCalledWith('index');
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

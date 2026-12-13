@@ -46,6 +46,10 @@ Se você é um desenvolvedor e deseja rodar o projeto localmente, contribuir com
 
 ---
 
+## Licença
+
+O Emma's Librarian é distribuído sob a [Apache License 2.0](LICENSE): pode ser usado, modificado e redistribuído, inclusive comercialmente, desde que o aviso de autoria do arquivo [NOTICE](NOTICE) seja mantido e os arquivos modificados sejam identificados. Componentes de terceiros mantêm as próprias licenças, listadas no `NOTICE`.
+
 ## 📝 Patch Notes (Histórico de Atualizações)
 
 Acompanhe as últimas novidades, melhorias e correções recentes do **Emma's Librarian**:

@@ -36,8 +36,9 @@ function withChosenFile(command: RegisteredCommand, file: FileArgument, picker: 
   return async (_event, ...args) => {
     const before = args.slice(0, file.at);
     const named: unknown = RENDERER_NAMES_FILE.has(command.name) ? args[file.at] : undefined;
+    const after = file.optionsAfter ? args.slice(file.at) : [];
     const chosen = typeof named === 'string' && named ? named : await askForFile(file, before, picker);
-    return chosen ? command.run(...before, chosen as never) : (file.whenNotChosen ?? null);
+    return chosen ? command.run(...before, chosen as never, ...after) : (file.whenNotChosen ?? null);
   };
 }
 

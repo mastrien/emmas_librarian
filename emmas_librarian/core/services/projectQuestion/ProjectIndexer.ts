@@ -1,3 +1,4 @@
+import { aiSignal } from '../llm/aiRequests';
 import type { PdfChunkIndexRepository } from '../../database/PdfChunkIndexRepository';
 import type { PdfTextChunk } from '../PdfExtractor';
 import type { VectorStore } from '../VectorStore';
@@ -93,6 +94,8 @@ export class ProjectIndexer {
 
   // One PDF failing (a scan without text, a missing file) must not stop the others: the reason is shown instead.
   private async indexOne(article: ProjectIndexArticle, replaceIndex: boolean): Promise<string | null> {
+    // A cancel is not a failure of this PDF: it ends the whole run (Arca 205).
+    aiSignal()?.throwIfAborted();
     try {
       const chunks = await this.readPdf(article.pdfPath ?? '');
       if (chunks.length === 0) return 'O PDF não tem texto para ler; pode ser uma digitalização.';

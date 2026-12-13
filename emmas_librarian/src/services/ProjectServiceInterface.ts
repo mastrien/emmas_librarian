@@ -8,6 +8,8 @@
  *   const svc: IProjectService = projectService;   // real
  *   const svc: IProjectService = new FakeService(); // test double
  */
+import type { ProjectExportSelection } from '../types/projectExport';
+import type { AiScope } from '../utils/aiCancel';
 import type { SearchLimits } from '../utils/searchLimits';
 import type { CategorySetEntry, CategorySetResult } from '../utils/categoryTemplates';
 import type { AuditParams } from '../utils/auditSampling';
@@ -302,6 +304,8 @@ export interface IProjectService {
   deleteAskConversation(conversationId: number): Promise<void>;
   /** Answers from the indexed PDFs of the projects and keeps the exchange; returns the whole conversation. */
   sendAskQuestion(input: AskQuestionInput): Promise<AskConversation>;
+  /** Stops the AI calls of one kind that are still waiting; they fail with `AI_CANCELLED`. */
+  cancelAi(scope: AiScope): Promise<void>;
   /** What a question over these projects can read. */
   getAskCoverage(projectIds: number[]): Promise<ProjectIndexCoverage>;
   /** What indexing would do, before anything is spent or removed. */
@@ -425,6 +429,8 @@ export interface IProjectService {
     options?: CategoryOption[] | null,
   ): Promise<void>;
   deleteProjectCategory(categoryId: number): Promise<void>;
+  /** Saves the order the categories are shown in, as the ids are listed. */
+  reorderProjectCategories(projectId: number, orderedIds: number[]): Promise<void>;
   getArticleCategories(articleId: number): Promise<ArticleCategory[]>;
   setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void>;
   getAllProjectArticleCategories(projectId: number): Promise<ArticleCategory[]>;
@@ -439,7 +445,8 @@ export interface IProjectService {
   duplicateQuestionSet(id: number, projectId: number | null): Promise<number>;
 
   // ── Sync ──────────────────────────────────────────────────────────
-  exportProject(projectId: number): Promise<string | null>;
+  /** Writes the chosen packages to a .emmapcarc; without a choice, what always went. */
+  exportProject(projectId: number, selection?: ProjectExportSelection): Promise<string | null>;
   importProject(filePath?: string): Promise<number | null>;
 
   // ── Agenda / Scientific Venues ─────────────────────────────────────

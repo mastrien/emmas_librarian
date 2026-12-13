@@ -773,6 +773,8 @@ export class FakeProjectService implements IProjectService {
   );
 
   deleteProjectCategory = vi.fn(async (_categoryId: number): Promise<void> => undefined);
+  cancelAi = vi.fn(async (_scope: string): Promise<void> => undefined);
+  reorderProjectCategories = vi.fn(async (_projectId: number, _orderedIds: number[]): Promise<void> => undefined);
 
   getSearchMonitors = vi.fn(async (_projectId: number): Promise<SearchMonitor[]> => []);
 
@@ -809,7 +811,7 @@ export class FakeProjectService implements IProjectService {
   getAllProjectArticleCategories = vi.fn(async (_projectId: number): Promise<ArticleCategory[]> => []);
 
   // ── Sync ────────────────────────────────────────────────────────────
-  exportProject = vi.fn(async (_projectId: number): Promise<string | null> => null);
+  exportProject = vi.fn(async (_projectId: number, _selection?: unknown): Promise<string | null> => null);
 
   importProject = vi.fn(async (_filePath?: string): Promise<number | null> => null);
 

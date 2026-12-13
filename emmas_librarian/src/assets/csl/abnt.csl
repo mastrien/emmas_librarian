@@ -178,14 +178,49 @@ aparecera a expess o 'et. al.'. Na regra da ABNT 2023 essa expressao deve aparec
   </macro>
   <!--A macro 'access' e utilizada em arquivos de paginas da web. Ela e responsavel por mostrar a URL do site pesquisado e a data do acesso-->
   <macro name="access">
-    <group delimiter=". ">
-      <text variable="URL" prefix="Disponível em: &lt;" suffix="&gt;"/>
-      <date variable="accessed" prefix="Acesso em: ">
-        <date-part name="day" suffix=" "/>
-        <date-part name="month" form="short" suffix=". " text-case="lowercase"/>
-        <date-part name="year"/>
-      </date>
-    </group>
+    <choose>
+      <if variable="URL">
+        <group delimiter=". ">
+          <text variable="URL" prefix="Disponível em: "/>
+          <date variable="accessed" prefix="Acesso em: ">
+            <date-part name="day" suffix=" "/>
+            <date-part name="month" form="short" suffix=". " text-case="lowercase"/>
+            <date-part name="year"/>
+          </date>
+        </group>
+      </if>
+      <else-if variable="DOI">
+        <text variable="DOI" prefix="DOI: https://doi.org/"/>
+      </else-if>
+    </choose>
+  </macro>
+  <!--Local e editora de um trabalho em evento: "[S. l.]: IEEE"-->
+  <macro name="event-publisher">
+    <choose>
+      <if variable="publisher-place publisher" match="any">
+        <group delimiter=": ">
+          <choose>
+            <if variable="publisher-place">
+              <text variable="publisher-place"/>
+            </if>
+            <else>
+              <text value="[S. l.]"/>
+            </else>
+          </choose>
+          <choose>
+            <if variable="publisher">
+              <text variable="publisher"/>
+            </if>
+            <else>
+              <text value="[s. n.]"/>
+            </else>
+          </choose>
+        </group>
+      </if>
+      <else>
+        <text value="[S. l.: s. n.]"/>
+      </else>
+    </choose>
   </macro>
   <!--A macro 'title' e responsavel por mostrar o titulo principal do arquivo. Em todos os tipos ele aparecera em negrito logo apos os nomes dos
 autores, exceto em arquivos do tipo 'artigo de jornal, artigo de revista, artigo de periodico, trabalho em evento', nesses arquivos eles irao aparecer em fonte normal.-->
@@ -616,34 +651,35 @@ em caixa alta. Utiliza-se antes do nome da conferencia a expressao "In". Segundo
             <!--Data-->
           </group>
         </else-if>
-        <!--Trabalho em anais de evento-->
+        <!--Trabalho em anais de evento (NBR 6023:2018)-->
         <else-if type="paper-conference">
-          <text macro="author" suffix=". "/>
-          <!--Autor-->
-          <text macro="title" suffix=". "/>
-          <!--Titulo-->
-          <!--In:-->
-          <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
-          <text macro="container-contributors"/>
-          <!--Nomes de editore-->
-          <text macro="secondary-contributors" suffix=". "/>
-          <text macro="container-title"/>
-          <!--Titulo da publicacao-->
-          <text variable="collection-title" prefix=": " suffix="."/>
-          <text macro="locators"/>
-          <!--Dados complementares "pagina, volume"-->
-          <group delimiter=". ">
-            <text macro="event"/>
-            <!--Nome do evento, conferencia-->
+          <group delimiter=". " suffix=".">
+            <text macro="author"/>
+            <text macro="title"/>
+            <choose>
+              <if variable="container-title">
+                <group delimiter=". ">
+                  <group delimiter=", ">
+                    <group>
+                      <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
+                      <text variable="container-title" text-case="uppercase"/>
+                    </group>
+                    <text macro="issued-year"/>
+                  </group>
+                  <group delimiter=" ">
+                    <text value="Anais" font-weight="bold"/>
+                    <text value="[...]"/>
+                  </group>
+                </group>
+              </if>
+            </choose>
+            <group delimiter=", ">
+              <text macro="event-publisher"/>
+              <text macro="issued-year"/>
+            </group>
+            <text variable="page" prefix="p. "/>
+            <text macro="access"/>
           </group>
-          <text variable="publisher-place" suffix=": "/>
-          <!--Local-->
-          <text variable="publisher" suffix=", "/>
-          <!--Editor-->
-          <text macro="issued" suffix=". "/>
-          <!--Data-->
-          <text macro="access"/>
-          <!--URL, data do acesso-->
         </else-if>
         <else>
           <text macro="author" suffix=". "/>

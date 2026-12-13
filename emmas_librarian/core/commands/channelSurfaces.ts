@@ -104,6 +104,8 @@ export const CHANNEL_SURFACES: Record<IpcChannel, ChannelSurface> = {
   [IpcChannel.DIARY_APPEND_AGENT_RECORD]: C,
   [IpcChannel.DIARY_DELETE]: C,
   [IpcChannel.APP_GET_VERSION]: C,
+  // Stops a call the window is waiting for; a CLI run is stopped by ending it.
+  [IpcChannel.AI_CANCEL]: G,
   [IpcChannel.AI_GENERATE_SUMMARY]: C,
   [IpcChannel.AI_MASSIVE_EXTRACTION]: C,
   [IpcChannel.AI_EXTRACT_METADATA]: C,
@@ -142,6 +144,7 @@ export const CHANNEL_SURFACES: Record<IpcChannel, ChannelSurface> = {
   [IpcChannel.CATEGORIES_CREATE_PROJECT]: C,
   [IpcChannel.CATEGORIES_UPDATE_PROJECT]: C,
   [IpcChannel.CATEGORIES_DELETE_PROJECT]: C,
+  [IpcChannel.CATEGORIES_REORDER_PROJECT]: C,
   [IpcChannel.CATEGORIES_GET_ARTICLE]: C,
   [IpcChannel.CATEGORIES_SET_ARTICLE]: C,
   [IpcChannel.CATEGORIES_GET_ALL_PROJECT_ARTICLE]: C,

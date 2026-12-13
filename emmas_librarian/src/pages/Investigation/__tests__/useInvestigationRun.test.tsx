@@ -153,3 +153,27 @@ describe('describeExtractionModel', () => {
     expect(await describeExtractionModel(service)).toBe('Desconhecido');
   });
 });
+
+describe('cancelling a run (Arca 205)', () => {
+  it('stops the article being asked about, which is not recorded as a failure', async () => {
+    const service = new FakeProjectService();
+    let fail: (err: Error) => void = () => undefined;
+    service.massiveExtraction.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    const { result } = hookWith(service);
+    let done: Promise<void> = Promise.resolve();
+    act(() => {
+      done = result.current.start({ projectId: 7, articles: ARTICLES, questions: ['q'], selectedIds: [1, 2, 3] });
+    });
+
+    act(() => result.current.cancel());
+    await act(async () => {
+      fail(new Error('AI_CANCELLED'));
+      await done;
+    });
+
+    expect(service.cancelAi).toHaveBeenCalledWith('extraction');
+    expect(service.massiveExtraction).toHaveBeenCalledTimes(1);
+    expect(service.saveMassiveInvestigation).not.toHaveBeenCalled();
+    expect(result.current.run?.results).toEqual([]);
+  });
+});
