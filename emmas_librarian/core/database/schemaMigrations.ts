@@ -94,6 +94,7 @@ const CATEGORY_TABLES = `
       name TEXT NOT NULL,
       type TEXT NOT NULL DEFAULT 'text',
       options TEXT,
+      position INTEGER,
       FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
   );
   CREATE TABLE IF NOT EXISTS project_category_options (
@@ -243,6 +244,12 @@ function updateOpenAccessFromCsl(update: Database.Statement, row: { id: number; 
 function migrateCategories(db: Database.Database): void {
   db.exec(CATEGORY_TABLES);
   addColumnIfMissing(db, 'project_categories', 'options', 'ALTER TABLE project_categories ADD COLUMN options TEXT;');
+  addColumnIfMissing(
+    db,
+    'project_categories',
+    'position',
+    'ALTER TABLE project_categories ADD COLUMN position INTEGER;',
+  );
   if (isFlagSet(db, 'backfilled_category_options')) return;
   db.transaction(() => backfillCategoryOptions(db))();
   setFlag(db, 'backfilled_category_options');

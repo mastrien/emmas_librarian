@@ -31,6 +31,16 @@ describe('back from the reader to the page it was opened from', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/projects/3/review/guided');
   });
 
+  it('does the same with Escape, unless the page number is being typed', () => {
+    renderToolbar({ backTo: { path: '/projects/3/review/guided', label: 'Voltar à triagem guiada' } });
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Página atual' }), { key: 'Escape' });
+    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('where')).toHaveTextContent('/projects/3/review/guided');
+  });
+
   it('still returns to the project when nothing says otherwise', () => {
     renderToolbar(null);
 

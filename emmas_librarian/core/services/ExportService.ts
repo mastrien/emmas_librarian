@@ -1,4 +1,5 @@
 import { Article, ProjectCategory } from '../../src/types';
+import { splitAuthorNames } from '../../src/utils/authors';
 import * as xlsx from 'xlsx';
 import type { ScreeningExportRow } from '../database/ScreeningDecisionRepository';
 
@@ -218,8 +219,7 @@ export class ExportService {
 
   private formatAuthors(authorsStr: string, abbreviate: boolean): string {
     if (!authorsStr) return '';
-    const separator = authorsStr.includes(';') ? ';' : ',';
-    const names = authorsStr.split(separator);
+    const names = splitAuthorNames(authorsStr);
 
     const formatted = names
       .map((name) => {

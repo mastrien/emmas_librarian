@@ -47,6 +47,33 @@ async function categoryCell(window, articleTitle, category) {
   return window.locator('table tbody tr', { hasText: articleTitle }).locator('td').nth(column);
 }
 
+// Arca 202. Real drag and drop: jsdom has no layout, so only the app can tell which gap a line is dropped in.
+test('dragging a category changes the order of the columns, and it is still there after a reload', async () => {
+  const electronApp = await launchApp();
+  const window = await getFirstWindow(electronApp);
+
+  try {
+    await createProject(window, 'Ordem ' + Date.now());
+    await window.getByTestId('tab-categories').click();
+    await window.getByRole('button', { name: 'Gerenciar categorias' }).click();
+    await addCategory(window, 'Primeira', 'Texto');
+    await addCategory(window, 'Segunda', 'Texto');
+
+    const dialog = window.getByRole('dialog', { name: 'Categorias do Projeto' });
+    const lines = dialog.locator('[draggable="true"] .categories-row-name');
+    await dialog
+      .locator('[draggable="true"]', { hasText: 'Segunda' })
+      .dragTo(dialog.locator('[draggable="true"]', { hasText: 'Primeira' }), { targetPosition: { x: 40, y: 4 } });
+    await expect(lines).toHaveText(['Segunda', 'Primeira']);
+
+    await window.reload();
+    await window.getByRole('button', { name: 'Gerenciar categorias' }).click();
+    await expect(lines).toHaveText(['Segunda', 'Primeira']);
+  } finally {
+    await electronApp.close();
+  }
+});
+
 test('F-11 Create categories, classify an article in the reader and export the values', async () => {
   const fixture = copyFixturePdf();
   const csvDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-categories-'));

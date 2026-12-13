@@ -379,7 +379,7 @@ describe('ApiIntegrator', () => {
       const article = articles[0];
       expect(article.doi).toBe('10.1000/wos123');
       expect(article.title).toBe('WoS Title');
-      expect(article.authors).toBe('Smith, J., Jones, M.');
+      expect(article.authors).toBe('Smith, J.; Jones, M.');
       expect(article.year).toBe(2022);
       expect(article.abstract).toBe('WoS Abstract');
       expect(article.authorKeywords).toBe('WosKey1; WosKey2');
@@ -689,6 +689,12 @@ describe('ApiIntegrator', () => {
       const rawWos2 = { uid: 'WOS:2', citationCount: 10 };
       expect(normalizeWoS(rawWos1).citationCount).toBe(5);
       expect(normalizeWoS(rawWos2).citationCount).toBe(10);
+      // Arca 185: the names are "Family, Initials", so they are separated by ";".
+      const named = {
+        uid: 'WOS:3',
+        names: { authors: [{ displayName: 'Webster, PJ' }, { displayName: 'Moore, AM' }] },
+      };
+      expect(normalizeWoS(named).authors).toBe('Webster, PJ; Moore, AM');
     });
 
     it('covers searchWoS JSON structure variations and error formats', async () => {

@@ -23,6 +23,24 @@ describe('ProjectCategoriesModal', () => {
     fakeService.getProjectCategories.mockResolvedValue([{ id: 1, project_id: 1, name: 'Method', type: 'text' }]);
   });
 
+  // Arca 202: the line dragged below another is saved there.
+  it('saves the order when a line is dragged', async () => {
+    fakeService.getProjectCategories.mockResolvedValue([
+      { id: 1, project_id: 1, name: 'Method', type: 'text' },
+      { id: 2, project_id: 1, name: 'Country', type: 'text' },
+    ]);
+    render(<ProjectCategoriesModal isOpen={true} projectId={1} onClose={() => {}} />);
+    const row = (name: string) => screen.getByText(name).closest('[draggable]')!;
+    await screen.findByText('Country');
+
+    fireEvent.dragStart(row('Method'));
+    // jsdom measures every line as 0 high, so a hover always targets the gap after it.
+    fireEvent.dragOver(row('Country'));
+    fireEvent.drop(row('Country'));
+
+    await waitFor(() => expect(fakeService.reorderProjectCategories).toHaveBeenCalledWith(1, [2, 1]));
+  });
+
   it('renders categories and allows creating new ones', async () => {
     render(<ProjectCategoriesModal isOpen={true} projectId={1} onClose={() => {}} />);
 
