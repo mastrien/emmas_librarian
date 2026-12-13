@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Check,
   ChevronLeft,
@@ -20,6 +20,7 @@ import { HelpButton } from '../../../components/common/HelpButton';
 import { HIGHLIGHT_COLORS } from '../../../components/reader/TipContent';
 import type { Article } from '../../../types';
 import { BackLink } from '../../../components/common/BackLink';
+import { useExitOnEscape } from '../../../hooks/useExitOnEscape';
 import './readerToolbar.css';
 
 interface ArticleReaderToolbarProps {
@@ -201,6 +202,9 @@ const RightActions: React.FC<ArticleReaderToolbarProps> = (props) => (
  */
 export const ArticleReaderToolbar: React.FC<ArticleReaderToolbarProps> = (props) => {
   const back = useBackTarget(props.article);
+  const navigate = useNavigate();
+  // Arca 262: Escape does what the back link does.
+  useExitOnEscape(() => navigate(back.path, { state: back.state }));
   return (
     <header className="reader-bar" aria-label="Barra do leitor">
       <BackLink to={back.path} state={back.state} label={back.label} />

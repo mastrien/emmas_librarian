@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ServicesProvider } from '../../../../contexts/ServicesContext';
 import { FakeProjectService } from '../../../../services/__tests__/fakes/FakeProjectService';
 import type { SearchHistoryItem, SearchMonitor } from '../../../../types';
-import { SearchHistoryModal } from '../../SearchHistoryModal';
+import { SearchHistoryView } from '../SearchHistoryView';
+import { FakeDialogs, FakeDialogsProvider } from '../../../common/dialogs/__tests__/fakes/FakeDialogs';
 
 const entry = (extra: Partial<SearchHistoryItem> = {}): SearchHistoryItem => ({
   id: 7,
@@ -32,7 +33,9 @@ function open(service: FakeProjectService, history: SearchHistoryItem[] = [entry
   render(
     <MemoryRouter>
       <ServicesProvider apiService={service}>
-        <SearchHistoryModal isOpen onClose={() => undefined} history={history} embedded projectId={3} />
+        <FakeDialogsProvider dialogs={new FakeDialogs()}>
+          <SearchHistoryView history={history} projectId={3} onRevertSearch={() => undefined} />
+        </FakeDialogsProvider>
       </ServicesProvider>
     </MemoryRouter>,
   );

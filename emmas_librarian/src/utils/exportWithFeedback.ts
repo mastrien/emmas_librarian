@@ -7,7 +7,8 @@ export const EXPORT_FAILED_TITLE = 'Erro ao exportar';
 
 /**
  * Runs an export and tells the user how it went, in the app's message window: where the file was saved, or why it
- * failed. A null path means the save dialog was cancelled, which needs no message.
+ * failed. A null path (or false) means the save dialog was cancelled, which needs no message. A saver that only says
+ * whether it saved answers true, and `done` replaces the message that would name the path.
  *
  * Usage:
  *   const { inform } = useDialogs();
@@ -15,14 +16,15 @@ export const EXPORT_FAILED_TITLE = 'Erro ao exportar';
  *   // "CSV exportado com sucesso para: C:\...\project_1_export.csv"
  */
 export async function exportWithFeedback(
-  save: () => Promise<string | null>,
+  save: () => Promise<string | boolean | null>,
   kind: string,
   inform: Dialogs['inform'],
+  done?: string,
 ): Promise<void> {
   try {
-    const savedPath = await save();
-    if (savedPath)
-      await inform({ title: EXPORT_DONE_TITLE, message: `${kind} exportado com sucesso para: ${savedPath}` });
+    const saved = await save();
+    if (saved)
+      await inform({ title: EXPORT_DONE_TITLE, message: done ?? `${kind} exportado com sucesso para: ${saved}` });
   } catch (err) {
     await inform(failureNotice(EXPORT_FAILED_TITLE, `A exportação em ${kind} não foi concluída.`, err));
   }

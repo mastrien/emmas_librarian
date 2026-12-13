@@ -1,3 +1,4 @@
+import { CancelAiButton } from '../../components/common/CancelAiButton';
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Copy } from 'lucide-react';
 import type { AskAnswer, AskClaim, AskConversation, AskReadCitation } from '../../types';
@@ -166,6 +167,7 @@ export const AskThread: React.FC<{
             <div className="visually-hidden" role="status">
               Lendo os PDFs…
             </div>
+            <CancelAiButton scope="ask" />
           </Reply>
         </>
       )}

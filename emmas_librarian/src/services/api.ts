@@ -1,4 +1,5 @@
 import type { ProjectExportSelection } from '../types/projectExport';
+import type { AiScope } from '../utils/aiCancel';
 import {
   IpcChannel,
   type Project,
@@ -377,6 +378,8 @@ export const projectService: IProjectService = {
 
   sendAskQuestion: (input: AskQuestionInput): Promise<AskConversation> => safeInvoke(IpcChannel.ASK_SEND, input),
 
+  cancelAi: (scope: AiScope): Promise<void> => safeInvoke(IpcChannel.AI_CANCEL, scope),
+
   getAskCoverage: (projectIds: number[]): Promise<ProjectIndexCoverage> =>
     safeInvoke(IpcChannel.ASK_COVERAGE, projectIds),
 
@@ -636,6 +639,10 @@ export const projectService: IProjectService = {
 
   async deleteProjectCategory(categoryId: number): Promise<void> {
     await safeInvoke(IpcChannel.CATEGORIES_DELETE_PROJECT, categoryId);
+  },
+
+  async reorderProjectCategories(projectId: number, orderedIds: number[]): Promise<void> {
+    await safeInvoke(IpcChannel.CATEGORIES_REORDER_PROJECT, projectId, orderedIds);
   },
 
   getArticleCategories: (articleId: number) => safeInvoke(IpcChannel.CATEGORIES_GET_ARTICLE, articleId),

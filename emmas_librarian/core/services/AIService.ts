@@ -1,3 +1,4 @@
+import { aiSignal } from './llm/aiRequests';
 import fs from 'fs';
 import { DatabaseAdapter } from '../database/DatabaseAdapter';
 import { AIModelConfigRepository } from '../database/AIModelConfigRepository';
@@ -71,6 +72,7 @@ export class AIService {
   private async callOpenAI(prompt: string, apiKey: string, model: string = 'gpt-4o-mini'): Promise<string> {
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
+      signal: aiSignal(),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
@@ -102,6 +104,7 @@ export class AIService {
       `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
+        signal: aiSignal(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
@@ -133,6 +136,7 @@ export class AIService {
     // Expecting OpenAI compatible endpoint like http://localhost:11434/v1
     const response = await fetch(`${url}/chat/completions`, {
       method: 'POST',
+      signal: aiSignal(),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: model, // uses the configured model or fallback
@@ -162,6 +166,9 @@ export class AIService {
     const keys = this.getKeys();
     const configRepo = new AIModelConfigRepository(this.db.getDB());
     const config = configRepo.getConfig(skill as any);
+
+    // A cancel between two steps (embedding, then asking) must not start the next request.
+    aiSignal()?.throwIfAborted();
 
     try {
       if (config) {

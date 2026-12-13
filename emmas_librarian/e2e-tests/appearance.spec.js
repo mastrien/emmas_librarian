@@ -14,13 +14,12 @@ test('a tone chosen in the settings paints the app and survives a reload', async
     const body = window.locator('body');
     expect(await background(body)).toBe('rgb(248, 250, 252)');
 
-    await window.getByRole('button', { name: 'Grafite quente' }).click();
-    // Picked in light mode, the dark tone only waits for dark mode; its swatch already shows it.
-    expect(await background(body)).toBe('rgb(248, 250, 252)');
+    await window.getByRole('button', { name: /Modo Escuro/ }).click();
+    // Only the tones of the mode in use are offered (Arca 263).
+    await expect(window.getByRole('button', { name: 'Branco quente' })).toHaveCount(0);
     const swatch = window.getByRole('button', { name: 'Grafite quente' }).locator('.appearance-tone-swatch');
     expect(await background(swatch)).toBe('rgb(22, 20, 19)');
-
-    await window.getByRole('button', { name: /Modo Escuro/ }).click();
+    await window.getByRole('button', { name: 'Grafite quente' }).click();
     expect(await background(body)).toBe('rgb(22, 20, 19)');
 
     await window.reload();

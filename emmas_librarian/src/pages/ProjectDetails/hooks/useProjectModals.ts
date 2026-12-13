@@ -3,7 +3,6 @@ import { Article } from '../../../types';
 
 export const useProjectModals = () => {
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
   const [isImportArticlesModalOpen, setIsImportArticlesModalOpen] = useState(false);
   const [isQuickAccessModalOpen, setIsQuickAccessModalOpen] = useState(false);
@@ -23,8 +22,6 @@ export const useProjectModals = () => {
   return {
     isManualModalOpen,
     setIsManualModalOpen,
-    isHistoryOpen,
-    setIsHistoryOpen,
     isCategoriesModalOpen,
     setIsCategoriesModalOpen,
     isImportArticlesModalOpen,

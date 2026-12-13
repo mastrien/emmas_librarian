@@ -293,4 +293,19 @@ describe('EditArticleModal AI fill', () => {
     );
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+
+  // Arca 205: cancelling is not a failure to report.
+  it('cancels the reading of the PDF without reporting an error', async () => {
+    let fail: (err: Error) => void = () => undefined;
+    service.extractMetadata.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    renderModal();
+    fireEvent.click(aiButton());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar leitura' }));
+    await act(async () => fail(new Error('AI_CANCELLED')));
+
+    expect(service.cancelAi).toHaveBeenCalledWith('metadata');
+    expect(dialogs.informed).toEqual([]);
+    expect(aiButton()).toBeEnabled();
+  });
 });
