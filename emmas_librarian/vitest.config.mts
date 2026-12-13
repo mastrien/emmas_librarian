@@ -15,6 +15,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // Its ESM build imports without file extensions, which only Vite resolves (tipUnderWindows.test.tsx).
+    server: { deps: { inline: ['react-pdf-highlighter'] } },
     // The CI runners, Windows above all, are slow at disk work while hundreds of files run with coverage: a
     // backup restore (#48), a full library copy and a file rename (#66, #69) passed 5 s there and nowhere else.
     // Locally the default stays, so a test that really became slow still shows.
