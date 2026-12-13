@@ -8,6 +8,7 @@
  *   const svc: IProjectService = projectService;   // real
  *   const svc: IProjectService = new FakeService(); // test double
  */
+import type { AiScope } from '../utils/aiCancel';
 import type { SearchLimits } from '../utils/searchLimits';
 import type { CategorySetEntry, CategorySetResult } from '../utils/categoryTemplates';
 import type { AuditParams } from '../utils/auditSampling';
@@ -300,6 +301,8 @@ export interface IProjectService {
   deleteAskConversation(conversationId: number): Promise<void>;
   /** Answers from the indexed PDFs of the projects and keeps the exchange; returns the whole conversation. */
   sendAskQuestion(input: AskQuestionInput): Promise<AskConversation>;
+  /** Stops the AI calls of one kind that are still waiting; they fail with `AI_CANCELLED`. */
+  cancelAi(scope: AiScope): Promise<void>;
   /** What a question over these projects can read. */
   getAskCoverage(projectIds: number[]): Promise<ProjectIndexCoverage>;
   /** What indexing would do, before anything is spent or removed. */

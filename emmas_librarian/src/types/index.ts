@@ -219,6 +219,7 @@ export enum IpcChannel {
   AI_GENERATE_SUMMARY = 'ai:generateSummary',
   AI_MASSIVE_EXTRACTION = 'ai:massiveExtraction',
   AI_EXTRACT_METADATA = 'ai:extractMetadata',
+  AI_CANCEL = 'ai:cancel',
   ASK_CONVERSATIONS_LIST = 'ask:conversationsList',
   ASK_CONVERSATION_GET = 'ask:conversationGet',
   ASK_CONVERSATION_DELETE = 'ask:conversationDelete',

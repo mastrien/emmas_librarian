@@ -1,3 +1,4 @@
+import { AiRequests } from '../services/llm/aiRequests';
 import type { DatabaseAdapter } from '../database/DatabaseAdapter';
 import { ScientificVenueRepository } from '../database/ScientificVenueRepository';
 import { SyncService } from '../database/SyncService';
@@ -109,8 +110,11 @@ function registerAiBackedCommands(commands: CommandRegistry, db: DatabaseAdapter
   const aiService = new AIService(db, host.paths.modelsDir);
   const mocked = host.env.E2E_MOCK_AI_ASK === 'true';
   const askModels = () => (mocked ? e2eAskModels() : aiService.askModels());
-  registerAiCommands(commands, db, aiService, host.env);
-  registerProjectQuestionCommands(commands, db, askModels);
+  // One registry, so the single "ai:cancel" command reaches the calls of every group.
+  const requests = new AiRequests();
+  registerAiCommands(commands, db, aiService, host.env, requests);
+  registerProjectQuestionCommands(commands, db, askModels, requests);
   registerScreeningOrderCommands(commands, db, askModels);
-  registerScreeningSuggestionCommands(commands, db, () => (mocked ? e2eScreeningModel() : aiService.screeningModel()));
+  const screeningModel = () => (mocked ? e2eScreeningModel() : aiService.screeningModel());
+  registerScreeningSuggestionCommands(commands, db, screeningModel, requests);
 }

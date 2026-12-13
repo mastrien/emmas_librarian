@@ -1,3 +1,4 @@
+import { aiSignal } from './aiRequests';
 import type { LLMProviderGateway } from './LLMProviderGateway';
 
 export class OpenAIGateway implements LLMProviderGateway {
@@ -7,6 +8,7 @@ export class OpenAIGateway implements LLMProviderGateway {
     if (!this.apiKey) throw new Error('Chave de API da OpenAI não configurada.');
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
+      signal: aiSignal(),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.apiKey}`,

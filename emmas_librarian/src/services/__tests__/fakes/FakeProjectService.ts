@@ -772,6 +772,7 @@ export class FakeProjectService implements IProjectService {
   );
 
   deleteProjectCategory = vi.fn(async (_categoryId: number): Promise<void> => undefined);
+  cancelAi = vi.fn(async (_scope: string): Promise<void> => undefined);
   reorderProjectCategories = vi.fn(async (_projectId: number, _orderedIds: number[]): Promise<void> => undefined);
 
   getSearchMonitors = vi.fn(async (_projectId: number): Promise<SearchMonitor[]> => []);

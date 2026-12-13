@@ -2,7 +2,7 @@ global.URL.createObjectURL = vi.fn(() => 'blob:mock');
 global.URL.revokeObjectURL = vi.fn();
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ArticleReaderPage } from '../ArticleReaderPage';
 import { GlobalErrorProvider } from '../../contexts/GlobalErrorContext';
@@ -72,6 +72,23 @@ describe('ArticleReaderPage', () => {
     fakeService.getProject.mockResolvedValue({ id: 1, name: 'Project 1', created_at: '' });
     fakeService.getArticle.mockResolvedValue(article());
     fakeService.getPdfBuffer.mockResolvedValue(new ArrayBuffer(8));
+  });
+
+  it('cancels a summary that is taking too long, without reporting an error (Arca 205)', async () => {
+    let fail: (err: Error) => void = () => undefined;
+    fakeService.generateSummary.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    fakeService.getSetting.mockImplementation(async (key: string) => (key === 'api_key_openai' ? 'k' : null));
+    renderReader();
+    await screen.findByTestId('pdf-highlighter');
+    fireEvent.click(screen.getByText('Insights IA'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Gerar Resumo com IA' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await act(async () => fail(new Error('AI_CANCELLED')));
+
+    expect(fakeService.cancelAi).toHaveBeenCalledWith('summary');
+    expect(screen.queryByText('Erro ao gerar resumo da IA.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gerar Resumo com IA' })).toBeEnabled();
   });
 
   // Board 169: the bar shows the page count once the document is there, and marks the article as read.

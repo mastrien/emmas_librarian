@@ -1,3 +1,4 @@
+import { aiSignal } from './llm/aiRequests';
 import { AIModelConfig } from '../../src/types';
 import { AppError } from '../errors/AppError';
 import {
@@ -65,6 +66,7 @@ export class EmbeddingService {
 
       const response = await fetch(endpoint, {
         method: 'POST',
+        signal: aiSignal(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
@@ -95,6 +97,7 @@ export class EmbeddingService {
       const endpoint = url.endsWith('/embeddings') ? url : `${url}/embeddings`;
       const response = await fetch(endpoint, {
         method: 'POST',
+        signal: aiSignal(),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${this.keys.ollamaCloud}`,
@@ -149,6 +152,7 @@ export class EmbeddingService {
       return await this.fetchWithRetry(async () => {
         const response = await fetch('https://api.openai.com/v1/embeddings', {
           method: 'POST',
+          signal: aiSignal(),
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${this.keys.openai}`,
@@ -197,6 +201,7 @@ export class EmbeddingService {
           `https://generativelanguage.googleapis.com/v1beta/${fullModel}:embedContent?key=${this.keys.gemini}`,
           {
             method: 'POST',
+            signal: aiSignal(),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               model: fullModel,
@@ -291,6 +296,7 @@ export class EmbeddingService {
       return await this.fetchWithRetry(async () => {
         const response = await fetch('https://api.openai.com/v1/embeddings', {
           method: 'POST',
+          signal: aiSignal(),
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${this.keys.openai}`,
@@ -349,6 +355,7 @@ export class EmbeddingService {
             `https://generativelanguage.googleapis.com/v1beta/${fullModel}:batchEmbedContents?key=${this.keys.gemini}`,
             {
               method: 'POST',
+              signal: aiSignal(),
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ requests: requestsPayload }),
             },

@@ -246,4 +246,17 @@ describe('AI commands', () => {
       expect(mockIrRepo.reviewResult).toHaveBeenCalledWith(7, { status: 'accepted' });
     });
   });
+
+  describe('AI_CANCEL (Arca 205)', () => {
+    it('fails the summary that is waiting for a provider', async () => {
+      mockDbAdapter.getArticle.mockReturnValue({ local_file_path: 'a.pdf' });
+      vi.mocked(fs.existsSync).mockReturnValue(true);
+      mockAiService.generateSummary.mockReturnValue(new Promise(() => undefined));
+      const answer = commands.run(IpcChannel.AI_GENERATE_SUMMARY, 1);
+
+      await commands.run(IpcChannel.AI_CANCEL, 'summary');
+
+      await expect(answer).rejects.toThrow('AI_CANCELLED');
+    });
+  });
 });

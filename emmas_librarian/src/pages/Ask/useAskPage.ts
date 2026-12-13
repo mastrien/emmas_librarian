@@ -1,3 +1,4 @@
+import { isAiCancelled } from '../../utils/aiCancel';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProjectService } from '../../contexts/ServicesContext';
@@ -80,7 +81,8 @@ function useAskIndex(scope: number[], conversationId: number | null) {
       const result = await service.indexAskMissing({ projectIds: scope }, replaceIndex);
       setStored({ key, coverage: result.coverage, failed: result.failed, error: null });
     } catch (err) {
-      setStored({ key, coverage, failed: [], error: describeError(err) });
+      const error = isAiCancelled(err) ? null : describeError(err);
+      setStored({ key, coverage, failed: [], error });
     } finally {
       setIndexing(false);
     }
@@ -177,7 +179,8 @@ export function useAskPage(conversationId: number | null) {
       if (updated.id !== conversationId) navigate(`/ask/${updated.id}`, { replace: true });
       return true;
     } catch (err) {
-      setLoaded({ id: conversationId, conversation: current.conversation, error: describeError(err) });
+      const error = isAiCancelled(err) ? null : describeError(err);
+      setLoaded({ id: conversationId, conversation: current.conversation, error });
       return false;
     } finally {
       setPending(null);

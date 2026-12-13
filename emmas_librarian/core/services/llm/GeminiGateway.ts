@@ -1,3 +1,4 @@
+import { aiSignal } from './aiRequests';
 import type { LLMProviderGateway } from './LLMProviderGateway';
 
 export class GeminiGateway implements LLMProviderGateway {
@@ -10,6 +11,7 @@ export class GeminiGateway implements LLMProviderGateway {
       `https://generativelanguage.googleapis.com/v1beta/models/${actualModel}:generateContent?key=${this.apiKey}`,
       {
         method: 'POST',
+        signal: aiSignal(),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
