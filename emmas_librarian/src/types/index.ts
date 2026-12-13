@@ -257,6 +257,7 @@ export enum IpcChannel {
   CATEGORIES_CREATE_PROJECT = 'categories:createProject',
   CATEGORIES_UPDATE_PROJECT = 'categories:updateProject',
   CATEGORIES_DELETE_PROJECT = 'categories:deleteProject',
+  CATEGORIES_REORDER_PROJECT = 'categories:reorderProject',
   CATEGORIES_GET_ARTICLE = 'categories:getArticle',
   CATEGORIES_SET_ARTICLE = 'categories:setArticle',
   CATEGORIES_GET_ALL_PROJECT_ARTICLE = 'categories:getAllProjectArticle',

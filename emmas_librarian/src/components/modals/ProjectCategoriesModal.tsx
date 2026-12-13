@@ -11,6 +11,8 @@ import { NewCategoryForm } from './categories/NewCategoryForm';
 import { CategoryRow } from './categories/CategoryRow';
 import { CategoryEditForm, type CategoryEdit } from './categories/CategoryEditForm';
 import { CategoriesNotice, type CategoriesNoticeContent } from './categories/CategoriesNotice';
+import { movedToGap } from './categories/categoryOrder';
+import { useDocumentDrag } from './quickAccess/useDocumentDrag';
 import './categories/categories.css';
 
 interface ProjectCategoriesModalProps {
@@ -49,11 +51,13 @@ function useProjectCategories(projectId: number, isOpen: boolean) {
       await load();
       return true;
     } catch (err) {
+      await load();
       setFailure({ text: `Não foi possível ${what}: ${describeError(err)}`, tone: 'failed' });
       return false;
     }
   };
-  return { service, categories, loading, failure, clearFailure: () => setFailure(null), load, change };
+  const clearFailure = () => setFailure(null);
+  return { service, categories, loading, failure, clearFailure, load, change, show: setCategories };
 }
 
 const EmptyList: React.FC<{ loading: boolean }> = ({ loading }) => (
@@ -105,9 +109,25 @@ export const ProjectCategoriesModal: React.FC<ProjectCategoriesModalProps> = ({ 
     await change(() => service.deleteProjectCategory(id), 'excluir a categoria');
   };
 
+  // The list shows the new order at once; the reload after saving confirms it (or puts it back).
+  const move = (from: number, gap: number | null) => {
+    const next = movedToGap(categories, from, gap);
+    if (!next) return;
+    project.show(next);
+    void change(
+      () =>
+        service.reorderProjectCategories(
+          projectId,
+          next.map((c) => c.id),
+        ),
+      'reordenar as categorias',
+    );
+  };
+  const drag = useDocumentDrag(move);
+
   if (!isOpen) return null;
 
-  const rows = categories.map((cat) =>
+  const rows = categories.map((cat, index) =>
     editingId === cat.id ? (
       <CategoryEditForm
         key={cat.id}
@@ -117,7 +137,14 @@ export const ProjectCategoriesModal: React.FC<ProjectCategoriesModalProps> = ({ 
         onCancel={() => setEditingId(null)}
       />
     ) : (
-      <CategoryRow key={cat.id} category={cat} onEdit={() => setEditingId(cat.id)} onDelete={() => remove(cat.id)} />
+      <CategoryRow
+        key={cat.id}
+        category={cat}
+        index={index}
+        drag={drag}
+        onEdit={() => setEditingId(cat.id)}
+        onDelete={() => remove(cat.id)}
+      />
     ),
   );
 
@@ -152,7 +179,7 @@ export const ProjectCategoriesModal: React.FC<ProjectCategoriesModalProps> = ({ 
           onApplied={project.load}
         />
       )}
-      <ModalFooter hint="Cada categoria é editada na própria linha">
+      <ModalFooter hint="Arraste para reordenar">
         <Button onClick={onClose}>Concluir</Button>
       </ModalFooter>
     </Modal>

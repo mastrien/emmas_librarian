@@ -637,6 +637,10 @@ export const projectService: IProjectService = {
     await safeInvoke(IpcChannel.CATEGORIES_DELETE_PROJECT, categoryId);
   },
 
+  async reorderProjectCategories(projectId: number, orderedIds: number[]): Promise<void> {
+    await safeInvoke(IpcChannel.CATEGORIES_REORDER_PROJECT, projectId, orderedIds);
+  },
+
   getArticleCategories: (articleId: number) => safeInvoke(IpcChannel.CATEGORIES_GET_ARTICLE, articleId),
 
   async setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void> {
