@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { DEFAULT_EXPORT_SELECTION } from '../../../types/projectExport';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ArticleActions } from '../components/ArticleActions';
 import { MemoryRouter } from 'react-router-dom';
@@ -109,17 +110,26 @@ describe('ArticleActions', () => {
     expect(defaultProps.setIsExportMenuOpen).toHaveBeenCalledWith(false);
     expect(projectService.exportBiblioshiny).toHaveBeenCalledWith(1);
 
-    // .emmapcarc
-    const packageBtn = screen.getByText('Pacote .emmapcarc (com PDFs)');
+    // .emmapcarc: the packages are chosen first (Arca 264).
     await act(async () => {
-      fireEvent.click(packageBtn);
+      fireEvent.click(screen.getByText('Pacote .emmapcarc…'));
     });
-    expect(projectService.exportProject).toHaveBeenCalledWith(1);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Diário' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'De acesso restrito ou desconhecido' }));
+    expect(screen.getByRole('checkbox', { name: 'PDFs dos de acesso restrito' })).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Exportar' }));
+    });
+    expect(projectService.exportProject).toHaveBeenCalledWith(1, {
+      ...DEFAULT_EXPORT_SELECTION,
+      diary: false,
+      restrictedArticles: false,
+    });
   });
 
   // Both menu items used to fire and forget: no confirmation of where the file went, errors swallowed.
   describe.each([
-    { item: 'Pacote .emmapcarc (com PDFs)', method: 'exportProject' as const, kind: 'Pacote .emmapcarc' },
+    { item: 'Pacote .emmapcarc…', method: 'exportProject' as const, kind: 'Pacote .emmapcarc' },
     { item: 'Biblioshiny', method: 'exportBiblioshiny' as const, kind: 'CSV do Biblioshiny' },
   ])('export menu: $item', ({ item, method, kind }) => {
     it('tells where the file was saved', async () => {
@@ -127,6 +137,8 @@ describe('ArticleActions', () => {
       renderComponent({ isExportMenuOpen: true });
 
       fireEvent.click(screen.getByText(item));
+      if (method === 'exportProject')
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Exportar' }));
 
       await waitFor(() =>
         expect(dialogs.informMessage).toHaveBeenCalledWith(
@@ -140,6 +152,8 @@ describe('ArticleActions', () => {
       renderComponent({ isExportMenuOpen: true });
 
       fireEvent.click(screen.getByText(item));
+      if (method === 'exportProject')
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Exportar' }));
 
       await waitFor(() =>
         expect(dialogs.informed).toContainEqual(
@@ -153,8 +167,10 @@ describe('ArticleActions', () => {
       renderComponent({ isExportMenuOpen: true });
 
       fireEvent.click(screen.getByText(item));
+      if (method === 'exportProject')
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Exportar' }));
 
-      await waitFor(() => expect(projectService[method]).toHaveBeenCalledWith(1));
+      await waitFor(() => expect(projectService[method]).toHaveBeenCalled());
       expect(dialogs.informMessage).not.toHaveBeenCalled();
     });
   });

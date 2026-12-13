@@ -1,3 +1,4 @@
+import type { ProjectExportSelection } from '../../src/types/projectExport';
 import { IpcChannel } from '../../src/types';
 import type { SyncService } from '../database/SyncService';
 import type { BackupService } from '../services/BackupService';
@@ -48,8 +49,9 @@ function registerProjectFileCommands(commands: CommandRegistry, sync: LibraryFil
   });
   commands.add(
     IpcChannel.SYNC_EXPORT_PROJECT,
-    (projectId: number, filePath: string) => sync.exportProject(projectId, filePath),
-    { file: { at: 1, mode: 'save', kind: 'project', describe: exported } },
+    (projectId: number, filePath: string, selection?: ProjectExportSelection) =>
+      sync.exportProject(projectId, filePath, selection),
+    { file: { at: 1, mode: 'save', kind: 'project', describe: exported, optionsAfter: true } },
   );
   const imported = (): FileSuggestion => ({ title: 'Importar Projeto', filters: PROJECT_FILTERS });
   commands.add(IpcChannel.SYNC_IMPORT_PROJECT, (filePath: string) => sync.importProject(filePath), {
