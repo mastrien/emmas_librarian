@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../../../../contexts/ServicesContext';
 import { FakeProjectService } from '../../../../services/__tests__/fakes/FakeProjectService';
 import { FakeDialogs, FakeDialogsProvider } from '../../dialogs/__tests__/fakes/FakeDialogs';
@@ -62,12 +62,19 @@ describe('exporting the diary (Arca 196)', () => {
     expect(service.saveExportedFile).not.toHaveBeenCalled();
   });
 
-  it('cannot export a period without pages', async () => {
-    await openExport();
-
+  it('highlights the page count for a moment when asked to export a period without pages', async () => {
+    const { service } = await openExport();
     fireEvent.click(screen.getByRole('button', { name: 'Um período' }));
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2027-01-01' } });
+    const count = screen.getByText('0 páginas');
+    vi.useFakeTimers();
 
-    expect(exportButton()).toBeDisabled();
+    fireEvent.click(exportButton());
+
+    expect(count).toHaveClass('diary-export__empty');
+    expect(service.saveExportedFile).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(count).not.toHaveClass('diary-export__empty');
+    vi.useRealTimers();
   });
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { DiaryEntry } from '../../../types';
 import { Modal } from '../Modal';
 import { ModalFooter } from '../ModalFooter';
@@ -25,6 +25,19 @@ const ALL: DiaryPeriod = { from: '', to: '' };
 
 const pageCount = (n: number) => (n === 1 ? '1 página' : `${n} páginas`);
 
+const EMPTY_FLASH_MS = 2500;
+
+// Draws the eye to "0 páginas" for a moment when someone asks to export nothing (Arca 421).
+function useFlash(ms: number): [boolean, () => void] {
+  const [flashing, setFlashing] = useState(false);
+  useEffect(() => {
+    if (!flashing) return;
+    const timer = setTimeout(() => setFlashing(false), ms);
+    return () => clearTimeout(timer);
+  }, [flashing, ms]);
+  return [flashing, () => setFlashing(true)];
+}
+
 interface ExportDiaryDialogProps {
   entries: DiaryEntry[];
   onExport: (format: DiaryFormat, pages: DiaryEntry[]) => void;
@@ -41,6 +54,8 @@ export const ExportDiaryDialog: React.FC<ExportDiaryDialogProps> = ({ entries, o
   const [scope, setScope] = useState<'all' | 'period'>('all');
   const [period, setPeriod] = useState<DiaryPeriod>(ALL);
   const pages = pagesInPeriod(entries, scope === 'all' ? ALL : period);
+  const [flashing, flash] = useFlash(EMPTY_FLASH_MS);
+  const exportPages = () => (pages.length === 0 ? flash() : onExport(format, pages));
   const set = (key: keyof DiaryPeriod) => (value: string) => setPeriod((now) => ({ ...now, [key]: value }));
   return (
     <Modal label="Exportar diário" title="Exportar diário" onClose={onClose} width={440}>
@@ -54,11 +69,17 @@ export const ExportDiaryDialog: React.FC<ExportDiaryDialogProps> = ({ entries, o
           </div>
         )}
       </div>
-      <ModalFooter hint={pageCount(pages.length)}>
+      <ModalFooter
+        hint={
+          <span role="status" className={flashing && pages.length === 0 ? 'diary-export__empty' : undefined}>
+            {pageCount(pages.length)}
+          </span>
+        }
+      >
         <Button variant="ghost" onClick={onClose}>
           Cancelar
         </Button>
-        <Button variant="primary" disabled={pages.length === 0} onClick={() => onExport(format, pages)}>
+        <Button variant="primary" onClick={exportPages}>
           Exportar
         </Button>
       </ModalFooter>
