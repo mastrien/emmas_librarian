@@ -1,4 +1,5 @@
 import type { Article } from '../../../../types';
+import type { CategoryChart } from './categoryCharts';
 import { articlesPerBase, articlesPerPublisher, yearHistogram, type RankedCount } from './overviewNumbers';
 
 // "Exportar gráficos" (board 154): the overview's charts as one standalone SVG, with fixed light colours so it reads
@@ -50,11 +51,12 @@ function rankedChart(title: string, rows: RankedCount[], top: number): { svg: st
 }
 
 /**
- * The overview's charts (articles per year, per base and per publisher) as one SVG document.
+ * The overview's charts (articles per year, per base and per publisher) and one per structured category, as one SVG
+ * document.
  *
  * @example chartsSvg(articles).startsWith('<svg') // true
  */
-export function chartsSvg(articles: Article[]): string {
+export function chartsSvg(articles: Article[], categories: CategoryChart[] = []): string {
   const parts: { svg: string; height: number }[] = [];
   let top = 16;
   const add = (part: { svg: string; height: number }) => {
@@ -64,6 +66,7 @@ export function chartsSvg(articles: Article[]): string {
   add(yearChart(articles, top));
   add(rankedChart('Bases de origem', articlesPerBase(articles), top));
   add(rankedChart('Editoras', articlesPerPublisher(articles).slice(0, PUBLISHERS_SHOWN), top));
+  for (const chart of categories) add(rankedChart(chart.title, chart.rows, top));
   const body = parts.map((p) => p.svg).join('');
   const attrs = `xmlns="http://www.w3.org/2000/svg" width="${WIDTH + 32}" height="${top}" viewBox="0 0 ${WIDTH + 32} ${top}"`;
   return `<svg ${attrs} font-family="Inter, Segoe UI, sans-serif"><rect width="100%" height="100%" fill="#ffffff"/>${body}</svg>`;
