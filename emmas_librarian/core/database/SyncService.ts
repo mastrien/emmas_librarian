@@ -1,3 +1,4 @@
+import type { ProjectExportSelection } from '../../src/types/projectExport';
 import { DatabaseAdapter } from './DatabaseAdapter';
 import { ProjectSyncService } from './ProjectSyncService';
 import { BackupService } from './BackupService';
@@ -20,8 +21,8 @@ export class SyncService {
     this.backupSync = new BackupService(dbAdapter, paths, runtime);
   }
 
-  public async exportProject(projectId: number, filePath: string): Promise<string> {
-    return this.projectSync.exportProject(projectId, filePath);
+  public async exportProject(projectId: number, filePath: string, selection?: ProjectExportSelection): Promise<string> {
+    return this.projectSync.exportProject(projectId, filePath, selection);
   }
 
   public async importProject(importPath: string): Promise<number> {

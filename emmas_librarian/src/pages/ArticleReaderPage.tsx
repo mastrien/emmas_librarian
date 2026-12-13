@@ -22,6 +22,7 @@ import { usePdfAnnotations } from './ArticleReader/hooks/usePdfAnnotations';
 import { usePdfZoom } from './ArticleReader/hooks/usePdfZoom';
 import { usePdfSearch } from './ArticleReader/hooks/usePdfSearch';
 import { evidenceTargetFrom, useEvidenceNavigation } from './ArticleReader/hooks/useEvidenceNavigation';
+import { isAiCancelled } from '../utils/aiCancel';
 import { retryAnchorNote, RETRY_ANCHOR_MESSAGES } from './ArticleReader/retryAnchorNote';
 import { openPdfForAnchoring } from '../utils/pdfTextSearch';
 import type { Annotation } from '../types';
@@ -247,6 +248,7 @@ export const ArticleReaderPage: React.FC = () => {
         });
       }
     } catch (err: any) {
+      if (isAiCancelled(err)) return;
       if (err.message?.includes('QUOTA_EXCEEDED')) {
         setShowQuotaModal(true);
       } else {

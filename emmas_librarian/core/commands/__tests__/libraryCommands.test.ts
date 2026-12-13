@@ -99,7 +99,7 @@ describe('buildLibraryCommands', () => {
 
     expect(unnamed.map((command) => command.name)).toEqual([]);
     expect(commands.get(IpcChannel.DIARY_SAVE).parameters).toEqual(['projectId', 'date', 'content', 'expected']);
-    expect(commands.get(IpcChannel.SYNC_EXPORT_PROJECT).parameters).toEqual(['projectId', 'filePath']);
+    expect(commands.get(IpcChannel.SYNC_EXPORT_PROJECT).parameters).toEqual(['projectId', 'filePath', 'selection']);
     expect(commands.get(IpcChannel.SCIENTIFIC_VENUE_UPDATE).parameters).toEqual(['{ id, venueData }']);
     expect(commands.get(IpcChannel.PROJECTS_GET_ALL).parameters).toEqual([]);
   });

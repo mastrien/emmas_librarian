@@ -1,3 +1,4 @@
+import { isAiCancelled } from '../../utils/aiCancel';
 import { useCallback, useEffect, useState } from 'react';
 import { useProjectService } from '../../contexts/ServicesContext';
 import type { ScreeningCriteria, ScreeningEngineInfo, ScreeningSuggestion } from '../../types';
@@ -53,7 +54,7 @@ export function useScreeningSuggestions(projectId: number) {
     try {
       keep(await service.suggestScreening(articleId));
     } catch (err) {
-      setFailure({ articleId, message: describeError(err) });
+      if (!isAiCancelled(err)) setFailure({ articleId, message: describeError(err) });
     } finally {
       setRunning(null);
     }

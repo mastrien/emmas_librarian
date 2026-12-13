@@ -373,6 +373,9 @@ export class DatabaseAdapter {
   ): void {
     return this.documentRepo.updateProjectDocument(id, title, url, localFilePath, category);
   }
+  public reorderProjectCategories(projectId: number, orderedIds: number[]): void {
+    return this.projectRepo.reorderProjectCategories(projectId, orderedIds);
+  }
   public reorderProjectDocuments(projectId: number, orderedIds: number[]): void {
     return this.documentRepo.reorderProjectDocuments(projectId, orderedIds);
   }

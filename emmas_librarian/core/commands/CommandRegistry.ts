@@ -31,6 +31,11 @@ export interface FileArgument {
   describe: (...args: never[]) => FileSuggestion;
   /** What a shell answers when the person gives no file. Null unless the command's callers expect otherwise. */
   whenNotChosen?: unknown;
+  /**
+   * The command takes options after the file, which the app's interface sends right after what comes before it. Only
+   * then is anything past `at` passed on: a path sent in the file's place never reaches any other command.
+   */
+  optionsAfter?: boolean;
 }
 
 export interface CommandOptions {

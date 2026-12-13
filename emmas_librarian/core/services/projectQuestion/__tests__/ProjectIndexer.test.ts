@@ -1,3 +1,4 @@
+import { AiRequests } from '../../llm/aiRequests';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseAdapter } from '../../../database/DatabaseAdapter';
 import { VectorStore } from '../../VectorStore';
@@ -57,6 +58,31 @@ describe('ProjectIndexer (#53)', () => {
       { t: 'texto a', m: MODEL },
       { t: 'texto b', m: MODEL },
     ]);
+  });
+
+  // Arca 205: without this the run went on through every PDF, failing each one, after the person cancelled.
+  it('ends the run when cancelled, instead of counting the PDF as failed', async () => {
+    const requests = new AiRequests();
+    const embedder = new FakeEmbedder();
+    const [a, b] = [add('A', 'a.pdf'), add('B', 'b.pdf')];
+    let work: Promise<unknown> = Promise.resolve();
+    const read = pdfs.read;
+    const cancelling = new ProjectIndexer(
+      store,
+      adapter.pdfChunkIndexRepo,
+      embedder,
+      async (path) => {
+        requests.cancel('index');
+        return read(path);
+      },
+      MODEL,
+    );
+
+    const answer = requests.run('index', () => (work = cancelling.indexMissing([a, b])) as Promise<unknown>);
+
+    await expect(answer).rejects.toThrow('AI_CANCELLED');
+    await expect(work).rejects.toThrow();
+    expect(embedder.batches).toHaveLength(1);
   });
 
   it('leaves alone what is indexed and what has no PDF', async () => {

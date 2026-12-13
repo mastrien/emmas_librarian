@@ -1,3 +1,5 @@
+import { CancelAiButton } from '../common/CancelAiButton';
+import { isAiCancelled } from '../../utils/aiCancel';
 import React, { useState } from 'react';
 import { failureNotice } from '../common/dialogs/failureNotice';
 import { Loader2, Save, Sparkles } from 'lucide-react';
@@ -57,6 +59,7 @@ const EditArticleForm: React.FC<Omit<EditArticleModalProps, 'isOpen'>> = ({ onCl
       const data = await projectService.extractMetadata(article.id);
       if (data) setFields((f) => fillEmptyFields(f, data));
     } catch (err: unknown) {
+      if (isAiCancelled(err)) return;
       // Typed, user-actionable errors (e.g. missing API key) get the global error modal.
       const appError = err as Partial<FrontendAppError> | null;
       if (appError?.isAppError && appError.code !== 'ERR_INTERNAL') showError(err);
@@ -69,27 +72,30 @@ const EditArticleForm: React.FC<Omit<EditArticleModalProps, 'isOpen'>> = ({ onCl
   return (
     <Modal label="Editar metadados" title="Editar metadados" onClose={onClose} busy={submitting} width={550}>
       {article.local_file_path && (
-        <button
-          type="button"
-          onClick={handleExtractWithAI}
-          disabled={isExtracting}
-          className="btn-secondary"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.4rem 0.8rem',
-            fontSize: '0.85rem',
-            alignSelf: 'flex-start',
-          }}
-        >
-          {isExtracting ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Sparkles size={14} style={{ color: 'var(--color-primary)' }} />
-          )}
-          Preencher com IA
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={handleExtractWithAI}
+            disabled={isExtracting}
+            className="btn-secondary"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.4rem 0.8rem',
+              fontSize: '0.85rem',
+              alignSelf: 'flex-start',
+            }}
+          >
+            {isExtracting ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Sparkles size={14} style={{ color: 'var(--color-primary)' }} />
+            )}
+            Preencher com IA
+          </button>
+          {isExtracting && <CancelAiButton scope="metadata" label="Cancelar leitura" />}
+        </>
       )}
 
       <form

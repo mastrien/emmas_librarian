@@ -1,3 +1,4 @@
+import { CancelAiButton } from '../../components/common/CancelAiButton';
 import React, { useState } from 'react';
 import { CornerDownLeft, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -120,11 +121,14 @@ export const AskIndexNotice: React.FC<{
     <div className="ask-notices">
       <div className="ask-notice">
         {indexing ? (
-          <span className="ask-step ask-step--running" role="status">
-            {progress && progress.total > 0
-              ? `Indexando ${progress.done + 1 > progress.total ? progress.total : progress.done + 1} de ${pdfCount(progress.total)}${progress.current ? `: ${progress.current}` : ''}…`
-              : `Indexando ${pdfCount(pending)}…`}
-          </span>
+          <>
+            <span className="ask-step ask-step--running" role="status">
+              {progress && progress.total > 0
+                ? `Indexando ${progress.done + 1 > progress.total ? progress.total : progress.done + 1} de ${pdfCount(progress.total)}${progress.current ? `: ${progress.current}` : ''}…`
+                : `Indexando ${pdfCount(pending)}…`}
+            </span>
+            <CancelAiButton scope="index" />
+          </>
         ) : (
           <>
             <span>

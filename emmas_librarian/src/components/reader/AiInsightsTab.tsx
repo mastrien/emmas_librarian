@@ -1,3 +1,4 @@
+import { CancelAiButton } from '../common/CancelAiButton';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -56,6 +57,7 @@ export const AiInsightsTab: React.FC<AiInsightsTabProps> = ({ isGeneratingAi, ai
             <>Gerar Resumo com IA</>
           )}
         </button>
+        {isGeneratingAi && <CancelAiButton scope="summary" />}
       </div>
       <div style={{ padding: '1rem', flexGrow: 1 }}>
         {!aiSummary ? (

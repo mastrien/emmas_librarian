@@ -1,3 +1,5 @@
+import type { ProjectExportSelection } from '../types/projectExport';
+import type { AiScope } from '../utils/aiCancel';
 import {
   IpcChannel,
   type Project,
@@ -376,6 +378,8 @@ export const projectService: IProjectService = {
 
   sendAskQuestion: (input: AskQuestionInput): Promise<AskConversation> => safeInvoke(IpcChannel.ASK_SEND, input),
 
+  cancelAi: (scope: AiScope): Promise<void> => safeInvoke(IpcChannel.AI_CANCEL, scope),
+
   getAskCoverage: (projectIds: number[]): Promise<ProjectIndexCoverage> =>
     safeInvoke(IpcChannel.ASK_COVERAGE, projectIds),
 
@@ -637,6 +641,10 @@ export const projectService: IProjectService = {
     await safeInvoke(IpcChannel.CATEGORIES_DELETE_PROJECT, categoryId);
   },
 
+  async reorderProjectCategories(projectId: number, orderedIds: number[]): Promise<void> {
+    await safeInvoke(IpcChannel.CATEGORIES_REORDER_PROJECT, projectId, orderedIds);
+  },
+
   getArticleCategories: (articleId: number) => safeInvoke(IpcChannel.CATEGORIES_GET_ARTICLE, articleId),
 
   async setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void> {
@@ -662,7 +670,8 @@ export const projectService: IProjectService = {
   },
 
   // Sync
-  exportProject: (projectId: number): Promise<string | null> => safeInvoke(IpcChannel.SYNC_EXPORT_PROJECT, projectId),
+  exportProject: (projectId: number, selection?: ProjectExportSelection): Promise<string | null> =>
+    safeInvoke(IpcChannel.SYNC_EXPORT_PROJECT, projectId, selection),
 
   importProject: (filePath?: string): Promise<number | null> => safeInvoke(IpcChannel.SYNC_IMPORT_PROJECT, filePath),
 

@@ -34,12 +34,40 @@ export interface ProjectRows {
   prismaSources?: SqlRow[];
   prismaArticleOrigins?: SqlRow[];
   prismaStudyLinks?: SqlRow[];
+  /** Read only for a selective export that asks for them (Arca 264); files without them lack the lists. */
+  searchMonitors?: SqlRow[];
+  searchMonitorSeen?: SqlRow[];
+  askConversations?: SqlRow[];
+  askMessages?: SqlRow[];
 }
 
 const AUDITS_SQL = `SELECT a.* FROM investigation_audits a
   JOIN massive_investigations m ON a.investigation_id = m.id WHERE m.project_id = ?`;
 const CATEGORY_OPTIONS_SQL = `SELECT o.* FROM project_category_options o
   JOIN project_categories c ON o.category_id = c.id WHERE c.project_id = ?`;
+
+const MONITORS_SQL = `SELECT m.* FROM search_monitors m
+  JOIN search_history h ON m.search_id = h.id WHERE h.project_id = ?`;
+const MONITOR_SEEN_SQL = `SELECT s.* FROM search_monitor_seen s
+  JOIN search_history h ON s.search_id = h.id WHERE h.project_id = ?`;
+// Only the conversations about this project alone: one that also read others would take their contents along.
+const OWN_CONVERSATIONS = `SELECT conversation_id FROM ask_conversation_projects GROUP BY conversation_id
+  HAVING COUNT(*) = 1 AND MAX(project_id) = ?`;
+
+/**
+ * What an export only takes when asked for: the search monitors and the conversations of "Perguntar aos projetos".
+ *
+ * @example const rows = { ...readProjectRows(db, 3)!, ...readOptionalRows(db, 3) };
+ */
+export function readOptionalRows(db: Database.Database, projectId: number) {
+  const all = (sql: string) => db.prepare(sql).all(projectId) as SqlRow[];
+  return {
+    searchMonitors: all(MONITORS_SQL),
+    searchMonitorSeen: all(MONITOR_SEEN_SQL),
+    askConversations: all(`SELECT * FROM ask_conversations WHERE id IN (${OWN_CONVERSATIONS})`),
+    askMessages: all(`SELECT * FROM ask_messages WHERE conversation_id IN (${OWN_CONVERSATIONS}) ORDER BY id`),
+  };
+}
 
 /**
  * Reads a project and all of its rows. `includeGlobalQuestionSets` also takes the question sets that
