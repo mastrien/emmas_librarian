@@ -2,6 +2,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { createBandGeometry } from './bandGeometry';
+import { ringSpeedTargets, type GyroAiState, type RingSpeeds } from './ringSpeeds';
+
+export type { GyroAiState };
 
 /* ------------------------------------------------------------------ */
 /*  Parâmetros ajustáveis (Modo Flat / Clean)                          */
@@ -11,8 +15,6 @@ import * as THREE from 'three';
 const RING_WALL = 0.038;
 /** Altura da "muralha" (largura da cinta dos anéis). */
 const RING_HEIGHT = 0.52;
-/** Quanto as bordas da cinta se curvam para dentro (0 = parede reta). */
-const RING_CURVE = 0;
 /** Segmentos ao redor do círculo. */
 const RING_SEGMENTS = 192;
 
@@ -40,122 +42,15 @@ const RINGS: { radius: number; tilt: [number, number, number]; spin: [number, nu
   { radius: 1.66, tilt: [1.2, 0.3, 0.0], spin: [0.1, 0.22, -0.08] },
 ];
 
-/** Largura da borda fina nas duas laterais da face interna (mesma cor da face externa), na altura da faixa. */
-const INNER_BORDER = 0.035;
-
-/** Índices dos materiais de cada anel: 0 = cor do anel (face externa, bordas, orlas), 1 = face interna. */
-const RING_MATERIAL = 0;
-const INNER_MATERIAL = 1;
-
-/** Experimento (Emma): a aceleração periódica do anel interno roda 2x mais rápido. O giro em repouso não mudou. */
-const INNER_BURST_SPEEDUP = 2;
-/** Experimento (Emma): os movimentos do carregamento (pensando, respondendo) rodam 5x mais rápido que os de antes. */
-const LOADING_SPEEDUP = 5;
-/** Quanto um anel acelera, em relação ao giro em repouso, quando é a vez dele. */
-const BURST = 2.5;
-
 const FLOAT_AMPLITUDE = 0.15; // quanto sobe/desce
 const FLOAT_SPEED = 0.8; // velocidade da flutuação
-
-/**
- * Cinta circular: um cilindro oco de parede fina (raio externo `radius`,
- * espessura `wall`, altura `height`). Com `curve > 0` a parede se curva e
- * as bordas superior/inferior se recolhem `curve` unidades em direção ao centro.
- * O eixo do anel fica em Z (mesma orientação do antigo toro).
- *
- * A geometria é feita revolucionando perfis (parede externa, parede interna e as
- * 2 bordas) separadamente, para manter as arestas vivas entre eles. A parede
- * interna é dividida em três faixas: as duas orlas finas (cor do anel) e o
- * meio (cor do fundo), cada uma num grupo com seu material.
- */
-export function createBandGeometry(radius: number, wall: number, height: number, curve: number, segments: number) {
-  const h = height;
-  const steps = 32; // subdivisões ao longo da altura (suavidade da curva)
-
-  // recuo da parede na altura y: 0 no meio, `curve` nas bordas (parabólico)
-  const inset = (y: number) => curve * ((2 * y) / h) ** 2;
-
-  // Cada perfil é uma lista de pontos [r, y]. A ordem define o lado "de fora":
-  // a normal é a tangente (dr, dy) girada para (dy, -dr).
-  const outerWall: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const y = -h / 2 + (h * i) / steps;
-    outerWall.push([radius - inset(y), y]); // de baixo para cima → normal para fora
-  }
-  // Uma faixa da parede interna entre duas alturas, de cima para baixo → normal para dentro.
-  const innerStrip = (yFrom: number, yTo: number, n: number): [number, number][] =>
-    Array.from({ length: n + 1 }, (_, i) => {
-      const y = yFrom + ((yTo - yFrom) * i) / n;
-      return [radius - wall - inset(y), y];
-    });
-  const border = Math.min(INNER_BORDER, h / 4);
-  const innerTopRim = innerStrip(h / 2, h / 2 - border, 2);
-  const innerMiddle = innerStrip(h / 2 - border, -h / 2 + border, steps);
-  const innerBottomRim = innerStrip(-h / 2 + border, -h / 2, 2);
-  const e = inset(h / 2);
-  const topEdge: [number, number][] = [
-    [radius - e, h / 2],
-    [radius - wall - e, h / 2],
-  ];
-  const bottomEdge: [number, number][] = [
-    [radius - wall - e, -h / 2],
-    [radius - e, -h / 2],
-  ];
-
-  const profiles: { points: [number, number][]; material: number }[] = [
-    { points: outerWall, material: RING_MATERIAL },
-    { points: innerTopRim, material: RING_MATERIAL },
-    { points: innerMiddle, material: INNER_MATERIAL },
-    { points: innerBottomRim, material: RING_MATERIAL },
-    { points: topEdge, material: RING_MATERIAL },
-    { points: bottomEdge, material: RING_MATERIAL },
-  ];
-
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  const groups: { start: number; count: number; material: number }[] = [];
-  for (const { points: profile, material } of profiles) {
-    const base = positions.length / 3;
-    const firstIndex = indices.length;
-    const m = profile.length;
-    for (let s = 0; s <= segments; s++) {
-      const theta = (s / segments) * Math.PI * 2;
-      const sin = Math.sin(theta);
-      const cos = Math.cos(theta);
-      for (let j = 0; j < m; j++) {
-        const [r, y] = profile[j];
-        positions.push(r * sin, y, r * cos);
-      }
-    }
-    for (let s = 0; s < segments; s++) {
-      for (let j = 0; j < m - 1; j++) {
-        const a = base + s * m + j;
-        const b = base + (s + 1) * m + j;
-        const c = a + 1;
-        const d = b + 1;
-        indices.push(a, b, c, b, d, c);
-      }
-    }
-    groups.push({ start: firstIndex, count: indices.length - firstIndex, material });
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  for (const group of groups) geometry.addGroup(group.start, group.count, group.material);
-  return geometry.rotateX(Math.PI / 2);
-}
 
 /** As duas cores de um anel: a da face externa e das bordas, e a do interior da faixa (a do fundo onde ele está). */
 export type RingColors = { ring: string; inner: string };
 
-/** Estado da IA para controlar a semântica de cada anel. */
-export type GyroAiState = 'idle' | 'thinking' | 'speaking';
-
 /** Estado de animação compartilhado, suavizado a cada frame em direção às metas. */
 type AnimState = {
-  ringSpeeds: [number, number, number]; // [interno, meio, exterior]
+  ringSpeeds: RingSpeeds; // [interno, meio, exterior]
 };
 type AnimRef = React.RefObject<AnimState>;
 
@@ -172,10 +67,7 @@ function Ring({
   colors: RingColors;
 }) {
   const ref = useRef<THREE.Mesh>(null!);
-  const geometry = useMemo(
-    () => createBandGeometry(radius, RING_WALL, RING_HEIGHT, RING_CURVE, RING_SEGMENTS),
-    [radius],
-  );
+  const geometry = useMemo(() => createBandGeometry(radius, RING_WALL, RING_HEIGHT, RING_SEGMENTS), [radius]);
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   // Dois materiais planos e 100% sólidos (zero transparência): a cor do anel (face externa, bordas e orlas da face
@@ -198,31 +90,19 @@ function Ring({
   return <mesh ref={ref} rotation={tilt} geometry={geometry} material={materials} />;
 }
 
+// Aproxima cada anel da velocidade que ele procura, sem saltos.
+function easeRingSpeeds(speeds: RingSpeeds, targets: RingSpeeds, dt: number): void {
+  const k = 1 - Math.exp(-dt * 4.5);
+  targets.forEach((target, i) => (speeds[i] += (target - speeds[i]) * k));
+}
+
 function Gyroscope({ colors, state = 'idle', speed = 1 }: { colors: RingColors; state?: GyroAiState; speed?: number }) {
   const group = useRef<THREE.Group>(null!);
-  const anim = useRef<AnimState>({
-    ringSpeeds: [1, 1, 1],
-  });
+  const anim = useRef<AnimState>({ ringSpeeds: [1, 1, 1] });
 
   useFrame(({ clock }, dt) => {
-    const a = anim.current;
     const t = clock.elapsedTime;
-
-    // 1. Anel interno: ciclo de 10s -> acelera (BURST x INNER_BURST_SPEEDUP) durante 2s
-    const innerBurst = t % 10 < 2 ? BURST * INNER_BURST_SPEEDUP : 1.0;
-
-    // 2. Anel do meio: acelera enquanto o sistema está pensando
-    const middleBurst = state === 'thinking' ? BURST * LOADING_SPEEDUP : 1.0;
-
-    // 3. Anel exterior: acelera enquanto a IA está respondendo/escrevendo
-    const outerBurst = state === 'speaking' ? BURST * LOADING_SPEEDUP : 1.0;
-
-    // Metas suavizadas
-    const k = 1 - Math.exp(-dt * 4.5);
-    a.ringSpeeds[0] += (innerBurst * speed - a.ringSpeeds[0]) * k;
-    a.ringSpeeds[1] += (middleBurst * speed - a.ringSpeeds[1]) * k;
-    a.ringSpeeds[2] += (outerBurst * speed - a.ringSpeeds[2]) * k;
-
+    easeRingSpeeds(anim.current.ringSpeeds, ringSpeedTargets(t, state, speed), dt);
     group.current.position.y = Math.sin(t * FLOAT_SPEED) * FLOAT_AMPLITUDE;
   });
 
@@ -236,8 +116,6 @@ function Gyroscope({ colors, state = 'idle', speed = 1 }: { colors: RingColors; 
 }
 
 export type GyroscopeCanvasProps = {
-  /** Cor do ponto central (legado / opcional). */
-  coreColor?: string;
   /** Cor de fundo (opcional). Se omitido ou 'transparent', o fundo fica transparente. */
   background?: string;
   /** Tema ativo ('dark' | 'light'): escolhe a cor do anel quando `ringColor` não é dada. */

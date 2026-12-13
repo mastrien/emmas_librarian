@@ -136,7 +136,8 @@ export function normalizeWoS(raw: WosHit): NormalizedArticle {
   return {
     doi,
     title,
-    authors: authorNames.join(', '),
+    // ";" because the names are "Family, Initials": commas would cut them in two (Arca 185).
+    authors: authorNames.join('; '),
     year,
     abstract: raw.other?.abstract || raw.abstract || undefined,
     authorKeywords: raw.keywords?.authorKeywords?.length ? raw.keywords.authorKeywords.join('; ') : undefined,

@@ -161,14 +161,12 @@ export const ProjectDetailsPage: React.FC = () => {
         projectId={projectId ?? 0}
         project={project}
         projectDocuments={data.projectDocuments}
-        history={data.history}
         readArticles={filtering.readArticles}
         modals={modals}
         fetchData={data.reload}
         handleArchiveSubmit={actions.archive}
         handleEditArticleSubmit={actions.editArticle}
         handleManualArticleSubmit={actions.createManualArticle}
-        handleRevertSearch={actions.revertSearch}
         showKeyAlert={showKeyAlert}
         setShowKeyAlert={setShowKeyAlert}
       />
