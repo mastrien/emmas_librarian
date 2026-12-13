@@ -57,7 +57,11 @@ export const AiInsightsTab: React.FC<AiInsightsTabProps> = ({ isGeneratingAi, ai
             <>Gerar Resumo com IA</>
           )}
         </button>
-        {isGeneratingAi && <CancelAiButton scope="summary" />}
+        {isGeneratingAi && (
+          <div style={{ marginTop: '0.5rem' }}>
+            <CancelAiButton scope="summary" fill="block" />
+          </div>
+        )}
       </div>
       <div style={{ padding: '1rem', flexGrow: 1 }}>
         {!aiSummary ? (
