@@ -268,6 +268,7 @@ export class FakeProjectService implements IProjectService {
   getPdfBuffer = vi.fn(async (_articleId: number): Promise<ArrayBuffer> => new ArrayBuffer(0));
 
   saveExportedFile = vi.fn(async (_content: string, _defaultPath: string): Promise<boolean> => true);
+  saveExportedPdf = vi.fn(async (_html: string, _defaultPath: string): Promise<boolean> => true);
 
   getStoredPdfs = vi.fn(async (): Promise<any[]> => []);
 

@@ -219,6 +219,8 @@ export interface IProjectService {
   openPdfDialog(): Promise<string | null>;
   openMultiplePdfsDialog(): Promise<string[]>;
   saveExportedFile(content: string, defaultPath: string): Promise<boolean>;
+  /** Asks where to save and prints the HTML document to that PDF file; false when cancelled. */
+  saveExportedPdf(html: string, defaultPath: string): Promise<boolean>;
   uploadPdf(articleId: number, filePath: string): Promise<string>;
   unlinkPdf(articleId: number): Promise<void>;
   /** Looks for an open access copy of the article and links it; says what happened. */

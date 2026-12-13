@@ -205,6 +205,7 @@ export enum IpcChannel {
   EXPORT_SEARCH_REPORT = 'export:search-report',
   DIALOG_OPEN_FILE = 'dialog:openFile',
   DIALOG_SAVE_FILE = 'dialog:saveFile',
+  DIALOG_SAVE_PDF = 'dialog:savePdf',
   DIALOG_OPEN_MULTIPLE_FILES = 'dialog:openMultipleFiles',
   ARTICLES_CREATE_FROM_PDFS = 'articles:createFromPdfs',
   ARTICLES_UPDATE_METADATA = 'articles:updateMetadata',

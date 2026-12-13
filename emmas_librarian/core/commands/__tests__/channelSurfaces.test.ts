@@ -30,6 +30,7 @@ describe('channel surfaces', () => {
         IpcChannel.DIALOG_OPEN_FILE,
         IpcChannel.DIALOG_OPEN_MULTIPLE_FILES,
         IpcChannel.DIALOG_SAVE_FILE,
+        IpcChannel.DIALOG_SAVE_PDF,
         IpcChannel.PROJECT_DOCUMENT_OPEN_EXTERNAL,
         IpcChannel.UPDATE_CHECK,
         IpcChannel.UPDATE_DOWNLOAD,

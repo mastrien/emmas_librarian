@@ -251,6 +251,9 @@ export const projectService: IProjectService = {
   saveExportedFile: (content: string, defaultPath: string): Promise<boolean> =>
     safeInvoke(IpcChannel.DIALOG_SAVE_FILE, content, defaultPath),
 
+  saveExportedPdf: (html: string, defaultPath: string): Promise<boolean> =>
+    safeInvoke(IpcChannel.DIALOG_SAVE_PDF, html, defaultPath),
+
   uploadPdf: (articleId: number, filePath: string): Promise<string> =>
     safeInvoke(IpcChannel.PDF_UPLOAD, articleId, filePath),
 
