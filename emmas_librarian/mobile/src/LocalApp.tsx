@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { LocalWorkspace } from './local/LocalWorkspace';
 import { SessionProvider } from './session/SessionContext';
 import { libraryRoutes } from './libraryRoutes';
+import { CurrentProjectRedirect } from './screens/CurrentProjectRedirect';
 import { SettingsScreen } from './screens/SettingsScreen';
 
 /**
@@ -20,6 +21,8 @@ export const LocalApp: React.FC<{ workspace: LocalWorkspace; onScan?: () => Prom
       <Routes>
         <Route path="/" element={<Navigate to="/projects" replace />} />
         {libraryRoutes()}
+        <Route path="/articles" element={<CurrentProjectRedirect tab="articles" />} />
+        <Route path="/diary" element={<CurrentProjectRedirect tab="diary" />} />
         <Route path="/settings" element={<SettingsScreen onScan={onScan} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

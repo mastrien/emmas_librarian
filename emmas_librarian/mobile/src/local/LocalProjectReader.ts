@@ -9,7 +9,7 @@ import type {
   ProjectDocument,
 } from '../../../src/types';
 import type { PdfStorage } from './storage';
-import type { ProjectReader, ProjectStanding, ProjectWriter } from '../reader/ProjectReader';
+import type { ProjectCounts, ProjectReader, ProjectStanding, ProjectWriter } from '../reader/ProjectReader';
 import { LocalLibrary } from './LocalLibrary';
 import { LocalWriter } from './LocalWriter';
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
@@ -45,11 +45,28 @@ export class LocalProjectReader implements ProjectReader {
   }
 
   async listProjects(): Promise<Project[]> {
+    const sizes = await this.pdfs.sizes();
     return this.library
       .rows('projects')
       .filter(isLive)
-      .map((row) => ({ ...typed<Project>(this.library, 'projects', row), ...this.standingOf(row.id) }))
+      .map((row) => ({
+        ...typed<Project>(this.library, 'projects', row),
+        ...this.standingOf(row.id),
+        ...this.countsOf(row.uuid, sizes),
+      }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  private countsOf(projectUuid: string, pdfSizes: { [articleUuid: string]: number }): ProjectCounts {
+    const articles = childrenOf(this.library, 'articles', 'project_id', projectUuid);
+    const highlights = articles.flatMap((article) =>
+      childrenOf(this.library, 'highlights', 'article_id', article.uuid),
+    );
+    return {
+      articles: articles.length,
+      offlinePdfs: articles.filter((article) => article.uuid in pdfSizes).length,
+      highlights: highlights.length,
+    };
   }
 
   standingOf(projectId: number): ProjectStanding {

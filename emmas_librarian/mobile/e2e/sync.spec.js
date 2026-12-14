@@ -84,7 +84,7 @@ test('a diary page written offline reaches the computer only after the person ap
   await expect(page.getByText(/1 alteração\(ões\) aguardando confirmação/)).toBeVisible();
 
   await page.getByRole('link', { name: 'Projetos' }).click();
-  await expect(page.getByText(/1 aguardando o computador/)).toBeVisible();
+  await expect(page.getByText(/1 alteração aguardando confirmação no computador/)).toBeVisible();
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await reachable(page);
   await syncNow(page);
@@ -112,7 +112,6 @@ test('a change the person rejects is undone on the phone', async ({ page, reques
   await page.getByLabel('Página de hoje').fill('Vai ser rejeitado.');
   await page.getByRole('button', { name: 'Salvar página' }).click();
   await expect(page.getByText('Salvo no celular.')).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar' }).click();
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await syncNow(page);
   await expect(page.getByText(/1 alteração/)).toBeVisible();

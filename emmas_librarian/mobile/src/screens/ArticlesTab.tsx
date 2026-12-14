@@ -7,16 +7,18 @@ import { useLoaded } from '../useLoaded';
 
 const STATUS_LABELS: Record<string, string> = { new: 'Novo', read: 'Lido', archived: 'Arquivado' };
 
+/** Text as the filters compare it: no case, no accents. */
+export const plainText = (value: string): string => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
 /**
  * The articles whose title or authors contain the text, ignoring case and accents.
  *
  * @example matchingArticles(articles, 'revisao') // also finds "Revisão sistemática"
  */
 export function matchingArticles(articles: Article[], text: string): Article[] {
-  const plain = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const wanted = plain(text.trim());
+  const wanted = plainText(text.trim());
   if (!wanted) return articles;
-  return articles.filter((article) => plain(`${article.title} ${article.authors ?? ''}`).includes(wanted));
+  return articles.filter((article) => plainText(`${article.title} ${article.authors ?? ''}`).includes(wanted));
 }
 
 const ArticleRow: React.FC<{ article: Article }> = ({ article }) => (

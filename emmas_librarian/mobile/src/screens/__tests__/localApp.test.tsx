@@ -97,7 +97,8 @@ describe('projects of the phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Criar projeto' }));
 
     const row = await screen.findByRole('link', { name: /Ideias/ });
-    expect(within(row).getByText('Só no celular')).toBeInTheDocument();
+    expect(within(row).getByText('Próprio')).toBeInTheDocument();
+    expect(row).toHaveTextContent('Criado no celular · só existe aqui');
   });
 });
 
@@ -138,8 +139,9 @@ describe('pairing and syncing from Ajustes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar página' }));
     expect(await screen.findByText('Salvo no celular.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Voltar' }));
-    expect(await screen.findByText(/1 aguardando o computador/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Projetos' }));
+    const waiting = await screen.findByRole('link', { name: /Revisão/ });
+    expect(waiting).toHaveTextContent('1 alteração aguardando confirmação no computador');
     fireEvent.click(screen.getByRole('link', { name: 'Ajustes' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sincronizar agora' }));
     await waitFor(() => expect(desktop.store.listPending()).toHaveLength(1));
@@ -178,6 +180,94 @@ describe('unpairing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desparear e apagar os dados deste celular' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByText(/Pareado com Pixel of Ana/)).toBeInTheDocument();
+  });
+});
+
+async function syncFromSettings(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
+  await waitFor(() => expect(screen.getByText(/Última troca: .*2026/)).toBeInTheDocument());
+}
+
+const tab = (name: string) =>
+  within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', { name });
+
+describe('the four tabs', () => {
+  it('open the articles and the diary of the last project seen', async () => {
+    desktop.run("INSERT INTO projects (name, created_at) VALUES ('Antigo', '2026-01-01'), ('Novo', '2026-02-01')");
+    renderApp();
+    await pairFromSettings();
+    await syncFromSettings();
+    fireEvent.click(tab('Projetos'));
+    fireEvent.click(await screen.findByRole('link', { name: /Antigo/ }));
+    fireEvent.click(tab('Ajustes'));
+
+    fireEvent.click(tab('Diário'));
+
+    expect(await screen.findByRole('heading', { name: 'Diário' })).toBeInTheDocument();
+    expect(await screen.findByText('Antigo')).toBeInTheDocument();
+    expect(tab('Diário')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(tab('Artigos'));
+    expect(await screen.findByRole('link', { name: 'Acesso rápido' })).toBeInTheDocument();
+  });
+
+  it('fall back to the project list when there is no project', async () => {
+    renderApp();
+    await screen.findByText('Nenhum projeto nesta biblioteca.');
+
+    fireEvent.click(tab('Diário'));
+
+    expect(await screen.findByRole('heading', { name: 'Projetos' })).toBeInTheDocument();
+  });
+});
+
+describe('the projects screen', () => {
+  const seed = () => {
+    desktop.run("INSERT INTO projects (name) VALUES ('Mestrado')");
+    desktop.run("INSERT INTO projects (name) VALUES ('Vazio')");
+    desktop.run("INSERT INTO articles (project_id, title, authors) VALUES (1, 'Ansiedade em estudantes', 'Oliveira')");
+  };
+
+  it('counts each project’s articles and says when the last exchange was', async () => {
+    seed();
+    renderApp();
+    await pairFromSettings();
+    await syncFromSettings();
+
+    fireEvent.click(tab('Projetos'));
+
+    expect(await screen.findByRole('link', { name: /Mestrado/ })).toHaveTextContent(
+      '1 artigo0 PDFs offline0 marcações',
+    );
+    expect(screen.getByText(/Em dia com Pixel of Ana/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sincronização' })).toHaveAttribute('href', '#/settings');
+  });
+
+  it('finds articles of any project by title or author, ignoring accents', async () => {
+    seed();
+    renderApp();
+    await pairFromSettings();
+    await syncFromSettings();
+    fireEvent.click(tab('Projetos'));
+
+    fireEvent.change(await screen.findByLabelText('Buscar em projetos e artigos'), { target: { value: 'olivéira' } });
+
+    expect(await screen.findByRole('link', { name: /Ansiedade em estudantes/ })).toHaveTextContent('Mestrado');
+    expect(screen.queryByRole('link', { name: /Vazio/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Buscar em projetos e artigos'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('Nada com esse texto.')).toBeInTheDocument();
+  });
+
+  it('still says when the last exchange was after the app is closed and opened again', async () => {
+    seed();
+    const first = renderApp();
+    await pairFromSettings();
+    await syncFromSettings();
+    first.unmount();
+    window.location.hash = '#/settings';
+
+    renderApp();
+
+    expect(await screen.findByText(/Última troca: .*2026/)).toBeInTheDocument();
   });
 });
 

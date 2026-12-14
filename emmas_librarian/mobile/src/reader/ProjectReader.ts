@@ -47,6 +47,13 @@ export interface ProjectStanding {
   pendingChanges: number;
 }
 
+/** What a project's card counts; only the phone's own library fills it in. */
+export interface ProjectCounts {
+  articles: number;
+  offlinePdfs: number;
+  highlights: number;
+}
+
 /**
  * What the mobile screens read, whatever is behind it: the desktop over the local network
  * (HttpProjectReader) or a .emmapcarc opened on the phone (ArchiveProjectReader). The screens never

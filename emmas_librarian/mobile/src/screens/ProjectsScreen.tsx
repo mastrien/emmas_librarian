@@ -1,23 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { Project } from '../../../src/types';
 import { Await, Empty, ScreenHeader } from '../components';
-import type { ProjectStanding } from '../reader/ProjectReader';
 import { useReader, useSession, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { BottomNav } from './BottomNav';
-
-type ProjectRow = Project & Partial<ProjectStanding>;
-
-const ProjectChips: React.FC<{ project: ProjectRow }> = ({ project }) => (
-  <span className="m-row__detail">
-    {project.origin === 'own' && <span className="m-chip">Só no celular</span>}
-    {project.origin === 'synced' && <span className="m-chip m-chip--synced">Sincronizado</span>}
-    {!!project.pendingChanges && (
-      <span className="m-chip m-chip--waiting"> {project.pendingChanges} aguardando o computador</span>
-    )}
-  </span>
-);
+import { ProjectCard, type ProjectRow } from './ProjectCard';
+import { ProjectSearchResults } from './ProjectSearchResults';
+import { SyncButton, SyncStatusLine } from './SyncStatusLine';
 
 const NewProject: React.FC<{ onCreate: (name: string) => Promise<unknown> }> = ({ onCreate }) => {
   const [name, setName] = useState('');
@@ -42,26 +30,76 @@ const ProjectList: React.FC<{ projects: ProjectRow[] }> = ({ projects }) =>
   projects.length === 0 ? (
     <Empty>Nenhum projeto nesta biblioteca.</Empty>
   ) : (
-    <ul className="m-list">
+    <ul className="m-cards">
       {projects.map((project) => (
         <li key={project.id}>
-          <Link to={`/projects/${project.id}`} className="m-row">
-            <span className="m-row__title">{project.name}</span>
-            <ProjectChips project={project} />
-          </Link>
+          <ProjectCard project={project} />
         </li>
       ))}
     </ul>
   );
 
+const SearchField: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => (
+  <div className="m-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5" />
+    </svg>
+    <input
+      type="search"
+      placeholder="Buscar em projetos e artigos"
+      aria-label="Buscar em projetos e artigos"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  </div>
+);
+
+/** The list, or what the search finds in it. Only the phone's own library is searched across projects. */
+const Projects: React.FC<{ projects: ProjectRow[]; searchable: boolean }> = ({ projects, searchable }) => {
+  const [query, setQuery] = useState('');
+  return (
+    <>
+      {searchable && <SearchField value={query} onChange={setQuery} />}
+      {query.trim() ? <ProjectSearchResults projects={projects} query={query} /> : <ProjectList projects={projects} />}
+    </>
+  );
+};
+
+/** Where the library comes from; a paired phone says it in the header instead. */
 const SourceNote: React.FC = () => {
   const reader = useReader();
   const { status } = useWorkspace();
+  if (reader.source === 'local' && !status?.pairedTo)
+    return <p className="m-source">Pareie com o computador em Ajustes para sincronizar.</p>;
   if (reader.source === 'desktop') return <p className="m-source">Biblioteca do computador, ao vivo.</p>;
   if (reader.source === 'file') return <p className="m-source">Arquivo aberto neste aparelho, somente leitura.</p>;
-  if (!status?.pairedTo)
-    return <p className="m-source">Biblioteca deste celular. Pareie com o computador em Ajustes para sincronizar.</p>;
-  return <p className="m-source">Pareado com {status.pairedTo}.</p>;
+  return null;
+};
+
+/** The title bar: how the sync stands on the phone's own library, the way out on the other two. */
+const ProjectsHeader: React.FC = () => {
+  const reader = useReader();
+  const { leave } = useSession();
+  const { status } = useWorkspace();
+  if (reader.source === 'local')
+    return (
+      <ScreenHeader
+        top
+        title="Projetos"
+        subtitle={status && <SyncStatusLine status={status} />}
+        action={<SyncButton />}
+      />
+    );
+  return (
+    <ScreenHeader
+      title="Projetos"
+      action={
+        <button className="m-link" onClick={leave}>
+          {reader.source === 'desktop' ? 'Desconectar' : 'Fechar arquivo'}
+        </button>
+      }
+    />
+  );
 };
 
 /**
@@ -71,25 +109,14 @@ const SourceNote: React.FC = () => {
  */
 export const ProjectsScreen: React.FC = () => {
   const reader = useReader();
-  const { leave } = useSession();
   const local = reader.source === 'local';
   const projects = useLoaded(useCallback(() => reader.listProjects(), [reader]));
-  const leaveLabel = reader.source === 'desktop' ? 'Desconectar' : 'Fechar arquivo';
   const reload = projects.state === 'ready' ? projects.reload : () => undefined;
   return (
     <main className={`m-screen${local ? ' m-screen--nav' : ''}`}>
-      <ScreenHeader
-        title="Projetos"
-        action={
-          local ? undefined : (
-            <button className="m-link" onClick={leave}>
-              {leaveLabel}
-            </button>
-          )
-        }
-      />
+      <ProjectsHeader />
       <SourceNote />
-      <Await loaded={projects}>{(list: ProjectRow[]) => <ProjectList projects={list} />}</Await>
+      <Await loaded={projects}>{(list: ProjectRow[]) => <Projects projects={list} searchable={local} />}</Await>
       {reader.writer?.createProject && (
         <NewProject onCreate={(name) => reader.writer!.createProject!(name).then(reload)} />
       )}
