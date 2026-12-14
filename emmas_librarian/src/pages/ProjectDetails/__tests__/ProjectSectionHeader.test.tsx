@@ -64,7 +64,7 @@ describe('ProjectSectionHeader', () => {
     expect(props.onManageCategories).toHaveBeenCalled();
   });
 
-  it('titles the diary and the search history', () => {
+  it('titles the search history', () => {
     renderHeader('history');
     expect(title()).toHaveTextContent('Histórico de buscas');
     expect(screen.getByText(/· 2 entradas$/)).toBeInTheDocument();
@@ -72,9 +72,14 @@ describe('ProjectSectionHeader', () => {
   });
 
   it('keeps the project actions out of the other sections', () => {
+    renderHeader('history');
+
+    expect(screen.queryByRole('button', { name: 'Excluir projeto' })).not.toBeInTheDocument();
+  });
+
+  it('leaves the header of the diary to the diary itself', () => {
     renderHeader('diary');
 
-    expect(title()).toHaveTextContent('Diário');
-    expect(screen.queryByRole('button', { name: 'Excluir projeto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });

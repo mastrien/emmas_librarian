@@ -20,6 +20,21 @@ export function formatDiaryDate(isoDay: string): string {
 }
 
 /**
+ * The parts of a diary day, for the date in the margin of the exported PDF (Arca 420).
+ *
+ * @example diaryDateParts('2026-03-05') // { day: '5', month: 'mar. 2026', weekday: 'quinta-feira' }
+ */
+export function diaryDateParts(isoDay: string): { day: string; month: string; weekday: string } {
+  const date = toLocalDate(isoDay);
+  const month = date.toLocaleDateString('pt-BR', { month: 'short' });
+  return {
+    day: String(date.getDate()),
+    month: `${month} ${date.getFullYear()}`,
+    weekday: date.toLocaleDateString('pt-BR', { weekday: 'long' }),
+  };
+}
+
+/**
  * Short pt-BR label for the timeline, e.g. "05 de mar.".
  *
  * Usage:

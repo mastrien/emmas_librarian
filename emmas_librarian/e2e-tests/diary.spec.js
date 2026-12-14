@@ -136,7 +136,13 @@ test.describe('Project diary', () => {
         await openTodayPage(window);
         await writePage(window, 'Achado exportado.');
 
-        await window.getByRole('button', { name: 'Exportar diário', exact: true }).click();
+        // Arca 420: the export sits on the title's line.
+        const title = await window.getByRole('heading', { name: 'Diário', exact: true }).boundingBox();
+        const exportButton = window.getByRole('button', { name: 'Exportar diário', exact: true });
+        const button = await exportButton.boundingBox();
+        expect(Math.abs(button.y + button.height / 2 - (title.y + title.height / 2))).toBeLessThan(6);
+        expect(button.x).toBeGreaterThan(title.x + title.width);
+        await exportButton.click();
         const dialog = window.getByRole('dialog', { name: 'Exportar diário' });
         await dialog.getByRole('button', { name: format, exact: true }).click();
         await dialog.getByRole('button', { name: 'Exportar', exact: true }).click();

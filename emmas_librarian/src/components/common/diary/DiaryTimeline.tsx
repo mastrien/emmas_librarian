@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { DiaryEntry } from '../../../types';
 import { diaryDayMonth, diaryPageSummary, groupDiaryPages } from './diaryPages';
 
@@ -9,7 +9,6 @@ interface DiaryTimelineProps {
   today: string;
   onToday: () => void;
   onSelect: (date: string) => void;
-  onExport: () => void;
 }
 
 const PageItem: React.FC<{ entry: DiaryEntry; isToday: boolean; isSelected: boolean; onSelect: () => void }> = (
@@ -40,31 +39,14 @@ const CreateToday: React.FC<{ onToday: () => void }> = ({ onToday }) => (
  * The diary's page list (board 155): "+" and today first, then every page under its month, named by its first line.
  *
  * Usage:
- *   <DiaryTimeline entries={entries} selectedDate={date} today={today} onToday={open} onSelect={open} onExport={ask} />
+ *   <DiaryTimeline entries={entries} selectedDate={date} today={today} onToday={open} onSelect={open} />
  */
-export const DiaryTimeline: React.FC<DiaryTimelineProps> = ({
-  entries,
-  selectedDate,
-  today,
-  onToday,
-  onSelect,
-  onExport,
-}) => {
+export const DiaryTimeline: React.FC<DiaryTimelineProps> = ({ entries, selectedDate, today, onToday, onSelect }) => {
   const hasToday = entries.some((e) => e.entry_date === today);
   return (
     <nav className="diary-pages" aria-label="Páginas do diário">
       <div className="diary-pages__head">
         <span className="diary-label">Páginas</span>
-        <button
-          type="button"
-          className="row-icon-button diary-pages__export"
-          aria-label="Exportar diário"
-          title="Exportar diário"
-          disabled={entries.length === 0}
-          onClick={onExport}
-        >
-          <Download size={15} />
-        </button>
         <button
           type="button"
           className="row-icon-button"

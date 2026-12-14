@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useProjectService } from '../../contexts/ServicesContext';
 import { DiaryEntry } from '../../types';
 import { DiaryTimeline } from './diary/DiaryTimeline';
+import { DiaryHeader } from './diary/DiaryHeader';
 import type { DiaryMode } from './diary/DiaryPageToolbar';
 import { DiaryEmptyState } from './diary/DiaryEditor';
 import { DiaryPage, type DiaryPageHandle } from './diary/DiaryPage';
@@ -166,53 +167,55 @@ export const DiarySection: React.FC<DiarySectionProps> = ({ projectId }) => {
       : []),
   ]);
   return (
-    <div className="diary">
-      <DiaryTimeline
-        entries={entries}
-        selectedDate={selectedDate}
-        today={todayStr}
-        onToday={handleToday}
-        onSelect={setSelectedDate}
-        onExport={() => void askExport()}
-      />
-      <div className="diary-main">
-        {selectedDate ? (
-          <DiaryPage
-            key={`${projectId}:${selectedDate}:${pageVersion}`}
-            ref={pageRef}
-            projectId={projectId}
-            date={selectedDate}
-            mode={mode}
-            onModeChange={setMode}
-            onSaved={saved}
-            onOpenHistory={handleOpenHistory}
-            onDelete={() => void handleDelete()}
-            onReload={handleReload}
+    <>
+      <DiaryHeader canExport={entries.length > 0} onExport={() => void askExport()} />
+      <div className="diary">
+        <DiaryTimeline
+          entries={entries}
+          selectedDate={selectedDate}
+          today={todayStr}
+          onToday={handleToday}
+          onSelect={setSelectedDate}
+        />
+        <div className="diary-main">
+          {selectedDate ? (
+            <DiaryPage
+              key={`${projectId}:${selectedDate}:${pageVersion}`}
+              ref={pageRef}
+              projectId={projectId}
+              date={selectedDate}
+              mode={mode}
+              onModeChange={setMode}
+              onSaved={saved}
+              onOpenHistory={handleOpenHistory}
+              onDelete={() => void handleDelete()}
+              onReload={handleReload}
+            />
+          ) : (
+            <DiaryEmptyState />
+          )}
+        </div>
+        {exporting && (
+          <ExportDiaryDialog
+            entries={entries}
+            onExport={(format, pages) => {
+              setExporting(false);
+              void exportDiary(format, pages);
+            }}
+            onClose={() => setExporting(false)}
           />
-        ) : (
-          <DiaryEmptyState />
+        )}
+        {showHistory && selectedDate && (
+          <DiaryHistoryDialog
+            key={`${selectedDate}:${pageVersion}`}
+            title={diaryPageSummary(history.current) || formatDiaryDate(selectedDate)}
+            current={history.current}
+            versions={history.versions}
+            onRestore={handleRestoreVersion}
+            onClose={() => setShowHistory(false)}
+          />
         )}
       </div>
-      {exporting && (
-        <ExportDiaryDialog
-          entries={entries}
-          onExport={(format, pages) => {
-            setExporting(false);
-            void exportDiary(format, pages);
-          }}
-          onClose={() => setExporting(false)}
-        />
-      )}
-      {showHistory && selectedDate && (
-        <DiaryHistoryDialog
-          key={`${selectedDate}:${pageVersion}`}
-          title={diaryPageSummary(history.current) || formatDiaryDate(selectedDate)}
-          current={history.current}
-          versions={history.versions}
-          onRestore={handleRestoreVersion}
-          onClose={() => setShowHistory(false)}
-        />
-      )}
-    </div>
+    </>
   );
 };
