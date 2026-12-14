@@ -152,6 +152,17 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   // A title that does not shrink once widened the whole screen, and the page was drawn for that wrong width.
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - screen.width);
   expect(await overflow()).toBeLessThanOrEqual(0);
+  // Zoomed, the page scrolls inside its box; scrolling mode stacks the pages.
+  await page.getByRole('button', { name: 'Aumentar zoom' }).click();
+  await page.getByRole('button', { name: 'Aumentar zoom' }).click();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Rolagem' }).click();
+  await page.mouse.wheel(0, 3000);
+  await expect(page.getByRole('heading', { name: /· p\. [2-9] de/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom original' }).click();
+  await page.getByRole('button', { name: 'Página', exact: true }).click();
+  await page.getByRole('button', { name: 'Página anterior' }).click({ clickCount: 3 });
+  await expect(page.locator('.textLayer').getByText(METADATA.journal).first()).toBeVisible({ timeout: 20000 });
 
   // Select the journal's name in the text layer, as a finger would.
   await page.locator('.textLayer').getByText(METADATA.journal).first().dblclick();

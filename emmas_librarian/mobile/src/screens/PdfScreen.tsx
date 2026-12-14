@@ -9,8 +9,9 @@ import { readPageSelection, type PageSelection } from '../pdf/selection';
 import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { HighlightBar } from './HighlightBar';
-import { MarksSheet, PageBar } from './PdfControls';
-import { PdfPage } from './PdfPage';
+import { MarksSheet, PageBar, ViewBar } from './PdfControls';
+import { useReadingMode, useZoom, type ReadingMode } from './pdfView';
+import { ScrollView, SinglePage } from './PdfViews';
 
 const screenWidth = () => Math.min(globalThis.innerWidth || 360, 900) - 16;
 
@@ -37,10 +38,15 @@ interface PdfBodyProps {
   highlights: Highlight[];
   readSelection: () => PageSelection | null;
   onMarked: () => void;
+  mode: ReadingMode;
+  view: ReturnType<typeof useZoom>;
+  onSee: (page: number) => void;
 }
 
-const PdfBody: React.FC<PdfBodyProps> = ({ pages, articleId, page, highlights, readSelection, onMarked }) => {
+const PdfBody: React.FC<PdfBodyProps> = (props) => {
+  const { pages, articleId, page, highlights, readSelection, onMarked, mode, view, onSee } = props;
   const reader = useReader();
+  const View = mode === 'scroll' ? ScrollView : SinglePage;
   const canMark = Boolean(pages.renderTextLayer && reader.writer?.addHighlight);
   const [selection, clear] = useSelection(readSelection, canMark);
   const mark = async (color: HighlightColor, note: string) => {
@@ -53,21 +59,33 @@ const PdfBody: React.FC<PdfBodyProps> = ({ pages, articleId, page, highlights, r
   };
   return (
     <>
-      <PdfPage key={page} pdf={pages} pageNumber={page} width={screenWidth()} highlights={highlights} />
+      <div className="m-pdf-viewport" {...view.pinch}>
+        <div style={view.preview === 1 ? undefined : { transform: `scale(${view.preview})`, transformOrigin: 'top' }}>
+          <View
+            pdf={pages}
+            page={page}
+            width={Math.round(screenWidth() * view.zoom)}
+            highlights={highlights}
+            onSee={onSee}
+          />
+        </div>
+      </div>
       {selection && <HighlightBar onMark={mark} onCancel={clear} />}
     </>
   );
 };
 
 /** The page on screen, kept in the address (`?page=N`, where the marks of an article link to). */
-function usePageInAddress(total: number): [number, (page: number) => void] {
+function usePageInAddress(total: number, mode: ReadingMode) {
   const [search, setSearch] = useSearchParams();
   const page = Math.min(Math.max(Number(search.get('page')) || 1, 1), Math.max(total, 1));
+  const see = useCallback((next: number) => setSearch({ page: String(next) }, { replace: true }), [setSearch]);
   const go = (next: number) => {
-    setSearch({ page: String(next) }, { replace: true });
-    window.scrollTo?.(0, 0);
+    see(next);
+    if (mode === 'scroll') document.querySelector(`[data-slot="${next}"]`)?.scrollIntoView?.();
+    else window.scrollTo?.(0, 0);
   };
-  return [page, go];
+  return { page, go, see };
 }
 
 const MarksButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
@@ -95,7 +113,9 @@ const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, o
   const opened = pdf.state === 'ready' ? pdf.value : null;
   useEffect(() => () => opened?.close(), [opened]);
   const total = opened?.pageCount ?? 0;
-  const [page, go] = usePageInAddress(total);
+  const [mode, setMode] = useReadingMode();
+  const view = useZoom();
+  const { page, go, see } = usePageInAddress(total, mode);
   const [listing, setListing] = useState(false);
   const highlights = marks.state === 'ready' ? marks.value : [];
   const name = article.state === 'ready' ? (article.value?.title ?? 'PDF') : 'PDF';
@@ -119,11 +139,19 @@ const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, o
               highlights={highlights}
               readSelection={readSelection}
               onMarked={marks.state === 'ready' ? marks.reload : () => undefined}
+              mode={mode}
+              view={view}
+              onSee={see}
             />
           )
         }
       </Await>
-      {total > 0 && <PageBar page={page} total={total} onGo={go} />}
+      {total > 0 && (
+        <footer className="m-pdf-footer">
+          <ViewBar zoom={view.zoom} onZoom={view.setZoom} mode={mode} onMode={setMode} />
+          <PageBar page={page} total={total} onGo={go} />
+        </footer>
+      )}
       {listing && (
         <MarksSheet
           highlights={highlights}
@@ -139,7 +167,7 @@ const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, o
 };
 
 /**
- * PDF of an article, one page at a time. Where the library can be written, selecting text offers to mark it; marks
+ * PDF of an article, one page at a time or scrolling, with zoom. Where the library can be written, selecting text offers to mark it; marks
  * already made are drawn over the page and listed behind the pen at the top.
  *
  * @example <Route path="/articles/:articleId/pdf" element={<PdfScreen />} />

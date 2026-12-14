@@ -215,6 +215,7 @@ describe('PdfScreen', () => {
   };
 
   beforeEach(() => {
+    window.localStorage.clear();
     reader = new FakeProjectReader();
     reader.articles.push(anArticle({ id: 5, title: 'A', local_file_path: '/a.pdf' }));
     reader.pdfs.set(5, new Uint8Array([37, 80, 68, 70]));
