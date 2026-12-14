@@ -4,6 +4,7 @@ import { MDXEditor } from '@mdxeditor/editor';
 import '@mdxeditor/editor/style.css';
 import { notesEditorPlugins } from '../../../../components/common/markdown/notesEditorSetup';
 import { notesEditorTranslation } from '../../../../components/common/markdown/notesEditorTranslation';
+import { useEditsAfterTouch } from '../../../../components/common/markdown/useEditsAfterTouch';
 import { useProjectAbout, type AboutSaveState } from './useProjectAbout';
 
 const SAVE_LABELS: Record<AboutSaveState, string> = {
@@ -34,6 +35,7 @@ export const ProjectAboutEditor: React.FC<{ projectId: number }> = ({ projectId 
 const AboutPage: React.FC<{ projectId: number }> = ({ projectId }) => {
   const about = useProjectAbout(projectId);
   const plugins = useMemo(() => notesEditorPlugins(), []);
+  const edits = useEditsAfterTouch(about.onChange);
   return (
     <section className="overview-about" aria-labelledby="overview-about-title">
       <div className="overview-about__head">
@@ -45,11 +47,11 @@ const AboutPage: React.FC<{ projectId: number }> = ({ projectId }) => {
       {about.markdown === null ? (
         <div className="overview-about__loading" aria-busy="true" />
       ) : (
-        <div className="notes-editor overview-about__editor">
+        <div className="notes-editor overview-about__editor" {...edits.touch}>
           <MDXEditor
             key={projectId}
             markdown={about.markdown}
-            onChange={about.onChange}
+            onChange={edits.onChange}
             placeholder="Objetivo, pergunta de pesquisa, próximos passos…"
             contentEditableClassName="overview-about__content"
             plugins={plugins}

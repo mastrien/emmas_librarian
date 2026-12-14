@@ -184,6 +184,18 @@ describe('DiarySection saving', () => {
     expect(await screen.findByText(/^Salvo às \d{2}:\d{2}$/)).toBeInTheDocument();
   });
 
+  it('does not save a page only because it was opened, though the editor rewrote it (Arca 424)', async () => {
+    givenEntries(entry(PAST, 'Ver https://doi.org/10.1002/qj.3803 depois.'));
+    renderDiary();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    await openEntry(PAST, 'Ver [https://doi.org/10.1002/qj.3803](https://doi.org/10.1002/qj.3803) depois.');
+    await act(async () => vi.advanceTimersByTime(3000));
+
+    expect(screen.queryByText('Não salvo')).not.toBeInTheDocument();
+    expect(service.saveDiaryEntry).not.toHaveBeenCalled();
+  });
+
   it('does not auto-save whitespace-only content', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     givenEntries(entry(PAST, 'a'));
