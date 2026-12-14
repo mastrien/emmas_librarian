@@ -260,6 +260,36 @@ describe('SystematicReviewPage (#49)', () => {
     expect(service.decideScreening).toHaveBeenCalledTimes(1);
   });
 
+  // Arca 428: the page or an undo can put a row in or out of sight without the pointer leaving or entering it.
+  it('does not decide, with a key, the row of a page that is no longer on screen', async () => {
+    const articles = Array.from({ length: 60 }, (_, i) => reviewArticle(i + 1, `Artigo ${i + 1}.`));
+    const service = screeningService(articles);
+    renderReview(service);
+    await screen.findByText('Artigo 1.');
+    fireEvent.mouseEnter(pendingRow('Artigo 1.'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página 2' }));
+    fireEvent.keyDown(window, { key: 'r' });
+
+    expect(screen.queryByText('Artigo 1.')).not.toBeInTheDocument();
+    expect(service.decideScreening).not.toHaveBeenCalled();
+  });
+
+  it('does not take a row brought back by "Desfazer" as being under the pointer', async () => {
+    const service = screeningService([reviewArticle(3, 'ConvLSTM'), reviewArticle(4, 'GPM')]);
+    renderReview(service);
+    await screen.findByText('GPM');
+    fireEvent.mouseEnter(pendingRow('GPM'));
+    fireEvent.keyDown(window, { key: 'a' });
+    await waitFor(() => expect(screen.queryByText('GPM')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await screen.findByText('GPM');
+    fireEvent.keyDown(window, { key: 'r' });
+
+    expect(service.decideScreening).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores a key held down, which would repeat the decision', async () => {
     const service = screeningService([reviewArticle(3, 'ConvLSTM')]);
     renderReview(service);

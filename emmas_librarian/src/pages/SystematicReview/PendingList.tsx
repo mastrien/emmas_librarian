@@ -155,6 +155,16 @@ const QuickDecision: React.FC<{ row: ReviewRow; labels: ScreeningLabel[]; onPick
   </span>
 );
 
+// The row under the pointer, kept by its article id and read from the rows on screen: a decided row leaves the list
+// without a mouseleave, and a stale object would be decided again by the next key (review of PR #187). The id is
+// forgotten with the row, or "Desfazer" or another page would bring back a row the pointer is not on (Arca 428).
+function useHoveredRow(visible: ReviewRow[]) {
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
+  const hovered = visible.find((r) => r.article.id === hoveredId) ?? null;
+  if (hoveredId !== null && !hovered) setHoveredId(null);
+  return { hovered, setHoveredId };
+}
+
 /**
  * "Sem decisão": the articles still to screen, one "Rótulo ▾" each, and a selection mode that applies one label to
  * many at once.
@@ -164,10 +174,7 @@ const QuickDecision: React.FC<{ row: ReviewRow; labels: ScreeningLabel[]; onPick
 export const PendingList: React.FC<PendingListProps> = ({ rows, selection, labels, onPick }) => {
   // "Selecionar todos" takes every pending article, not only this page.
   const paged = usePagedRows(rows, REVIEW_PAGE_SIZE);
-  // The row under the pointer is kept by its article id and read from the current rows: a row that was decided leaves
-  // the list without a mouseleave, and a stale object would be decided again by the next key (review of PR #187).
-  const [hoveredId, setHoveredId] = useState<number | null>(null);
-  const hovered = rows.find((r) => r.article.id === hoveredId) ?? null;
+  const { hovered, setHoveredId } = useHoveredRow(paged.rows);
   useQuickKeys(selection.selecting ? null : hovered, labels, onPick);
   return (
     <>
