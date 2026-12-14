@@ -238,6 +238,28 @@ describe('SystematicReviewPage (#49)', () => {
     expect(service.decideScreening).toHaveBeenCalledTimes(1);
   });
 
+  // Arca 427: the listener was replaced in an effect that runs after the row has left the screen.
+  it('does not decide a row again with a key pressed the moment the row leaves the screen', async () => {
+    const service = screeningService([reviewArticle(3, 'ConvLSTM'), reviewArticle(4, 'GPM')]);
+    renderReview(service);
+    await screen.findByText('GPM');
+    fireEvent.mouseEnter(pendingRow('GPM'));
+    let pressedAgain = false;
+    // Runs right after the DOM changes, before React's deferred effects. No fireEvent: it would flush them first.
+    const watcher = new MutationObserver(() => {
+      if (pressedAgain || screen.queryByText('GPM')) return;
+      pressedAgain = true;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    });
+    watcher.observe(document.body, { childList: true, subtree: true });
+
+    fireEvent.keyDown(window, { key: 'a' });
+    await waitFor(() => expect(pressedAgain).toBe(true));
+    watcher.disconnect();
+
+    expect(service.decideScreening).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores a key held down, which would repeat the decision', async () => {
     const service = screeningService([reviewArticle(3, 'ConvLSTM')]);
     renderReview(service);
