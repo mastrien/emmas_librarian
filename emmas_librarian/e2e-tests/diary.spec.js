@@ -38,6 +38,24 @@ async function withProject(run) {
 }
 
 test.describe('Project diary', () => {
+  test('opening a page written outside the editor does not rewrite it', async () => {
+    await withProject(async (window) => {
+      // Arca 424: the editor turned the bare address into a link and saved it without a keystroke.
+      const text = 'Ver https://doi.org/10.1002/qj.3803 depois.';
+      const projectId = Number(window.url().match(/projects\/(\d+)/)[1]);
+      const call = (...args) => window.evaluate((a) => window.electronAPI.invoke(...a), args);
+      await call('diary:save', projectId, '2026-01-04', text, null);
+      await window.getByTestId('tab-diary').click();
+      await window.locator('.diary-page', { hasText: '04/01' }).click();
+      await expect(editor(window)).toContainText('depois.');
+      // Longer than the autosave delay.
+      await window.waitForTimeout(3500);
+
+      const [entry] = await call('diary:getAll', projectId);
+      expect(entry.content).toBe(text);
+    });
+  });
+
   test("autosaves today's page and shows it again after reloading the app", async () => {
     await withProject(async (window) => {
       await openTodayPage(window);
