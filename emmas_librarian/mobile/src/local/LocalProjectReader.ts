@@ -129,6 +129,14 @@ export class LocalProjectReader implements ProjectReader {
       .sort((a, b) => b.entry_date.localeCompare(a.entry_date));
   }
 
+  pendingDiaryDates(projectId: number): string[] {
+    const project = rowById(this.library, 'projects', projectId);
+    const waiting = new Set(this.library.pendingOperations().map((operation) => operation.uuid));
+    return childrenOf(this.library, 'project_diary', 'project_id', project.uuid)
+      .filter((row) => waiting.has(row.uuid))
+      .map((row) => String(row.entry_date));
+  }
+
   async listDocuments(projectId: number): Promise<ProjectDocument[]> {
     return this.childrenTyped<ProjectDocument>('project_documents', 'project_id', 'projects', projectId);
   }

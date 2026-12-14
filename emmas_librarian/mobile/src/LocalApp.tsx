@@ -5,6 +5,7 @@ import { SessionProvider } from './session/SessionContext';
 import { libraryRoutes } from './libraryRoutes';
 import { CurrentProjectRedirect } from './screens/CurrentProjectRedirect';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { SyncScreen } from './screens/SyncScreen';
 
 /**
  * The app on the phone with its own library: the same screens as the other modes, plus Ajustes. There is no
@@ -23,7 +24,8 @@ export const LocalApp: React.FC<{ workspace: LocalWorkspace; onScan?: () => Prom
         {libraryRoutes()}
         <Route path="/articles" element={<CurrentProjectRedirect tab="articles" />} />
         <Route path="/diary" element={<CurrentProjectRedirect tab="diary" />} />
-        <Route path="/settings" element={<SettingsScreen onScan={onScan} />} />
+        <Route path="/settings" element={<SettingsScreen />} />
+        <Route path="/sync" element={<SyncScreen onScan={onScan} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

@@ -60,6 +60,7 @@ const DiaryBody: React.FC<BodyProps> = ({ entries, projectId, today, reload }) =
           writer={writer}
           isToday={date === today}
           savedNote={reader.source === 'local' ? 'Salvo no celular.' : 'Salvo no computador.'}
+          waiting={reader.pendingDiaryDates?.(projectId).includes(date)}
           onSaved={reload}
         />
       ) : (

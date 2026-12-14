@@ -8,6 +8,8 @@ interface HeaderProps {
   action?: React.ReactNode;
   /** A screen of the bottom bar: large title, no back arrow. */
   top?: boolean;
+  /** Title in the middle, as the boards draw the screens reached from another. */
+  centered?: boolean;
   /** The line under the title of a top screen. */
   subtitle?: React.ReactNode;
 }
@@ -26,8 +28,8 @@ const BackArrow: React.FC<{ to?: string }> = ({ to }) =>
  *
  * @example <ScreenHeader title="Tese" back="/projects" />
  */
-export const ScreenHeader: React.FC<HeaderProps> = ({ title, back, action, top, subtitle }) => (
-  <header className={`m-header${top ? ' m-header--top' : ''}`}>
+export const ScreenHeader: React.FC<HeaderProps> = ({ title, back, action, top, centered, subtitle }) => (
+  <header className={`m-header${top ? ' m-header--top' : ''}${centered ? ' m-header--centered' : ''}`}>
     {!top && <BackArrow to={back} />}
     <div className="m-header__heading">
       <h1 className="m-header__title">{title}</h1>

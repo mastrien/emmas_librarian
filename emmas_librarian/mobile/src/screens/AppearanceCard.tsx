@@ -14,6 +14,8 @@ const ACCENTS: { id: string; name: string; color: string }[] = [
 interface Choice<T extends string> {
   id: T;
   name: string;
+  /** A sample of the colour the choice gives, drawn over its name. */
+  sample?: string;
 }
 
 const Segmented = <T extends string>(props: {
@@ -32,6 +34,7 @@ const Segmented = <T extends string>(props: {
           aria-pressed={option.id === props.value}
           onClick={() => props.onChange(option.id)}
         >
+          {option.sample && <span className="m-segmented__sample" style={{ background: option.sample }} />}
           {option.name}
         </button>
       ))}
@@ -48,8 +51,8 @@ const ToneChoice: React.FC<{ look: Appearance; onChange: (patch: Partial<Appeara
       label="Tom do modo escuro"
       value={look.darkTone}
       options={[
-        { id: 'neutral', name: 'Grafite neutro' },
-        { id: 'warm', name: 'Grafite quente' },
+        { id: 'neutral', name: 'Grafite neutro', sample: '#1f2023' },
+        { id: 'warm', name: 'Grafite quente', sample: '#242120' },
       ]}
       onChange={(darkTone) => onChange({ darkTone })}
     />
@@ -58,8 +61,8 @@ const ToneChoice: React.FC<{ look: Appearance; onChange: (patch: Partial<Appeara
       label="Tom do modo claro"
       value={look.lightTone}
       options={[
-        { id: 'white', name: 'Branco' },
-        { id: 'warm', name: 'Branco quente' },
+        { id: 'white', name: 'Branco', sample: '#f8fafc' },
+        { id: 'warm', name: 'Branco quente', sample: '#f5f4ef' },
       ]}
       onChange={(lightTone) => onChange({ lightTone })}
     />
@@ -93,19 +96,24 @@ export const AppearanceCard: React.FC = () => {
   const { look, setLook } = useLook();
   const change = (patch: Partial<Appearance>) => setLook({ ...look, ...patch });
   return (
-    <section className="m-card">
-      <h2>Aparência</h2>
-      <Segmented
-        label="Modo"
-        value={look.mode}
-        options={[
-          { id: 'light', name: 'Claro' },
-          { id: 'dark', name: 'Escuro' },
-        ]}
-        onChange={(mode) => change({ mode })}
-      />
-      <ToneChoice look={look} onChange={change} />
-      <AccentChoice current={look.accent} onChange={(accent) => change({ accent })} />
-    </section>
+    <>
+      <section className="m-card">
+        <Segmented
+          label="Modo"
+          value={look.mode}
+          options={[
+            { id: 'light', name: 'Claro' },
+            { id: 'dark', name: 'Escuro' },
+          ]}
+          onChange={(mode) => change({ mode })}
+        />
+      </section>
+      <section className="m-card">
+        <ToneChoice look={look} onChange={change} />
+      </section>
+      <section className="m-card">
+        <AccentChoice current={look.accent} onChange={(accent) => change({ accent })} />
+      </section>
+    </>
   );
 };

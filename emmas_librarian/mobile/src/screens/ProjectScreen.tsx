@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { NavLink, useParams } from 'react-router-dom';
 import { ScreenHeader } from '../components';
-import { useReader } from '../session/SessionContext';
+import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { ArticlesTab } from './ArticlesTab';
 import { BottomNav } from './BottomNav';
@@ -46,7 +46,9 @@ const PartBody: React.FC<{ projectId: number; tab: TabId }> = ({ projectId, tab 
  */
 const LocalProjectScreen: React.FC<{ project?: ProjectRow; projectId: number; tab: TabId }> = (props) => {
   const { project, projectId, tab } = props;
-  const pending = project?.pendingChanges ?? 0;
+  const reader = useReader();
+  useWorkspace(); // redraws after a write, so the count below is the current one
+  const pending = project ? (reader.standingOf?.(projectId).pendingChanges ?? 0) : 0;
   useEffect(() => rememberProject(projectId), [projectId]);
   return (
     <main className="m-screen m-screen--nav">

@@ -1,0 +1,54 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { describePending } from '../describePending';
+import { LocalLibrary, type LibraryClock } from '../LocalLibrary';
+
+class CountingClock implements LibraryClock {
+  private counter = 0;
+  public now(): string {
+    return '2026-11-21T09:00:00.000Z';
+  }
+  public newUuid(): string {
+    this.counter += 1;
+    return `uuid-${this.counter}`;
+  }
+}
+
+let library: LocalLibrary;
+let project: string;
+
+const synced = (entity: 'projects' | 'articles', uuid: string, fields: Record<string, string | number | null>) =>
+  library.applyRemote([
+    { opId: `r-${uuid}`, deviceId: 'desktop', entity, uuid, kind: 'insert', fields, changedAt: 't' },
+  ]);
+
+beforeEach(() => {
+  library = LocalLibrary.empty('phone-1', new CountingClock());
+  project = 'p-1';
+  synced('projects', project, { name: 'Tese', deleted_at: null });
+  synced('articles', 'a-1', { project_id: project, title: 'Ansiedade', authors: 'Oliveira, M.', year: 2022 });
+});
+
+const lines = () => describePending(library).map(({ sign, label }) => `${sign} ${label}`);
+
+describe('describePending', () => {
+  it('has nothing to say when nothing waits', () => {
+    expect(lines()).toEqual([]);
+  });
+
+  it('names a diary page by its day and a mark by its article and page', () => {
+    library.create('project_diary', { project_id: project, entry_date: '2026-11-21', content: 'x' });
+    library.create('highlights', { article_id: 'a-1', position_data: '{"boundingRect":{"pageNumber":6}}' });
+
+    expect(lines()).toEqual(['+ Página do diário · 21 de novembro', '+ Marcação nova · Oliveira 2022, p. 6']);
+  });
+
+  it('tells a change from a removal, and still names what was removed', () => {
+    const link = library.create('project_documents', { project_id: project, title: 'Trello' });
+    library.confirm(library.pendingOperations().map((operation) => operation.opId));
+
+    library.update('project_documents', link.uuid, { title: 'Quadro' });
+    library.remove('project_documents', link.uuid);
+
+    expect(lines()).toEqual(['~ Link alterado · Quadro', '− Excluir link · Quadro']);
+  });
+});

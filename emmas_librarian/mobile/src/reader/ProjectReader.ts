@@ -78,6 +78,8 @@ export interface ProjectReader {
   /** Bytes of the PDF kept on the phone, or null when there is none; only the phone's own library knows. */
   pdfSize?(articleId: number): Promise<number | null>;
   listDiary(projectId: number): Promise<DiaryEntry[]>;
+  /** Dates whose diary page was written here and still waits for the computer. */
+  pendingDiaryDates?(projectId: number): string[];
   listDocuments(projectId: number): Promise<ProjectDocument[]>;
   listCategories(projectId: number): Promise<ProjectCategory[]>;
   listArticleCategories(articleId: number): Promise<ArticleCategory[]>;

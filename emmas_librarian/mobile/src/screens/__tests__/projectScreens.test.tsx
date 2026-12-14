@@ -183,10 +183,10 @@ describe('ProjectScreen: diary, one page at a time', () => {
   it("saves today's page and keeps the confirmation on screen", async () => {
     renderLibrary(reader, '/projects/1/diary');
     const editor = await screen.findByLabelText('Página de hoje');
-    expect(screen.getByRole('button', { name: 'Salvar página' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
 
     fireEvent.change(editor, { target: { value: 'Do celular.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(reader.written).toEqual([`saveDiaryEntry(1, ${TODAY}, Do celular.)`]));
     expect(await screen.findByLabelText('Página de hoje')).toHaveValue('Do celular.');
@@ -204,7 +204,7 @@ describe('ProjectScreen: diary, one page at a time', () => {
     renderLibrary(reader, '/projects/1/diary');
     fireEvent.change(await screen.findByLabelText('Página de hoje'), { target: { value: 'Rascunho' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(await screen.findByText('Não foi possível salvar. Tente de novo.')).toBeInTheDocument();
     expect(screen.getByLabelText('Página de hoje')).toHaveValue('Rascunho');
@@ -217,7 +217,7 @@ describe('ProjectScreen: diary, one page at a time', () => {
 
     expect((await screen.findByText('importante')).tagName).toBe('STRONG');
     expect(screen.queryByLabelText('Página de hoje')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Salvar página' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
   });
 
   it('says when the diary of a file is empty', async () => {

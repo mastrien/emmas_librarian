@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Await, Empty, ScreenHeader } from '../components';
 import { useReader, useSession, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
@@ -70,7 +71,11 @@ const SourceNote: React.FC = () => {
   const reader = useReader();
   const { status } = useWorkspace();
   if (reader.source === 'local' && !status?.pairedTo)
-    return <p className="m-source">Pareie com o computador em Ajustes para sincronizar.</p>;
+    return (
+      <p className="m-source">
+        <Link to="/sync">Pareie com o computador</Link> para sincronizar.
+      </p>
+    );
   if (reader.source === 'desktop') return <p className="m-source">Biblioteca do computador, ao vivo.</p>;
   if (reader.source === 'file') return <p className="m-source">Arquivo aberto neste aparelho, somente leitura.</p>;
   return null;
