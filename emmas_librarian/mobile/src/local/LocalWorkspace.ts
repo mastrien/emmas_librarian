@@ -49,7 +49,6 @@ export interface WorkspaceStatus {
  */
 export class LocalWorkspace {
   public readonly reader: LocalProjectReader;
-  private lastSyncAt: string | null = null;
   private lastError: string | null = null;
   private syncing = false;
   private readonly listeners = new Set<() => void>();
@@ -78,7 +77,7 @@ export class LocalWorkspace {
       pairedTo: this.desktop?.deviceName ?? null,
       verificationCode: this.desktop?.verificationCode ?? null,
       pendingChanges: this.library.state.outbox.length,
-      lastSyncAt: this.lastSyncAt,
+      lastSyncAt: this.library.state.lastSyncAt ?? null,
       lastError: this.lastError,
       syncing: this.syncing,
     };
@@ -118,7 +117,7 @@ export class LocalWorkspace {
     this.changed();
     try {
       const report = await client.sync();
-      this.lastSyncAt = this.env.clock.now();
+      this.library.recordSync(this.env.clock.now());
       this.lastError = null;
       return report;
     } catch (error) {

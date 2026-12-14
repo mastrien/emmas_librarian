@@ -49,6 +49,12 @@ export class LocalLibrary {
     return findByUuid(this.state, entity, uuid);
   }
 
+  /** Saved with the library, so the app still says when the last exchange was after it is closed. */
+  public recordSync(at: string): void {
+    this.state.lastSyncAt = at;
+    this.onChange();
+  }
+
   /** A project that lives only on this phone. */
   public createOwnProject(name: string): LocalRow {
     const row = this.insertRow('projects', { name, created_at: this.clock.now(), deleted_at: null });

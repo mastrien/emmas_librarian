@@ -39,6 +39,8 @@ export interface LibraryState {
   outbox: OutboxEntry[];
   /** Decisions already processed, to be told to the computer on the next sync. */
   processed: string[];
+  /** When the last exchange with the computer ended; absent in copies saved before it was kept. */
+  lastSyncAt?: string | null;
 }
 
 function perEntity<T>(make: () => T): { [entity in SyncedEntity]: T } {
@@ -57,5 +59,6 @@ export function emptyState(deviceId: string): LibraryState {
     origins: {},
     outbox: [],
     processed: [],
+    lastSyncAt: null,
   };
 }
