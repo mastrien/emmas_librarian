@@ -72,7 +72,7 @@ async function pairFromSettings(): Promise<void> {
   await goToSettings();
   fireEvent.change(screen.getByLabelText('Código de pareamento'), { target: { value: await desktop.pairingText() } });
   fireEvent.click(screen.getByRole('button', { name: 'Parear' }));
-  await screen.findByText(/Pareado com Pixel of Ana/);
+  await screen.findByText(/Pareado com o computador/);
 }
 
 describe('opening', () => {
@@ -179,7 +179,7 @@ describe('unpairing', () => {
     await pairFromSettings();
     fireEvent.click(screen.getByRole('button', { name: 'Desparear e apagar os dados deste celular' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByText(/Pareado com Pixel of Ana/)).toBeInTheDocument();
+    expect(screen.getByText(/Pareado com o computador/)).toBeInTheDocument();
   });
 });
 
@@ -238,7 +238,7 @@ describe('the projects screen', () => {
     expect(await screen.findByRole('link', { name: /Mestrado/ })).toHaveTextContent(
       '1 artigo0 PDFs offline0 marcações',
     );
-    expect(screen.getByText(/Em dia com Pixel of Ana/)).toBeInTheDocument();
+    expect(screen.getByText(/Em dia com o computador/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sincronização' })).toHaveAttribute('href', '#/settings');
   });
 

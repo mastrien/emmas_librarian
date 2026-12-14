@@ -16,9 +16,7 @@ const Alert: React.FC<{ text: string | null }> = ({ text }) =>
 
 const SyncSummary: React.FC<{ status: WorkspaceStatus }> = ({ status }) => (
   <>
-    <p>
-      Pareado com {status.pairedTo}. Última troca: {when(status.lastSyncAt)}.
-    </p>
+    <p>Pareado com o computador. Última troca: {when(status.lastSyncAt)}.</p>
     {status.verificationCode && (
       <p>
         Código de verificação: <code className="m-code">{status.verificationCode}</code>

@@ -8,8 +8,9 @@ function standingText(status: WorkspaceStatus): { text: string; tone: 'ok' | 'wa
   if (!status.pairedTo) return { text: 'Biblioteca só neste celular', tone: 'off' };
   if (status.lastError) return { text: 'A última troca falhou', tone: 'waiting' };
   if (status.pendingChanges > 0) return { text: `${status.pendingChanges} aguardando o computador`, tone: 'waiting' };
-  if (!status.lastSyncAt) return { text: `Pareado com ${status.pairedTo}`, tone: 'off' };
-  return { text: `Em dia com ${status.pairedTo} · ${agoLabel(status.lastSyncAt)}`, tone: 'ok' };
+  if (!status.lastSyncAt) return { text: 'Pareado com o computador', tone: 'off' };
+  // The computer never sends its name: `pairedTo` is the name this phone paired under.
+  return { text: `Em dia com o computador · ${agoLabel(status.lastSyncAt)}`, tone: 'ok' };
 }
 
 /** @example <SyncStatusLine status={status} /> */
