@@ -13,6 +13,8 @@ import {
   type MatrixCell,
   type MatrixOrder,
 } from './categoriesTab/categoryMatrix';
+import { CategoryChartsGrid } from './categoriesTab/CategoryChartsGrid';
+import { categoryCharts } from './overview/categoryCharts';
 import './categoriesTab/categoriesTab.css';
 
 interface ProjectCategoriesTabProps {
@@ -113,6 +115,12 @@ const ORDER_OPTIONS = [
   { value: 'project' as const, label: 'Ordem do projeto' },
 ];
 
+const VIEW_OPTIONS = [
+  { value: 'table' as const, label: 'Tabela' },
+  { value: 'charts' as const, label: 'Gráficos' },
+];
+type CategoriesView = (typeof VIEW_OPTIONS)[number]['value'];
+
 const MatrixBar: React.FC<{
   query: string;
   onQuery: (q: string) => void;
@@ -149,18 +157,38 @@ const NoCategories: React.FC<{ onManage: () => void }> = ({ onManage }) => (
 );
 
 /**
- * Categories as a matrix (board 156): one column per category with its kind and how many articles have it, one row
- * per non-archived article; a click on a cell edits it in place. Filter by title; filled rows first or the project
- * order.
+ * The categories screen: the matrix, or the charts of its answers (Arca 422).
  *
  * @example <ProjectCategoriesTab projectCategories={cats} articleCategories={values} nonArchivedArticles={a} … />
  */
 export const ProjectCategoriesTab: React.FC<ProjectCategoriesTabProps> = (props) => {
+  const [view, setView] = useState<CategoriesView>('table');
+  const { projectCategories: categories, articleCategories: values, nonArchivedArticles: articles } = props;
+  if (categories.length === 0) return <NoCategories onManage={props.onManageCategories} />;
+  return (
+    <div className="categories-matrix">
+      <SegmentedControl label="Visualização" options={VIEW_OPTIONS} value={view} onChange={setView} />
+      {view === 'table' ? (
+        <CategoriesMatrix {...props} />
+      ) : (
+        <CategoryChartsGrid charts={categoryCharts(categories, values, articles)} />
+      )}
+    </div>
+  );
+};
+
+/**
+ * Categories as a matrix (board 156): one column per category with its kind and how many articles have it, one row
+ * per non-archived article; a click on a cell edits it in place. Filter by title; filled rows first or the project
+ * order.
+ *
+ * @example <CategoriesMatrix projectCategories={cats} articleCategories={values} nonArchivedArticles={a} … />
+ */
+const CategoriesMatrix: React.FC<ProjectCategoriesTabProps> = (props) => {
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<MatrixOrder>('filled-first');
   const [editing, setEditing] = useState<string | null>(null);
   const { projectCategories: categories, articleCategories: values, nonArchivedArticles: articles } = props;
-  if (categories.length === 0) return <NoCategories onManage={props.onManageCategories} />;
   const rows = matrixRows(articles, values, categories, { query, order });
   const withAny = articles.filter((a) => filledCategories(values, a.id, categories) > 0).length;
   const saved = () => {
@@ -168,7 +196,7 @@ export const ProjectCategoriesTab: React.FC<ProjectCategoriesTabProps> = (props)
     props.onCategorySaved?.();
   };
   return (
-    <div className="categories-matrix">
+    <>
       <MatrixBar
         query={query}
         onQuery={setQuery}
@@ -203,6 +231,6 @@ export const ProjectCategoriesTab: React.FC<ProjectCategoriesTabProps> = (props)
         </table>
         {rows.length === 0 && <p className="matrix-no-rows">Nenhum artigo encontrado.</p>}
       </div>
-    </div>
+    </>
   );
 };

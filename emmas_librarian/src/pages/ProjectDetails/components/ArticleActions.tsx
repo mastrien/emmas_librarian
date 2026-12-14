@@ -4,8 +4,7 @@ import { useProjectService } from '../../../contexts/ServicesContext';
 import { exportWithFeedback } from '../../../utils/exportWithFeedback';
 import { ToolbarMenu, type ToolbarMenuItem } from './toolbar/ToolbarMenu';
 import './toolbar/projectToolbar.css';
-import { ExportProjectDialog } from './ExportProjectDialog';
-import type { ProjectExportSelection } from '../../../types/projectExport';
+import { ExportPackageDialog } from './ExportPackageDialog';
 import { useDialogs, type Dialogs } from '../../../components/common/dialogs/DialogProvider';
 
 export interface ArticleActionsProps {
@@ -63,11 +62,6 @@ export const ArticleActions: React.FC<ArticleActionsProps> = (props) => {
   const projectService = useProjectService();
   const { inform } = useDialogs();
   const [choosing, setChoosing] = useState(false);
-  const exportPackage = (selection: ProjectExportSelection) => {
-    setChoosing(false);
-    const save = () => projectService.exportProject(props.projectId, selection);
-    void exportWithFeedback(save, 'Pacote .emmapcarc', inform);
-  };
   return (
     <>
       <ToolbarMenu
@@ -92,7 +86,7 @@ export const ArticleActions: React.FC<ArticleActionsProps> = (props) => {
         onMouseEnter={props.handleAddMenuMouseEnter}
         onMouseLeave={props.handleAddMenuMouseLeave}
       />
-      {choosing && <ExportProjectDialog onExport={exportPackage} onClose={() => setChoosing(false)} />}
+      {choosing && <ExportPackageDialog projectId={props.projectId} onClose={() => setChoosing(false)} />}
     </>
   );
 };

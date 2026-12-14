@@ -4,6 +4,8 @@ import type { ProjectArticleCategory } from '../categoriesTab/categoryCells';
 import type { RankedCount } from './overviewNumbers';
 
 export interface CategoryChart {
+  /** Names the chart in the choice of what to export; two categories may share a title. */
+  key: string;
   title: string;
   rows: RankedCount[];
 }
@@ -36,6 +38,7 @@ export function categoryCharts(
 ): CategoryChart[] {
   return categories
     .map((category) => ({
+      key: `category-${category.id}`,
       title: category.name,
       rows: rankedAnswers(articles.flatMap((article) => answersOf(values, article, category))),
     }))

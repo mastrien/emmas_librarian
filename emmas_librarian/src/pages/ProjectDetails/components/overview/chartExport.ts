@@ -50,23 +50,35 @@ function rankedChart(title: string, rows: RankedCount[], top: number): { svg: st
   return { svg: heading(top + 12, title) + lines.join(''), height: 36 + rows.length * 22 + 16 };
 }
 
+/** The charts of the articles themselves, which every project has. */
+export const ARTICLE_CHARTS = [
+  { key: 'years', title: 'Artigos por ano' },
+  { key: 'bases', title: 'Bases de origem' },
+  { key: 'publishers', title: 'Editoras' },
+] as const;
+
 /**
  * The overview's charts (articles per year, per base and per publisher) and one per structured category, as one SVG
- * document.
+ * document. With `chosen`, only the charts whose keys are in it.
  *
- * @example chartsSvg(articles).startsWith('<svg') // true
+ * @example chartsSvg(articles, [], new Set(['years'])).startsWith('<svg') // true
  */
-export function chartsSvg(articles: Article[], categories: CategoryChart[] = []): string {
+export function chartsSvg(articles: Article[], categories: CategoryChart[] = [], chosen?: ReadonlySet<string>): string {
   const parts: { svg: string; height: number }[] = [];
   let top = 16;
-  const add = (part: { svg: string; height: number }) => {
+  const add = (key: string, draw: (at: number) => { svg: string; height: number }) => {
+    if (chosen && !chosen.has(key)) return;
+    const part = draw(top);
     parts.push({ svg: `<g transform="translate(16 0)">${part.svg}</g>`, height: part.height });
     top += part.height + 16;
   };
-  add(yearChart(articles, top));
-  add(rankedChart('Bases de origem', articlesPerBase(articles), top));
-  add(rankedChart('Editoras', articlesPerPublisher(articles).slice(0, PUBLISHERS_SHOWN), top));
-  for (const chart of categories) add(rankedChart(chart.title, chart.rows, top));
+  const [years, bases, publishers] = ARTICLE_CHARTS;
+  add(years.key, (at) => yearChart(articles, at));
+  add(bases.key, (at) => rankedChart(bases.title, articlesPerBase(articles), at));
+  add(publishers.key, (at) =>
+    rankedChart(publishers.title, articlesPerPublisher(articles).slice(0, PUBLISHERS_SHOWN), at),
+  );
+  for (const chart of categories) add(chart.key, (at) => rankedChart(chart.title, chart.rows, at));
   const body = parts.map((p) => p.svg).join('');
   const attrs = `xmlns="http://www.w3.org/2000/svg" width="${WIDTH + 32}" height="${top}" viewBox="0 0 ${WIDTH + 32} ${top}"`;
   return `<svg ${attrs} font-family="Inter, Segoe UI, sans-serif"><rect width="100%" height="100%" fill="#ffffff"/>${body}</svg>`;

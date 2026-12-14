@@ -19,11 +19,17 @@ function renderButton(service = FakeProjectService.create()) {
   return service;
 }
 
+// The button asks which charts first; this takes the window as it opens.
+async function exportAll() {
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos…' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Exportar \d+$/ }));
+}
+
 describe('ExportChartsButton', () => {
   it('saves the charts as an SVG file and says it was done', async () => {
     const service = renderButton();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos' }));
+    await exportAll();
 
     await waitFor(() => expect(service.saveExportedFile).toHaveBeenCalledOnce());
     const [content, name] = service.saveExportedFile.mock.calls[0];
@@ -40,7 +46,7 @@ describe('ExportChartsButton', () => {
     ]);
     renderButton(service);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos' }));
+    await exportAll();
 
     await waitFor(() => expect(service.saveExportedFile).toHaveBeenCalledOnce());
     expect(service.saveExportedFile.mock.calls[0][0]).toContain('>Usa ERA5</text>');
@@ -52,7 +58,7 @@ describe('ExportChartsButton', () => {
     service.saveExportedFile.mockResolvedValue(false);
     renderButton(service);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos' }));
+    await exportAll();
 
     await waitFor(() => expect(service.saveExportedFile).toHaveBeenCalled());
     expect(screen.queryByText('Gráficos exportados em SVG.')).not.toBeInTheDocument();
@@ -63,8 +69,31 @@ describe('ExportChartsButton', () => {
     service.saveExportedFile.mockRejectedValue(new Error('disco cheio'));
     renderButton(service);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos' }));
+    await exportAll();
 
     expect(await screen.findByText(/disco cheio/)).toBeInTheDocument();
+  });
+
+  it('saves only the charts left marked', async () => {
+    const service = renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos…' }));
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Editoras' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar 2' }));
+
+    await waitFor(() => expect(service.saveExportedFile).toHaveBeenCalledOnce());
+    expect(service.saveExportedFile.mock.calls[0][0]).toContain('Bases de origem');
+    expect(service.saveExportedFile.mock.calls[0][0]).not.toContain('Editoras');
+  });
+
+  it('has nothing to export with every chart unmarked, and marks them all again', async () => {
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar gráficos…' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Desmarcar todos' }));
+    expect(screen.getByRole('button', { name: 'Exportar 0' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar todos' }));
+
+    expect(screen.getByRole('button', { name: 'Exportar 3' })).toBeEnabled();
   });
 });

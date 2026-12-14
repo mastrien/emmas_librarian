@@ -20,6 +20,7 @@ describe('categoryCharts', () => {
 
     expect(charts).toEqual([
       {
+        key: 'category-1',
         title: 'Método',
         rows: [
           { name: 'RF', count: 2 },
@@ -27,6 +28,7 @@ describe('categoryCharts', () => {
         ],
       },
       {
+        key: 'category-2',
         title: 'Usa ERA5',
         rows: [
           { name: 'Não', count: 1 },

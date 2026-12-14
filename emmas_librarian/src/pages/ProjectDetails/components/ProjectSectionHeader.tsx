@@ -10,6 +10,7 @@ import { ProjectNameActions, ProjectNameTitle } from './ProjectNameTitle';
 import { articlesSubtitle, countSubtitle, overviewSubtitle } from './sectionSubtitles';
 import { CategoriesExportMenu } from './categoriesTab/CategoriesExportMenu';
 import { ExportChartsButton } from './overview/ExportChartsButton';
+import { ExportProjectButton } from './overview/ExportProjectButton';
 
 export interface ProjectSectionHeaderProps {
   section: ProjectSection;
@@ -31,6 +32,7 @@ const OverviewHeader: React.FC<ProjectSectionHeaderProps> = ({ project, articles
     subtitle={overviewSubtitle(project, articles.length)}
     actions={
       <>
+        <ExportProjectButton projectId={project.id} />
         <ExportChartsButton projectId={project.id} articles={articles} />
         {!actions.isEditingName && (
           <ProjectNameActions onRename={() => actions.setIsEditingName(true)} onDelete={actions.deleteProject} />
@@ -41,7 +43,12 @@ const OverviewHeader: React.FC<ProjectSectionHeaderProps> = ({ project, articles
 );
 
 // Board 156: the matrix explains itself in the subtitle; export and the one primary action on the right.
-const CategoriesHeader: React.FC<ProjectSectionHeaderProps> = ({ project, categoryCount, onManageCategories }) => (
+const CategoriesHeader: React.FC<ProjectSectionHeaderProps> = ({
+  project,
+  articles,
+  categoryCount,
+  onManageCategories,
+}) => (
   <PageHeader
     title="Categorias e extrações"
     subtitle={
@@ -52,6 +59,9 @@ const CategoriesHeader: React.FC<ProjectSectionHeaderProps> = ({ project, catego
     actions={
       <>
         <CategoriesExportMenu projectId={project.id} />
+        {categoryCount > 0 && (
+          <ExportChartsButton projectId={project.id} articles={articles} className="btn-secondary toolbar-button" />
+        )}
         <button onClick={onManageCategories} className="btn-primary toolbar-button" title="Criar e editar categorias">
           <Tag size={18} /> Gerenciar categorias
         </button>
