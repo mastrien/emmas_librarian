@@ -164,8 +164,9 @@ export class ProjectRepository {
 
   getProjectCategories(projectId: number): ProjectCategory[] {
     const cats = this.db
-      // Creation order, so a template's categories and options read back in the order the template lists them (#46).
-      .prepare('SELECT * FROM project_categories WHERE project_id = ? ORDER BY id')
+      // The dragged order (Arca 202). The ones never dragged have no position and follow in creation order, so a
+      // template's categories and options read back in the order the template lists them (#46).
+      .prepare('SELECT * FROM project_categories WHERE project_id = ? ORDER BY position IS NULL, position, id')
       .all(projectId) as ProjectCategory[];
 
     for (const cat of cats) {
@@ -177,6 +178,16 @@ export class ProjectRepository {
       }
     }
     return cats;
+  }
+
+  /**
+   * Saves the order of a project's categories as the ids are listed; ids of other projects are ignored.
+   *
+   * @example repo.reorderProjectCategories(3, [9, 7, 8])
+   */
+  reorderProjectCategories(projectId: number, orderedIds: number[]): void {
+    const place = this.db.prepare('UPDATE project_categories SET position = ? WHERE id = ? AND project_id = ?');
+    this.db.transaction(() => orderedIds.forEach((id, position) => place.run(position, id, projectId)))();
   }
 
   createProjectCategory(projectId: number, name: string, type: CategoryKind, options?: CategoryOptionsInput): number {

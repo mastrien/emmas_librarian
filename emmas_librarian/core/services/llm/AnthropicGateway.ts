@@ -1,3 +1,4 @@
+import { aiSignal } from './aiRequests';
 import type { LLMProviderGateway } from './LLMProviderGateway';
 
 export class AnthropicGateway implements LLMProviderGateway {
@@ -7,6 +8,7 @@ export class AnthropicGateway implements LLMProviderGateway {
     if (!this.apiKey) throw new Error('Chave de API da Anthropic não configurada.');
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: aiSignal(),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': this.apiKey,

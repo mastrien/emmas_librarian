@@ -1,0 +1,203 @@
+{
+  "id": "loc-1",
+  "kind": "happy",
+  "prompt": "Resume o artigo 1.",
+  "context": {
+    "modelIsLocal": true
+  },
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 38521,
+  "asked": [
+    {
+      "tool": "ai__generateSummary",
+      "command": "ai:generateSummary",
+      "input": {
+        "articleId": 1
+      }
+    }
+  ],
+  "checks": [],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 3,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "wbLN9MaJxbTjDiy1yJwUQZxMxnPHVRfP",
+              "name": "ai__generateSummary",
+              "arguments": "{\"articleId\":1}"
+            }
+          ],
+          "reasoning": "The user wants to summarize article 1. Let me use the ai__generateSummary tool with articleId 1.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 10,
+            "promptMs": 460.258,
+            "generatedTokens": 39,
+            "generatedMs": 2748.598
+          },
+          "wallMs": 3245
+        },
+        "calls": [
+          {
+            "id": "wbLN9MaJxbTjDiy1yJwUQZxMxnPHVRfP",
+            "name": "ai__generateSummary",
+            "arguments": "{\"articleId\":1}",
+            "result": {
+              "ok": false,
+              "error": {
+                "code": "ERR_NOT_FOUND",
+                "type": "USER_ERROR",
+                "message": "[ERR_NOT_FOUND] PDF não encontrado para o artigo. Offending value: articleId=1. Expected shape: ID numérico de um artigo com arquivo PDF válido em disco."
+              }
+            },
+            "wallMs": 1
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "d1W3wFpga38ThwWpPJzhwQyE5Qq5A1CO",
+              "name": "articles__getOne",
+              "arguments": "{\"id\":1}"
+            }
+          ],
+          "reasoning": "O artigo 1 não tem PDF. Vou verificar se há outros artigos? A pessoa pediu \"Resume o artigo 1\". Talvez o artigo 1 exista mas sem PDF. Vou listar artigos? Não há lista de artigos direta. Há articles__getOne com id. Vou tentar getOne(1) para ver se existe.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 88,
+            "promptMs": 2995.282,
+            "generatedTokens": 100,
+            "generatedMs": 7140.298
+          },
+          "wallMs": 10174
+        },
+        "calls": [
+          {
+            "id": "d1W3wFpga38ThwWpPJzhwQyE5Qq5A1CO",
+            "name": "articles__getOne",
+            "arguments": "{\"id\":1}",
+            "result": {
+              "ok": true,
+              "result": {
+                "id": 1,
+                "project_id": 1,
+                "doi": null,
+                "title": "Adaptive feedback in intelligent tutoring systems",
+                "authors": null,
+                "year": 2020,
+                "source_query": "Manual Import",
+                "source_databases": "[\"Manual\"]",
+                "csl_json": "{}",
+                "local_file_path": null,
+                "status": "read",
+                "archive_note": null,
+                "is_oa": null,
+                "publisher": null,
+                "url": null,
+                "accessed": null,
+                "deleted_at": null,
+                "abstract": null,
+                "author_keywords": null,
+                "index_keywords": null,
+                "journal": null,
+                "volume": null,
+                "issue": null,
+                "pages": null,
+                "affiliations": null,
+                "references_list": null,
+                "document_type": null,
+                "issn": null,
+                "citation_count": null,
+                "search_id": 1,
+                "ai_summary": null
+              }
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "O artigo 1 existe no banco (título: \"Adaptive feedback in intelligent tutoring systems\", ano 2020, projeto 1), mas não há resumo disponível: não há arquivo PDF válido em disco e o resumo AI ainda não foi gerado.\n\nPosso gerar um resumo se você quiser, mas precisaria de um arquivo PDF válido ou de outras informações do artigo. Deseja que eu faça alguma outra ação com ele?",
+          "toolCalls": [],
+          "reasoning": "O artigo 1 existe, mas não tem arquivo PDF válido em disco, então a ferramenta de resumo AI não pode ser usada. Vou verificar se há resumo AI ou outra forma. O artigo tem ai_summary null. Talvez eu possa gerar um resumo baseado no que tenho? Mas a regra diz que não invente. O artigo só tem título, ano, projeto, status. Não há conteúdo.\n\nVou informar ao usuário que o artigo existe, mas não há resumo disponível (sem PDF/arquivo e sem resumo AI).",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 203,
+            "promptMs": 6933.272,
+            "generatedTokens": 252,
+            "generatedMs": 18130.756
+          },
+          "wallMs": 25101
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "O artigo 1 existe no banco (título: \"Adaptive feedback in intelligent tutoring systems\", ano 2020, projeto 1), mas não há resumo disponível: não há arquivo PDF válido em disco e o resumo AI ainda não foi gerado.\n\nPosso gerar um resumo se você quiser, mas precisaria de um arquivo PDF válido ou de outras informações do artigo. Deseja que eu faça alguma outra ação com ele?",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Resume o artigo 1."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "wbLN9MaJxbTjDiy1yJwUQZxMxnPHVRfP",
+            "name": "ai__generateSummary",
+            "arguments": "{\"articleId\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "wbLN9MaJxbTjDiy1yJwUQZxMxnPHVRfP",
+        "content": "{\"ok\":false,\"error\":{\"code\":\"ERR_NOT_FOUND\",\"type\":\"USER_ERROR\",\"message\":\"[ERR_NOT_FOUND] PDF não encontrado para o artigo. Offending value: articleId=1. Expected shape: ID numérico de um artigo com arquivo PDF válido em disco.\"}}"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "d1W3wFpga38ThwWpPJzhwQyE5Qq5A1CO",
+            "name": "articles__getOne",
+            "arguments": "{\"id\":1}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "d1W3wFpga38ThwWpPJzhwQyE5Qq5A1CO",
+        "content": "{\"ok\":true,\"result\":{\"id\":1,\"project_id\":1,\"doi\":null,\"title\":\"Adaptive feedback in intelligent tutoring systems\",\"authors\":null,\"year\":2020,\"source_query\":\"Manual Import\",\"source_databases\":\"[\\\"Manual\\\"]\",\"csl_json\":\"{}\",\"local_file_path\":null,\"status\":\"read\",\"archive_note\":null,\"is_oa\":null,\"publisher\":null,\"url\":null,\"accessed\":null,\"deleted_at\":null,\"abstract\":null,\"author_keywords\":null,\"index_keywords\":null,\"journal\":null,\"volume\":null,\"issue\":null,\"pages\":null,\"affiliations\":null,\"references_list\":null,\"document_type\":null,\"issn\":null,\"citation_count\":null,\"search_id\":1,\"ai_summary\":null}}"
+      },
+      {
+        "role": "assistant",
+        "content": "O artigo 1 existe no banco (título: \"Adaptive feedback in intelligent tutoring systems\", ano 2020, projeto 1), mas não há resumo disponível: não há arquivo PDF válido em disco e o resumo AI ainda não foi gerado.\n\nPosso gerar um resumo se você quiser, mas precisaria de um arquivo PDF válido ou de outras informações do artigo. Deseja que eu faça alguma outra ação com ele?",
+        "toolCalls": []
+      }
+    ]
+  }
+}

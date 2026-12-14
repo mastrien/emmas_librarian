@@ -1,4 +1,4 @@
-import { ipcMain, app, dialog } from 'electron';
+import { ipcMain, app, dialog, BrowserWindow } from 'electron';
 import path from 'path';
 import { DatabaseAdapter } from '../../../core/database/DatabaseAdapter';
 import { buildLibraryCommands } from '../../../core/commands/libraryCommands';
@@ -9,6 +9,7 @@ import { NoopAppUpdater } from '../services/NoopAppUpdater';
 import type { IAppUpdater } from '../services/UpdateTypes';
 import { SafeStorageSecretStore } from '../ports/SafeStorageSecretStore';
 import { NativeFilePicker, type FilePicker } from '../ports/FilePicker';
+import { PRINT_WINDOW, printHtmlWith } from '../ports/htmlPdf';
 import { electronAppRuntime } from '../ports/electronAppRuntime';
 import { scheduleStartupBackup } from '../startupBackup';
 import { exposeCommandsOverIpc } from './exposeCommandsOverIpc';
@@ -78,7 +79,11 @@ function registerLibraryServices(db: DatabaseAdapter, paths: AppPaths, deps?: Ip
   scheduleStartupBackup(autoBackups);
   exposeCommandsOverIpc(ipcMain, commands, picker);
   registerWindowHandlers(ipcMain);
-  registerDialogHandlers(ipcMain, picker);
+  registerDialogHandlers(
+    ipcMain,
+    picker,
+    printHtmlWith(() => new BrowserWindow(PRINT_WINDOW)),
+  );
   registerExternalDocumentHandlers(ipcMain);
   const remoteAccess = lanAccessFor(db, paths, commands);
   registerRemoteAccessHandlers(ipcMain, remoteAccess);

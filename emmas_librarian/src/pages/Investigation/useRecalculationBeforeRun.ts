@@ -1,3 +1,4 @@
+import { isAiCancelled } from '../../utils/aiCancel';
 import { useState } from 'react';
 import { useProjectService } from '../../contexts/ServicesContext';
 import type { AskIndexPlan } from '../../types';
@@ -34,12 +35,15 @@ export function useRecalculationBeforeRun() {
   const confirm = async () => {
     if (!pending) return;
     setRunning(true);
+    let cancelled = false;
     await service.indexAskMissing({ articleIds: pending.articleIds }, pending.plan.sizeChanged).catch((err) => {
+      cancelled = isAiCancelled(err);
       console.error(JSON.stringify({ event: 'index_recalculation_failed', error: String(err) }));
     });
     setRunning(false);
     setPending(null);
-    pending.run();
+    // Cancelling the recalculation cancels the investigation that was waiting for it.
+    if (!cancelled) pending.run();
   };
 
   return { plan: pending?.plan ?? null, checking, running, check, confirm, dismiss: () => setPending(null) };

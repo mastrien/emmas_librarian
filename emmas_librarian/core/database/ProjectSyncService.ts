@@ -3,7 +3,9 @@ import fs from 'fs';
 import { DatabaseAdapter } from './DatabaseAdapter';
 import type { AppPaths } from '../ports/AppPaths';
 import { writeArchive } from './backup/archiveFile';
-import { readProjectRows, type ProjectRows } from './backup/projectRows';
+import { readOptionalRows, readProjectRows, type ProjectRows } from './backup/projectRows';
+import { selectProjectRows } from './backup/projectSelection';
+import { DEFAULT_EXPORT_SELECTION, type ProjectExportSelection } from '../../src/types/projectExport';
 import { insertProjectRows } from './backup/projectImport';
 import { assertReadableProjectFormat, PROJECT_FORMAT_VERSION } from './backup/projectFileFormat';
 
@@ -37,11 +39,14 @@ export class ProjectSyncService {
     private paths: AppPaths,
   ) {}
 
-  /** Writes the project to `filePath` and returns it. */
-  public async exportProject(projectId: number, filePath: string): Promise<string> {
+  /** Writes the chosen packages of the project to `filePath` and returns it; without a choice, what always went. */
+  public async exportProject(
+    projectId: number,
+    filePath: string,
+    selection = DEFAULT_EXPORT_SELECTION,
+  ): Promise<string> {
     try {
-      const rows = readProjectRows(this.dbAdapter.getDB(), projectId, { includeGlobalQuestionSets: true });
-      if (!rows) throw new Error(`Projeto não encontrado (id ${projectId})`);
+      const rows = this.chosenRows(projectId, selection);
       const zip = new AdmZip();
       zip.addFile('project.json', Buffer.from(projectJsonOf(rows), 'utf-8'));
       addStoredFiles(zip, rows.articles, PDF_FOLDER);
@@ -52,6 +57,15 @@ export class ProjectSyncService {
       console.error('Erro ao exportar:', err);
       throw err;
     }
+  }
+
+  private chosenRows(projectId: number, selection: ProjectExportSelection): ProjectRows {
+    const db = this.dbAdapter.getDB();
+    const rows = readProjectRows(db, projectId, { includeGlobalQuestionSets: true });
+    if (!rows) throw new Error(`Projeto não encontrado (id ${projectId})`);
+    // A partial choice (from a terminal) changes only what it names.
+    const whole = { ...DEFAULT_EXPORT_SELECTION, ...selection };
+    return selectProjectRows({ ...rows, ...readOptionalRows(db, projectId) }, whole);
   }
 
   /** Imports a .emmapcarc as a new "<name> (Importado)" project and returns its id. */

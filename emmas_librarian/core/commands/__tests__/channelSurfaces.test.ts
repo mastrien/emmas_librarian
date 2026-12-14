@@ -22,7 +22,7 @@ describe('channel surfaces', () => {
     expect(surfaceOf(channel)).toBe(surface);
   });
 
-  it('offers a CLI everything but dialogs, the updater, opening outside the app, the LAN controls and the PDF reader', () => {
+  it('offers a CLI everything but dialogs, the updater, opening outside the app, the LAN controls, cancelling AI and the PDF reader', () => {
     const guiOnly = Object.values(IpcChannel).filter((channel) => !cliChannels().includes(channel));
 
     expect(guiOnly.sort()).toEqual(
@@ -30,6 +30,7 @@ describe('channel surfaces', () => {
         IpcChannel.DIALOG_OPEN_FILE,
         IpcChannel.DIALOG_OPEN_MULTIPLE_FILES,
         IpcChannel.DIALOG_SAVE_FILE,
+        IpcChannel.DIALOG_SAVE_PDF,
         IpcChannel.PROJECT_DOCUMENT_OPEN_EXTERNAL,
         IpcChannel.UPDATE_CHECK,
         IpcChannel.UPDATE_DOWNLOAD,
@@ -46,6 +47,7 @@ describe('channel surfaces', () => {
         IpcChannel.REMOTE_ACCESS_LIST_PHONE_CHANGES,
         IpcChannel.REMOTE_ACCESS_APPLY_PHONE_CHANGES,
         IpcChannel.REMOTE_ACCESS_REJECT_PHONE_CHANGES,
+        IpcChannel.AI_CANCEL,
         IpcChannel.PDF_GET,
         IpcChannel.HIGHLIGHTS_CREATE,
         IpcChannel.HIGHLIGHTS_DELETE,

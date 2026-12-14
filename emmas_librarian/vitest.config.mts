@@ -2,6 +2,10 @@ import { defineConfig } from 'vitest/config';
 import path from 'path';
 
 export default defineConfig({
+  // In the Stryker sandbox node_modules is a junction to a folder outside the root, so Vite's strict file access
+  // refused the pdf.js worker import ("Denied ID ...pdf.worker.min.mjs?url"). The 7 test files that reach it loaded
+  // no tests and the dry run still succeeded, which lowered mutation scores without any error (2026-11-28).
+  server: { fs: { strict: false } },
   resolve: {
     alias: {
       electron: path.resolve(__dirname, 'node_modules/electron'),
@@ -11,6 +15,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // Its ESM build imports without file extensions, which only Vite resolves (tipUnderWindows.test.tsx).
+    server: { deps: { inline: ['react-pdf-highlighter'] } },
     // The CI runners, Windows above all, are slow at disk work while hundreds of files run with coverage: a
     // backup restore (#48), a full library copy and a file rename (#66, #69) passed 5 s there and nowhere else.
     // Locally the default stays, so a test that really became slow still shows.

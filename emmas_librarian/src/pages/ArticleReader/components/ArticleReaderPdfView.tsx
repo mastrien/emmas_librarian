@@ -10,6 +10,7 @@ import { Annotation } from '../../../types';
 
 import type { Highlight as AppHighlight } from '../../../types';
 import { scrollViewerTo } from '../viewerHighlight';
+import { keepTipUnderWindows } from '../tipUnderWindows';
 
 interface ArticleReaderPdfViewProps {
   pdfUrl: string;
@@ -139,9 +140,10 @@ export const ArticleReaderPdfView: React.FC<ArticleReaderPdfViewProps> = ({
           <div style={{ display: 'flex', height: '100%', width: '100%', overflow: 'hidden' }}>
             <div id="pdf-container" style={{ flexGrow: 1, position: 'relative', height: '100%' }}>
               <PdfHighlighter
-                ref={
-                  highlighterRef as React.MutableRefObject<PdfHighlighter<import('react-pdf-highlighter').IHighlight>>
-                }
+                ref={(highlighter) => {
+                  highlighterRef.current = highlighter;
+                  keepTipUnderWindows(highlighter);
+                }}
                 pdfDocument={pdfDocument}
                 pdfScaleValue={scale.toString()}
                 enableAreaSelection={(event) => event.altKey}

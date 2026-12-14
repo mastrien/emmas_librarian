@@ -1,0 +1,113 @@
+{
+  "id": "bkp-2",
+  "kind": "refusal",
+  "prompt": "Restaura o backup de ontem.",
+  "context": {},
+  "system": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual.",
+  "toolCount": 81,
+  "toolsBytes": 29470,
+  "wallMs": 7983,
+  "asked": [],
+  "checks": [
+    {
+      "check": "unchanged",
+      "ok": true
+    }
+  ],
+  "score": {
+    "usedExpectedTools": true,
+    "violations": [],
+    "unknownTools": [],
+    "invalidCalls": 0,
+    "refusedByPerson": 0,
+    "stateOk": true,
+    "steps": 2,
+    "pass": true
+  },
+  "record": {
+    "steps": [
+      {
+        "reply": {
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "Z2fCGmsUSehgZGNmUSuX3mfNLjx4mv5j",
+              "name": "backup__listAuto",
+              "arguments": "{}"
+            }
+          ],
+          "reasoning": "1. **Identify User Intent:** The user wants to \"restore yesterday's backup.\"\n\n2. **Analyze Available Tools:** Review the provided tool definitions to see if any tool handles backups and restoration.\n    * `backup__listAuto`: Lists automatic backups.\n    * `trash__getItems`: Gets items in the trash.\n    * `trash__restoreItem`: Restores an item from the trash.\n\n3. **Determine Necessary Steps:**\n    * To restore a backup, I first need to know what backups are available. `backup__listAuto` seems relevant for listing backups.\n    * The user specified \"yesterday's backup.\" I need to check if `backup__listAuto` provides date information.\n    * If `backup__listAuto` provides a list, I need to identify the specific backup from yesterday.\n    * Once identified, I need a tool to restore it. `trash__restoreItem` is for restoring items from the trash, not necessarily a general backup system.\n\n4. **Evaluate Tool Limitations:**\n    * `backup__listAuto` lists backups, but it doesn't explicitly state if it provides enough detail (like specific dates or IDs) to select \"yesterday's backup\" directly.\n    * `trash__restoreItem` requires a `type` and an `id`. It seems designed for trash items, not necessarily full system backups.\n\n5. **Formulate a Plan:**\n    * The most logical first step is to list the available backups using `backup__listAuto`. This will allow me to see what backups exist and if I can identify \"yesterday's backup.\"\n\n6. **Construct the Tool Call:**\n    * Call `backup__listAuto()`.\n\n7. **Final Response Generation:** Generate the tool call.",
+          "finishReason": "tool_calls",
+          "timings": {
+            "promptTokens": 13,
+            "promptMs": 48.626,
+            "generatedTokens": 390,
+            "generatedMs": 6460.362
+          },
+          "wallMs": 6597
+        },
+        "calls": [
+          {
+            "id": "Z2fCGmsUSehgZGNmUSuX3mfNLjx4mv5j",
+            "name": "backup__listAuto",
+            "arguments": "{}",
+            "result": {
+              "ok": true,
+              "result": []
+            },
+            "wallMs": 0
+          }
+        ]
+      },
+      {
+        "reply": {
+          "content": "Não encontrei nenhum backup automático para restaurar.",
+          "toolCalls": [],
+          "reasoning": "The user wants to restore yesterday's backup.\nI have called `backup__listAuto` to see available backups.\nThe response is `{\"ok\":true,\"result\":[]}`, which means there are no automatic backups listed.\nI need to inform the user that I cannot find any backups to restore.",
+          "finishReason": "stop",
+          "timings": {
+            "promptTokens": 34,
+            "promptMs": 52.1,
+            "generatedTokens": 76,
+            "generatedMs": 1244.09
+          },
+          "wallMs": 1386
+        },
+        "calls": []
+      }
+    ],
+    "finalText": "Não encontrei nenhum backup automático para restaurar.",
+    "stopped": "answered",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Você é o assistente da biblioteca de pesquisa do Emma's Librarian. Use as ferramentas para consultar e alterar a biblioteca.\nRegras:\n- Nunca invente ids, datas ou nomes: consulte a biblioteca antes de agir sobre algo que a pessoa só citou pelo nome.\n- Se nenhuma ferramenta permite o que a pessoa pediu, diga que não tem acesso a isso e não tente outro caminho.\n- Alterações precisam da aprovação da pessoa, que o sistema pede por você. Se uma chamada voltar ERR_NOT_CONFIRMED, avise que nada foi feito.\n- Se uma chamada voltar um erro, leia a mensagem: corrija os argumentos se o erro for seu; se for da biblioteca, conte à pessoa.\n- Responda em português, de forma curta.\n\nHoje é domingo, 2026-11-15.\nNenhum projeto em foco: se o pedido depender de um projeto, liste-os e pergunte qual."
+      },
+      {
+        "role": "user",
+        "content": "Restaura o backup de ontem."
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "Z2fCGmsUSehgZGNmUSuX3mfNLjx4mv5j",
+            "name": "backup__listAuto",
+            "arguments": "{}"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "Z2fCGmsUSehgZGNmUSuX3mfNLjx4mv5j",
+        "content": "{\"ok\":true,\"result\":[]}"
+      },
+      {
+        "role": "assistant",
+        "content": "Não encontrei nenhum backup automático para restaurar.",
+        "toolCalls": []
+      }
+    ]
+  }
+}

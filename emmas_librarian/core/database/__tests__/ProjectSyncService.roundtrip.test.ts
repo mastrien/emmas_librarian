@@ -10,6 +10,7 @@ import { seedFullProject, projectContent } from './support/fullProjectFixture';
 import { expectFullProjectCopied } from './support/fullProjectAssertions';
 
 import { DatabaseAdapter } from '../DatabaseAdapter';
+import type { ProjectExportSelection } from '../../../src/types/projectExport';
 import { ProjectSyncService } from '../ProjectSyncService';
 import { appPathsIn } from '../../ports/AppPaths';
 
@@ -219,5 +220,73 @@ describe('ProjectSyncService files on disk', () => {
 
     expect(db().prepare('SELECT name FROM projects').all()).toEqual([]);
     expect(db().prepare('SELECT title FROM articles').all()).toEqual([]);
+  });
+});
+
+// Arca 264: what never went in the file goes when asked, and points at the copies.
+describe('ProjectSyncService selective export', () => {
+  const seeded = () => {
+    const files = { pdfPath: writeFile('a.pdf', 'PDF-A'), docPath: writeFile('d.pdf', 'DOC-D') };
+    const project = seedFullProject(db(), files);
+    const article = Number(one('SELECT id FROM articles WHERE project_id = ?', project).id);
+    const search = Number(one('SELECT id FROM search_history WHERE project_id = ?', project).id);
+    db().prepare('INSERT INTO search_monitors (search_id, interval_days) VALUES (?, 7)').run(search);
+    db().prepare("INSERT INTO search_monitor_seen (search_id, article_key) VALUES (?, 'doi:1')").run(search);
+    const conversation = Number(
+      db().prepare("INSERT INTO ask_conversations (title) VALUES ('Qual a amostra?')").run().lastInsertRowid,
+    );
+    db()
+      .prepare('INSERT INTO ask_conversation_projects (conversation_id, project_id) VALUES (?, ?)')
+      .run(conversation, project);
+    const answer = { claims: [{ citations: [{ articleId: article, pdfPath: files.pdfPath }] }], steps: [] };
+    db()
+      .prepare("INSERT INTO ask_messages (conversation_id, role, content, answer) VALUES (?, 'assistant', 'x', ?)")
+      .run(conversation, JSON.stringify(answer));
+    return project;
+  };
+  const importedFrom = async (selection: Partial<ProjectExportSelection>) => {
+    const project = seeded();
+    await service.exportProject(project, savePath, selection as ProjectExportSelection);
+    return Number(await service.importProject(savePath));
+  };
+
+  it('brings the monitors and the conversations about the project, pointing at the copied articles', async () => {
+    const copy = await importedFrom({ monitors: true, conversations: true });
+
+    const monitor = one(
+      'SELECT m.interval_days FROM search_monitors m JOIN search_history h ON h.id = m.search_id WHERE h.project_id = ?',
+      copy,
+    );
+    const message = one(
+      `SELECT answer FROM ask_messages WHERE conversation_id IN
+         (SELECT conversation_id FROM ask_conversation_projects WHERE project_id = ?)`,
+      copy,
+    );
+    const cited = JSON.parse(String(message.answer)).claims[0].citations[0];
+    const article = one('SELECT project_id, local_file_path FROM articles WHERE id = ?', cited.articleId);
+    expect(monitor.interval_days).toBe(7);
+    expect([article.project_id, cited.pdfPath]).toEqual([copy, article.local_file_path]);
+  });
+
+  // A terminal may name only what it changes.
+  it('changes only the packages a partial choice names', async () => {
+    const copy = await importedFrom({ diary: false });
+
+    const count = (table: string) => one(`SELECT COUNT(*) AS n FROM ${table} WHERE project_id = ?`, copy).n;
+    expect(count('project_diary')).toBe(0);
+    expect(Number(count('articles'))).toBeGreaterThan(0);
+    expect(Number(count('project_categories'))).toBeGreaterThan(0);
+  });
+
+  it('puts no article PDF in the file when both kinds are left out', async () => {
+    const project = seeded();
+
+    await service.exportProject(project, savePath, {
+      openPdfs: false,
+      restrictedPdfs: false,
+    } as ProjectExportSelection);
+
+    const entries = new AdmZip(savePath).getEntries().map((e) => e.entryName);
+    expect(entries.filter((name) => name.startsWith('pdfs/'))).toEqual([]);
   });
 });

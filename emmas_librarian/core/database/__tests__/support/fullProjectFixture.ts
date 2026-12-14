@@ -74,7 +74,7 @@ function seedCategories(db: Database.Database, project: number, article: number)
   // `options` is the comma-separated list older versions kept before project_category_options existed.
   const category = run(
     db,
-    "INSERT INTO project_categories (project_id, name, type, options) VALUES (?, 'Método', 'enum', 'Survey')",
+    "INSERT INTO project_categories (project_id, name, type, options, position) VALUES (?, 'Método', 'enum', 'Survey', 4)",
     project,
   );
   const option = run(db, "INSERT INTO project_category_options (category_id, name) VALUES (?, 'Survey')", category);

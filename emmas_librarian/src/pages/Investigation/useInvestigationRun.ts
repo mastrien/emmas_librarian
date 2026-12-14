@@ -1,3 +1,4 @@
+import { isAiCancelled } from '../../utils/aiCancel';
 import { useRef, useState } from 'react';
 import { useProjectService } from '../../contexts/ServicesContext';
 import type { IProjectService, ExtractionAnswer } from '../../services/ProjectServiceInterface';
@@ -90,9 +91,10 @@ export function useInvestigationRun(onFatalError: (error: unknown) => void) {
     }
   };
 
-  // The running extraction polls this ref between articles and stops at the next one.
+  // Stops the article being asked about too, which may never answer (Arca 205); the loop ends at the next check.
   const cancel = () => {
     cancelRef.current = true;
+    void service.cancelAi('extraction');
   };
 
   return { run, start, cancel, dismiss: () => setRun(null), dismissQuota: () => patch({ quotaHit: false }) };
@@ -115,6 +117,8 @@ async function extractSequentially(
   for (let i = 0; i < targets.length && !callbacks.cancelRef.current; i++) {
     callbacks.onProgress(i + 1);
     const outcome = await extractOne(service, targets[i], questions);
+    // The cancelled article is recorded with the ones not run, not as a failure of the provider.
+    if (callbacks.cancelRef.current && isAiCancelled(outcome.error)) break;
     collected.push(outcome);
     // Failures too: the "Chamadas" tab shows each error as it happens, not only when the run ends.
     callbacks.onResults([...collected]);

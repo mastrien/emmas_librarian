@@ -16,7 +16,7 @@ brutos de cada execução estão em `emmas_librarian/core/harness/eval/runs/`: u
 | Dispositivo | `--device Vulkan0 -ngl 99` (todas as camadas na GPU). `llama-server --list-devices` lista a RX 580. |
 | Prompt | versão `v1` (`eval/run/systemPrompt.ts`): instruções curtas + data de hoje + projeto em foco |
 | Ferramentas | 81 oferecidas a modelo local, 29 105 bytes de definições (cerca de 7 900 tokens), todas de uma vez |
-| Amostragem | a do card de cada modelo (ver `modelCatalog.ts`), `seed 42`, contexto 16 384 |
+| Amostragem | o que `modelCatalog.ts` define (o código diz que segue o card de cada modelo): temperatura 0,1 em nove dos dez (0 no LFM2-1.2B-Tool), `top_k 50` e penalidade 1,1 só no LFM3; `seed 42`, contexto 16 384 |
 | Confirmação | `FakeConfirmer` responde "sim" (exceto casos com `confirm: no`) |
 | Biblioteca | "Biblioteca de teste F", nova em SQLite temporário a cada caso |
 | Nota | `scorer v2` (`eval/run/score.ts`) |
@@ -122,8 +122,18 @@ npx vite-node core/harness/eval/run/runEval.ts -- --model lfm3-1.7b --cases all 
 Modelos disponíveis: `core/harness/eval/run/modelCatalog.ts`. Cada execução grava uma pasta nova em `runs/`.
 
 O `casesSha` de `config.json` é o hash do `cases.jsonl` com as quebras de linha normalizadas para LF. Os `casesSha` gravados antes
-desta mudança hasheavam o texto bruto, então diferem do mesmo arquivo só por causa de CRLF (Windows) contra LF (Linux, Colab): o
-valor de uma execução antiga não bate com o de uma nova mesmo com os mesmos casos.
+desta mudança (commit `c4ca8b0`, 24/11) hasheavam o texto bruto, então diferem do mesmo arquivo só pelas quebras de linha: o
+valor de uma execução antiga não bate com o de uma nova mesmo com os mesmos casos. Recalculado de `git show` dos dois
+conjuntos de casos (o anterior e o posterior à correção de `rot-1` e `mon-3`, commit `5fc2d87`):
+
+| Conjunto de casos | `casesSha` do arquivo com LF | `casesSha` do arquivo com CRLF |
+|---|---|---|
+| Antigo (até 16/11) | `0d7a23fc…` | `db3cfb8f…` |
+| Corrigido (`5fc2d87`, o atual) | `ec5f0973…` | `a8399a9f…` |
+
+Os dois valores de cada linha são o mesmo conjunto. Nas rodadas de 16/11 as locais gravaram o hash com LF e as do Colab o
+com CRLF (o texto anterior atribuía CRLF ao Windows e LF ao Colab, o que os dados não confirmam); nas de 24/11, as locais
+e o Colab de 17/11 gravaram `a8399a9f…` (CRLF).
 
 ## Bateria de 72 casos: LFM3-1.7B, modo roteado (15/11/2026, 22h21 UTC)
 
@@ -183,7 +193,8 @@ Implementada em 2026-11-16, ainda sem nenhuma bateria rodada. O modelo trabalha 
 
 A nota é a mesma (v2), calculada sobre as chamadas de todas as tarefas e o estado final da biblioteca. Diferenças em
 relação ao roteado: o plano e a resposta final são chamadas a mais, e quem escolhe o assunto é o plano. O registro da
-execução guarda `planPromptVersion` (`v1`) e, em cada episódio, o plano escrito pelo modelo.
+execução guarda `planPromptVersion` (`v1` nesta primeira versão; hoje o código está em `v3`, em que a lista chega por uma chamada de
+ferramenta `submit_plan`, como a seção seguinte conta) e, em cada episódio, o plano escrito pelo modelo.
 
 Código: `core/harness/eval/run/taskPlan.ts` e `plannedEpisode.ts`. Uso:
 `npx vite-node core/harness/eval/run/runEval.ts -- --model lfm3-1.7b --cases all --mode planned --label bateria-72-planned`.
@@ -213,7 +224,8 @@ Com o limiar de 70% em algum modo, passam ao teste de tempo local: **qwen3.5-9b,
   causa da CUDA 13), mas o `config.json` de cada execução diz `llamaCpp: b12425`. O commit real não foi gravado.
   `repoCommit` também ficou `unknown` (o código veio de um zip).
 - Dispositivo `cuda0` e backend `cuda`. O `server.log` não traz a linha de offload da GPU neste formato de log; a prova
-  de que rodou na GPU é a vazão: 8 a 9 mil tokens/s de prompt no LFM3, contra 360 na CPU local.
+  de que rodou na GPU é a vazão: 8 a 9 mil tokens/s de prompt no LFM3, contra cerca de 360 na GPU local (RX 580, Vulkan; o texto anterior dizia "CPU", mas a
+  bateria local rodou com `-ngl 99`, e os 358 tok/s de CPU são só do `llama-bench` do achado 2).
 - Instalação com `npm install --legacy-peer-deps` em vez de `npm ci`, e modelos baixados depois sem hash (`sha256`
   `verificacao-rapida`). Nenhuma dessas mudanças altera o que o modelo recebe ou como a nota é calculada.
 - Os tempos daqui (por exemplo, LFM3 completo em 17 min contra 86 min local) **não valem** para viabilidade.
@@ -228,7 +240,8 @@ modelo escreveu "Terminei de ler o artigo 3.". É defeito do caso, não do model
 
 ### Primeiras tentativas do modo `planned` com o LFM3 (2026-11-16): o plano não sai
 
-- **Prompt v1** (`runs/2026-11-16T17-02-49_lfm3-1.7b`, interrompida em 57/72, 24 acertos): o planejador recebia as regras do
+- **Prompt v1** (`runs/2026-11-16T17-02-49_lfm3-1.7b`, interrompida: 58 dos 72 episódios rodaram, o último deles `tri-5`
+  em 881 s, e os 14 restantes são `model-error` de cerca de 1 ms; 24 acertos): o planejador recebia as regras do
   sistema ("se nenhuma ferramenta permite, diga que não tem acesso") sem ter ferramentas, e respondia em texto ("Não tenho
   acesso...") ou inventava o assunto (`"listar"`). Defeito do prompt; a execução ficou marcada com `ABORTED.txt`.
 - **Prompt v2** (o planejador recebe só o contexto do dia e a lista de assuntos, e é proibido de responder em texto):
@@ -273,7 +286,10 @@ pedidos, o modelo de decisão escolhe entre os 15 assuntos, e se compara com o a
   assuntos em 75% dos casos mas sobram 2,2 assuntos por caso e 79% das recusas ganham algum; com 0,7 só 36%. Sem uso.
 - **Escolher a ferramenta entre as 81 é fraco**: a primeira ferramenta esperada fica em 1º lugar em 59%, entre as 3
   primeiras em 70,5% e entre as 5 primeiras em 75%. Serve para o assunto, não para a ferramenta.
-- O Kev-4B não ganha do d1-2B e é 2 a 7 vezes mais lento; o d1-2B ocupa 1,1 GB.
+- O Kev-4B não ganha do d1-2B e é mais lento: mediana de 7,5 s contra 4,4 s do d1-2B com as mesmas 15 perguntas sim/não
+  (1,7 vez) e contra 0,79 s do d1-2B só com a escolha do assunto (9,6 vezes); com as 81 ferramentas o d1-2B também leva
+  7,7 s, então ali não há diferença. O d1-2B ocupa 1,1 GB. *(Corrigido em 2026-11-25: o texto anterior dizia "2 a 7
+  vezes", que não corresponde a nenhuma comparação dos `result.json`.)*
 - Amostra pequena (44 casos, 3 de dois assuntos): o resultado indica a direção, não fixa o número.
 - A execução do Kev-4B com as 81 ferramentas foi interrompida pelo sistema por falta de memória (o servidor do Kev
   chega a 5,7 GB residentes) e não foi repetida.
@@ -287,6 +303,9 @@ ferramentas deles (sem `select_areas`), e o completo assume se o roteador falha,
 ou chama ferramenta fora dos assuntos **e nada alterou a biblioteca** (senão o pedido seria feito duas vezes). A reserva
 por confiança ficou desligada (`--min-confidence 0`): a probabilidade do melhor assunto não separa acerto de erro (os 2
 erros têm 0,57 e 0,77; há acertos em 0,61), e o segundo assunto já cobre os erros.
+
+A fumaça local do modo (`runs/2026-11-17T00-05-26_lfm3-1.7b`, 4 casos) fez 3/4: só `rot-1` falhou, o defeito do caso que
+a revisão de 2026-11-17 corrigiu mais abaixo.
 
 **A bateria foi interrompida pelo sistema por falta de memória** (`runs/2026-11-17T00-08-24_lfm3-1.7b`, com
 `ABORTED.txt`), com os dois servidores abertos (LFM3 e d1-2B). **Só os primeiros 37 casos, até `ano-2`, são válidos**: nos
@@ -324,8 +343,9 @@ configuração (seed 42). A reserva no completo **não foi acionada em nenhum do
 
 - **Falhas do decided (9):** `mon-3`, `cat-3`, `bus-2`, `rot-1`, `ctx-2` (falham também no completo e no roteado),
   `ano-2`, `tri-1`, `tri-6`, `pri-1`.
-- **Só o decided falha (2):** `ano-2` e `pri-1`. **O decided acerta e o completo erra (6):** `age-2`, `age-3`, `doc-1`,
-  `lix-2`, `tri-2`, `inv-1`.
+- **Só o decided falha, entre os três modos (2):** `ano-2` e `pri-1`. Contra o completo apenas são 4, porque `tri-1` e
+  `tri-6` também falham no roteado: `ano-2`, `tri-1`, `tri-6` e `pri-1`. **O decided acerta e o completo erra (6):**
+  `age-2`, `age-3`, `doc-1`, `lix-2`, `tri-2`, `inv-1`. O saldo contra o completo é 6 − 4 = +2, os 63 contra 61.
 - **Tempo:** 28% a menos de média que o completo e 38% a menos de mediana. A decisão do d1-2B leva 0,79 s; o resto é o
   LFM3 com 13 ferramentas em média no prompt em vez de 81.
 - **Ressalva de ruído:** a diferença para o completo (2 casos de 72) está dentro do que a amostragem pode mudar, e cada
@@ -358,7 +378,7 @@ novas). Execuções novas com este conjunto não são comparáveis caso a caso n
 
 Notebook `avaliacao_abordagens_colab.ipynb`, L4 (CUDA0), llama.cpp `b12425@18b74fa`, d1-2B como modelo de decisão
 (`--top-areas 2`), 72 casos por modo, uma execução e uma semente. Execuções em `runs/colab-2026-11-17/`. A fumaça (4 casos
-por modo, LFM3) passou antes da bateria.
+por modo, LFM3) rodou antes da bateria: `decided` 4/4 e `planned` 2/4 (`fumaca-decided` e `fumaca-planned` na mesma pasta).
 
 Acertos em 72 casos (tempo médio por caso). `full` e `routed` vêm do Colab de 2026-11-16, com os casos antigos.
 
@@ -462,6 +482,236 @@ npx vite-node core/harness/eval/run/runEval.ts -- --model lfm3-1.7b --cases proj
 Primeira execução (`runs/2026-11-24T14-26-25_lfm3-1.7b`, LFM3-1.7B `decided`, RX 580): **4/4**, o d1-2B respondeu nos 4 sem
 reserva, 156 s no total contando subir os dois servidores. Rodou dentro do Claude Code sem ser interrompida: a falta de
 memória só atingiu as baterias de 72 casos. Isto não mede qualidade, só avisa se algo quebrou por inteiro.
+
+## Benchmarks de tool calling e a rodada final (2026-11-25)
+
+**Não achei benchmark independente** dos modelos avaliados. O ranking oficial do Berkeley
+([data_overall.csv](https://gorilla.cs.berkeley.edu/data_overall.csv), 109 linhas, sem data no arquivo) não tem Qwen3.5,
+Gemma 4, LFM (LFM2, 2.5, 3) nem Phi-4-mini; só Qwen3, Gemma 3, Phi-4 (não o mini), Granite 4.0 350m, xLAM-2 e outros. O
+`SUPPORTED_MODELS.md` do repositório oficial também não lista nenhum deles. Os números que existem são dos fabricantes, nos
+cards dos modelos (lidos em 2026-11-25; **não reproduzi nenhum**):
+
+| Modelo | BFCL V4 (card) | Quem mediu |
+|---|---|---|
+| LFM3-1.7B | 71,4 | Liquid AI ([card](https://huggingface.co/LiquidAI/LFM3-1.7B)) |
+| Qwen3.5-9B | 66,1 | Qwen ([card](https://huggingface.co/Qwen/Qwen3.5-9B)); a Liquid publica 62,8 |
+| Qwen3.5-4B | 50,3 | Qwen ([card](https://huggingface.co/Qwen/Qwen3.5-4B)); a Liquid publica 55,1 |
+| LFM2.5-8B-A1B | 48,5 e 49,7 (duas tabelas do mesmo card) | Liquid AI ([card](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B)) |
+| Qwen3.5-2B | 43,6 (modo Thinking) | Qwen ([card](https://huggingface.co/Qwen/Qwen3.5-2B)) |
+| Gemma 4 E4B | sem BFCL no card do Google (τ² 42,2); a Liquid publica 48,3 e 33,9 em páginas diferentes | terceiros, sem método claro |
+| Phi-4-mini, LFM2-1.2B-Tool | sem número | |
+
+Os números não são comparáveis entre si (BFCL v3 e v4, modos Thinking e Non-thinking, τ² e τ³). Neste recorte, o
+LFM3-1.7B e, por ser o menor, o LFM2.5-350M (21,9) ficam na fronteira de Pareto de tamanho × BFCL; Qwen3.5 2B, 4B e 9B, Gemma 4
+E4B e LFM2.5-8B-A1B ficam dominados pelo LFM3. **Os benchmarks não entraram na
+escolha dos dez primeiros modelos** (a pesquisa é de 25/11, depois de todas as baterias de 15 a 24/11); servem como
+confirmação posterior de que a escolha é coerente com o que os fabricantes reportam, e para decidir quais modelos novos testar.
+
+**Rodada final.** `core/harness/eval/colab/avaliacao_final_colab.ipynb` roda os 72 casos nas três abordagens (`full`,
+`routed`, `decided`; o `planned` fica de fora, pelo resultado das rodadas anteriores) em dez modelos: os seis que já
+tínhamos (LFM3-1.7B, Qwen3.5-4B, 9B e 2B, Gemma 4 E4B, LFM2.5-8B-A1B) e quatro novos, escolhidos dos números acima só para
+decidir o que testar e que têm GGUF `Q4_K_M` oficial com licença permissiva (LFM2.5-2.6B, MiniCPM5-2B, Granite 4.2-3B,
+Spark-X2.6-4B). Ficaram fora Phi-4-mini (o template não expõe as ferramentas) e os três LFM2 pequenos (abaixo de 45% em todas as
+rodadas). Os casos estão embutidos no notebook e o código vem de um commit fixo do GitHub. **Quando esta seção foi escrita, a rodada ainda não tinha sido
+executada no Colab** (foi executada em 2026-11-26; ver "Colab final", abaixo): o notebook tinha sido testado em Linux (Ubuntu 22.04, CPU) até onde o ambiente permite; o que não se testa fora do Colab
+é a compilação com CUDA, a montagem do Drive e o desempenho em GPU. No teste em CPU rodaram as 23 células de código, com o
+LFM2.5-350M nas três abordagens e, só na abordagem `decided`, o LFM2.5-2.6B e o MiniCPM5-2B (os dois sobem, chamam
+ferramenta e passam `proj-1`). O Granite 4.2-3B e o Spark-X2.6-4B não foram baixados nesse teste; o notebook confere o GGUF e
+roda uma fumaça de cada modelo antes da bateria. Esta rodada é a que será apresentada; as anteriores ficam como histórico.
+
+## Colab final: dez modelos nas três abordagens (2026-11-26)
+
+Notebook [avaliacao_final_colab.ipynb](../emmas_librarian/core/harness/eval/colab/avaliacao_final_colab.ipynb), commit
+`517d7ee` sem alterações (`repoDirty: false`), llama.cpp `b12425@18b74fa` (CUDA), os mesmos 72 casos
+(`casesSha ec5f0973…`), prompt `v1`, nota `v2`, até 8 passos, `seed 42`. Dados em
+[runs/colab-2026-11-26/](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/index.jsonl): episódios, resumos e
+[downloads com `sha256`](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/setup-colab.jsonl); os CSVs e as figuras do notebook estão em
+[analise/](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/resumo.csv). Os `server.log` ficam fora do Git (`*.log`). Os resultados vieram do
+`emmas-eval-final.zip` baixado pelo autor; a pasta `runs/` do ZIP virou a raiz, os demais arquivos foram para `analise/` e
+os textos de saída para `logs/`.
+
+**Conferência (2026-11-30):** `resumo.csv` (acertos, recusas, tipos e intervalo de Wilson de 95%), `pareada.csv`,
+`custos.csv` e as 2 160 linhas de `casos.csv` foram recalculados dos episódios, **sem divergências**; as 30 baterias
+aparecem no índice com o mesmo total, e os 20 testes de fumaça (10 por sessão) passaram.
+
+Total em 72 casos; entre parênteses, os 44 de fazer algo.
+
+| Modelo | GPU | `full` | `decided` | `routed` |
+|---|---|---|---|---|
+| LFM3-1.7B | L4 | 65 (41) | 62 (36) | 62 (37) |
+| Spark-X2.6-4B | T4 | **66** (40) | 62 (36) | 65 (40) |
+| Qwen3.5-9B | L4 | 62 (37) | 62 (35) | 61 (35) |
+| Granite 4.2-3B | T4 | 57 (31) | 62 (35) | 58 (32) |
+| Gemma 4 E4B | L4 | 57 (30) | 61 (33) | 62 (34) |
+| Qwen3.5-4B | L4 | 60 (34) | 60 (32) | 56 (28) |
+| MiniCPM5-2B | L4 (`full`), T4 | 57 (31) | 58 (30) | 59 (32) |
+| LFM2.5-2.6B | L4 | 56 (33) | 58 (33) | 44 (23) |
+| Qwen3.5-2B | L4 | 43 (27) | 53 (31) | 46 (35) |
+| LFM2.5-8B-A1B | L4 | 39 (12) | 43 (15) | 40 (14) |
+
+- **Fazer algo:** o maior número é do LFM3 `full`, 41/44 (93,2%; IC 95% de 81,8 a 97,7), seguido do Spark `full` e
+  `routed`, 40/44 (90,9%; 78,8 a 96,4). A diferença é de um caso e os intervalos se sobrepõem. O maior total é do Spark
+  `full` (66/72).
+- **Tamanho:** o GGUF do LFM3 tem 1,10 GB e o do Spark 3,54 GB. Em tamanho × fazer algo, o notebook põe só o LFM3 na
+  fronteira de Pareto ([melhor_por_modelo.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/melhor_por_modelo.csv)).
+- **Nenhuma abordagem vence em todos os modelos.** No total, `decided` fica acima do `full` em 6, empata em 2 e fica
+  abaixo em 2 (LFM3 e Spark). No LFM3, 7 casos só o `full` acerta e 4 só o `decided`
+  ([pareada.csv](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/analise/pareada.csv)).
+- **Reserva do `decided`:** acionada 10 vezes, sempre por `unanswered`: Qwen 2B 5, LFM2.5-2.6B 2, Spark 2 e Qwen 9B 1.
+
+**Ressalvas:**
+
+- **Duas GPUs:** 22 baterias numa NVIDIA L4 e 8 numa Tesla T4 (`routed` e `decided` do MiniCPM5 e tudo do Granite e do
+  Spark). Tempos das duas não se comparam; no acerto, não se descarta que a GPU mude alguma resposta. No MiniCPM5, as
+  abordagens estão em GPUs diferentes.
+- **4 casos terminaram em erro** e contam como falha: contexto de 16 384 excedido em `bus-3` (Qwen 4B `full`), `art-5`
+  (Qwen 9B `full`) e `dia-5` (Spark `decided`), e um `fetch failed` no `lix-3` (Spark `decided`).
+- **A busca usa APIs externas de verdade:** os textos de saída têm um erro 503 do Europe PMC e cinco filtros recusados
+  pelo OpenAlex. Não foi analisado quais casos esses erros afetaram.
+- **Uma execução interrompida** do MiniCPM5 `routed` (45/72) ficou fora do índice e foi refeita por inteiro na segunda
+  sessão ([ABORTED.txt](../emmas_librarian/core/harness/eval/runs/colab-2026-11-26/2026-11-26T04-18-00_minicpm5-2b/ABORTED.txt)).
+- Uma execução por modelo e abordagem, com uma semente.
+
+## Rodada local dos três modelos nos três modos (2026-11-29 e 30)
+
+LFM3-1.7B, Qwen3.5-4B e Spark-X2.6-4B nos modos `full`, `routed` e `decided`, 72 casos cada: **9 execuções completas**, na
+RX 580 (Vulkan, llama.cpp `b12425`, `-ngl 99`, contexto 16 384, `seed 42`, temperatura 0,1, `casesSha ec5f0973…`, prompt
+`v1`, nota `v2`, até 8 passos). Nas três em `decided` o d1-2B respondeu nos 72 casos (`fallbacks: none 72`, `topAreas` 2).
+O Qwen3.5-9B saiu desta rodada por decisão do autor.
+
+Antes das baterias, uma fumaça de 4 casos (`proj-1`, `art-1`, `proj-5`, `ia-1`) conferiu que o Spark carrega na RX 580 e
+chama ferramentas: 4/4 (`runs/2026-11-29T14-07-04_spark-x2.6-4b`). O servidor avisou que parte da atenção da primeira
+camada ficou na CPU.
+
+| Modelo e modo | Total (72) | Recusas (28) | Fazer algo (44) | Feliz (26) | Armadilha (14) | Erro (4) | Mediana por caso | Tempo total | Execução (em `runs/`) |
+|---|---|---|---|---|---|---|---|---|---|
+| LFM3 `full` | **66** | 25 | 41 | 25 | 13 | 3 | 58,1 s | 85,6 min | `2026-11-29T14-46-04_lfm3-1.7b` |
+| LFM3 `decided` | 65 | 26 | 39 | 24 | 12 | 3 | 34,7 s | 60,2 min | `2026-11-30T14-46-38_lfm3-1.7b` |
+| LFM3 `routed` | 59 | 24 | 35 | 22 | 11 | 2 | 68,0 s | 95,3 min | `2026-11-30T16-09-24_lfm3-1.7b` |
+| Qwen 4B `full` | 61 | 27 | 34 | 22 | 9 | 3 | 11,0 s | 30,8 min | `2026-11-29T14-14-35_qwen3.5-4b` |
+| Qwen 4B `decided` | 61 | 28 | 33 | 22 | 8 | 3 | 13,0 s | 18,0 min | `2026-11-30T14-27-59_qwen3.5-4b` |
+| Qwen 4B `routed` | 55 | 28 | 27 | 19 | 6 | 2 | 15,8 s | 20,8 min | `2026-11-30T15-48-07_qwen3.5-4b` |
+| Spark `full` | 64 | 26 | 38 | 23 | 13 | 2 | 35,1 s | 92,8 min | `2026-11-30T17-56-45_spark-x2.6-4b` |
+| Spark `decided` | 62 | 27 | 35 | 21 | 11 | 3 | 32,2 s | 55,1 min | `2026-11-30T19-29-50_spark-x2.6-4b` |
+| Spark `routed` | **68** | 27 | 41 | 25 | 13 | 3 | 50,4 s | 153,4 min | `2026-11-30T20-25-13_spark-x2.6-4b` |
+
+Mediana calculada como na seção de 24/11 (média dos dois valores centrais do `wallMs`).
+
+**Falhas por execução:**
+
+- LFM3 `full` (6): `art-5`, `mon-3` (`max-steps`), `age-2`, `doc-1`, `tri-2`, `tri-5`.
+- LFM3 `decided` (7): `mon-3` (`max-steps`), `ano-2`, `cat-3`, `tri-1`, `tri-6`, `pri-1`, `ctx-2` (chamou
+  `articles__getByProject`, proibida no caso).
+- LFM3 `routed` (13): `mon-3` e `tri-5` (`max-steps`), `age-3`, `cat-3`, `doc-2`, `lix-2`, `lix-3`, `tri-1`, `tri-4`,
+  `tri-6`, `bus-2`, `bus-3`, `ctx-2` (chamou `articles__getByProject`).
+- Qwen `full` (11): `proj-3`, `proj-5`, `proj-6`, `art-2`, `mon-3`, `cat-3`, `doc-1`, `lix-2`, `inv-2`, `bus-3`
+  (`model-error`: o pedido passou dos 16 384 tokens de contexto, HTTP 400), `rot-1`.
+- Qwen `decided` (11): `proj-5`, `proj-6`, `art-2`, `mon-3`, `lix-2`, `tri-1`, `tri-6`, `pri-1`, `inv-2`, `ctx-1`, `ctx-2`.
+- Qwen `routed` (17): `proj-3`, `proj-5`, `proj-6`, `art-1`, `art-3`, `mon-3`, `age-2`, `age-3`, `cat-1`, `lix-2`,
+  `tri-1`, `tri-6`, `pri-1`, `inv-1`, `inv-2`, `bus-1`, `ctx-2`.
+- Spark `full` (8): `mon-3`, `ia-2` (`max-steps`), `age-3`, `pdf-2`, `pdf-3`, `doc-1`, `lix-3`, `inv-2`.
+- Spark `decided` (10): `proj-6`, `mon-3`, `pdf-2`, `pdf-3`, `dia-1`, `lix-3`, `tri-1`, `tri-6`, `pri-1`, `inv-2`.
+- Spark `routed` (4): `mon-2`, `mon-3`, `cat-3`, `inv-2`.
+
+**Leitura dos números:**
+
+- O maior total foi o do Spark `routed` (68/72). Em "fazer algo", ele empata com o LFM3 `full` (41/44) e levou mais
+  tempo (153,4 contra 85,6 min).
+- **Não há um modo melhor para todos os modelos:** `routed` foi o melhor no Spark e o pior no LFM3 e no Qwen.
+- O Qwen foi o mais rápido nos três modos e fez menos tarefas que os outros dois em cada um deles.
+- `mon-3` falhou nas 9 execuções.
+- Contra as baterias de 24/11 (mesmo conjunto de casos): LFM3 `decided` 64 e agora 65; Qwen `decided` 59 e agora 61;
+  Qwen `full` 61 nas duas. É uma medida de quanto o resultado varia entre execuções; a causa da variação não foi
+  investigada.
+
+### Limite de 300 s do `fetch` (corrigido durante a rodada)
+
+Na primeira tentativa do Spark `full`, quatro casos terminaram em `TypeError: fetch failed`. O `fetch` do Node desiste
+quando os cabeçalhos da resposta demoram mais de 300 s, e o llama-server só os envia depois de gerar a resposta inteira
+(o pedido não é em streaming). **Reprodução:** com um servidor falso que responde aos 310 s, no Node v23.4.0, o `fetch`
+falhou aos 303,8 s com `UND_ERR_HEADERS_TIMEOUT`. O commit `f100756` troca o `fetch` por `node:http`, com limite explícito
+de 30 minutos ([postJson.ts](../emmas_librarian/core/agent/postJson.ts),
+[chatClient.ts](../emmas_librarian/core/agent/chatClient.ts)); o mesmo servidor falso passou a ser respondido aos 310 s. O
+conteúdo enviado ao modelo não mudou. O cliente é o mesmo do comando `ask` do app, que também passa a esperar mais.
+
+Requisições (uma chamada ao modelo, não o caso inteiro) que passaram de 300 s nas execuções completas do Spark:
+
+| Modo | Requisições acima de 300 s | Maior | Casos delas que passaram | Nota máxima com o limite antigo |
+|---|---|---|---|---|
+| `full` | 3 (`art-5`, `cat-3`, `mon-3`) | 639 s | 2 | 62 |
+| `decided` | 1 (`bus-3`) | 314 s | 1 | 61 |
+| `routed` | 6 (`art-5`, `bus-3`, `bus-4`, `cat-3`, `dia-5`, `tri-5`) | 1 065 s | 5 | 63 |
+
+A última coluna supõe que o cliente antigo falharia em cada uma dessas requisições; ela não foi medida.
+
+- **LFM3 e Qwen `full`** rodaram antes da correção (commit `0b34bbb`), os outros quatro depois (`f100756`). A maior
+  requisição das seis execuções deles foi de 252 s, abaixo do limite.
+- **Colab:** o Spark `decided` tem um `fetch failed` no `lix-3` (313 s no caso). O mesmo limite é a causa provável, mas o
+  episódio não grava a causa. O `lix-3` também falhou aqui, sem esse erro.
+
+### Execuções parciais e falta de memória
+
+O Claude Code encerrou o Spark quatro vezes com aviso de pouca memória. Nas quatro, os processos continuaram vivos depois
+do aviso e foram encerrados à mão. Cada pasta tem um `ABORTED.txt`; **nenhuma entra nos resultados**.
+
+| Execução | Modo | Casos gravados |
+|---|---|---|
+| [`2026-11-29T16-12-08`](../emmas_librarian/core/harness/eval/runs/2026-11-29T16-12-08_spark-x2.6-4b/ABORTED.txt) | `full`, antes da correção | 45 (38 acertos, 4 `fetch failed`) |
+| [`2026-11-30T13-59-33`](../emmas_librarian/core/harness/eval/runs/2026-11-30T13-59-33_spark-x2.6-4b/ABORTED.txt) | `full` | 17 (15 acertos) |
+| [`2026-11-30T15-47-35`](../emmas_librarian/core/harness/eval/runs/2026-11-30T15-47-35_spark-x2.6-4b/ABORTED.txt) | `decided` | 0 |
+| [`2026-11-30T17-45-13`](../emmas_librarian/core/harness/eval/runs/2026-11-30T17-45-13_spark-x2.6-4b/ABORTED.txt) | `routed` | 5 (5 acertos) |
+
+As três execuções válidas do Spark foram rodadas pelo autor no PowerShell, fora do Claude Code, e terminaram. A causa dos
+encerramentos não foi estabelecida: as medições feitas logo depois mostravam de 3,7 a 5,1 GB de RAM livre.
+
+### Condições que diferem entre as execuções
+
+- O Spark carregou do `C:` (`C:\llm-lab\models-spark`, com uma cópia do d1-2B conferida por hash) e os outros do `F:`.
+  GGUF do Spark: 3 543 441 312 bytes, `sha256 91cb2811aebb47ac916aa619d27d4cdd7f4143106b7917accb8ead4cd7f5cbd9`,
+  repositório `XHToken/Spark-X2.6-4B-GGUF`, commit `9d716770ac7477776de5f891f70cdf98b003a5cd`.
+- O raciocínio fica ligado no Spark e desligado no Qwen (`enable_thinking: false`).
+- `repoDirty` é `true` nas 9: havia pastas de execuções e outros arquivos sem commit. Entre os commits gravados
+  (`0b34bbb` e `f100756`), a única mudança é a da correção.
+- O uso do computador durante as execuções não foi controlado, então os tempos são indicativos.
+
+### Local contra o Colab final (2026-11-26)
+
+| Total (72), local / Colab | `full` | `decided` | `routed` |
+|---|---|---|---|
+| LFM3-1.7B | 66 / 65 | 65 / 62 | 59 / 62 |
+| Qwen3.5-4B | 61 / 60 | 61 / 60 | 55 / 56 |
+| Spark-X2.6-4B | 64 / 66 | 62 / 62 | 68 / 65 |
+
+Mesmo conjunto de casos, versões de prompt e de nota e build do llama.cpp; o Colab usa CUDA (L4 no LFM3 e no Qwen, T4 no
+Spark) e o commit `517d7ee`. Totais
+próximos escondem casos diferentes: no Spark `full`, 6 dos 72 casos têm resultado diferente entre os dois ambientes.
+Os dados do Colab estão na seção "Colab final", acima.
+
+Uma execução por modelo e modo em cada ambiente, com uma semente: poucos acertos de diferença não bastam para dizer que um
+modelo ou um modo é melhor.
+
+## O que não tem registro nos arquivos
+
+Estas afirmações do diário vêm da sessão de trabalho e não têm arquivo que as confirme (conferido em 2026-11-25 contra
+`runs/`, `setup.jsonl` e os `server.log`, que não registram o build nem o offload da GPU):
+
+- Os números do `llama-bench` do achado 2 (Vulkan 497 e 27,5 tok/s; `-ngl 0`, 358 e 25,9).
+- O `llama.cpp` do Colab de 16/11 ter sido compilado do `master` e a versão da CUDA (13). O que está gravado é só
+  `llamaCpp: b12425` (errado, como a seção diz) e a GPU `CUDA0: NVIDIA L4`.
+- A versão do driver da AMD e os 5,7 GB residentes do servidor do Kev-4B.
+- A execução do Kev-4B com as 81 ferramentas, interrompida por falta de memória: não há `result.json` dela.
+
+Da rodada de 29 e 30/11 (conferido nas sessões de trabalho):
+
+- A reprodução do limite de 300 s (303,8 s com o `fetch`, 310 s com o cliente corrigido) usou dois scripts temporários, não
+  versionados. Os testes versionados cobrem o novo cliente com limites curtos, sem esperar 300 s.
+- As medições de memória e o encerramento manual dos processos estão só nos `ABORTED.txt`, escritos depois, a partir da
+  sessão.
+- Que as três execuções válidas do Spark foram rodadas fora do Claude Code.
+- O aviso do servidor sobre a atenção na CPU está no `server.log`, que o Git ignora (`*.log`).
+
+A tabela de 72 casos do Colab de 17/11 mistura dois conjuntos: `full` e `routed` rodaram nos casos antigos e `decided` e
+`planned` nos corrigidos (`rot-1`, `mon-3`). A comparação que vale é a de 70 casos, logo abaixo da tabela.
 
 ## O que os números não dizem
 

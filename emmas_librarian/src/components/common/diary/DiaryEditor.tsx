@@ -3,6 +3,7 @@ import { BookOpen } from 'lucide-react';
 import { MDXEditor, thematicBreakPlugin } from '@mdxeditor/editor';
 import { notesEditorPlugins } from '../markdown/notesEditorSetup';
 import { notesEditorTranslation } from '../markdown/notesEditorTranslation';
+import { useEditsAfterTouch } from '../markdown/useEditsAfterTouch';
 import '@mdxeditor/editor/style.css';
 
 interface DiaryEditorProps {
@@ -24,12 +25,13 @@ interface DiaryEditorProps {
 export const DiaryEditor = memo(function DiaryEditor({ initialMarkdown, readOnly, onChange }: DiaryEditorProps) {
   // The shared formatting bar; thematic breaks stay so older pages with "---" still render them.
   const plugins = useMemo(() => [...notesEditorPlugins(), thematicBreakPlugin()], []);
+  const edits = useEditsAfterTouch(onChange);
   return (
-    <div className={`notes-editor diary-editor${readOnly ? ' is-reading' : ''}`}>
+    <div className={`notes-editor diary-editor${readOnly ? ' is-reading' : ''}`} {...edits.touch}>
       <MDXEditor
         markdown={initialMarkdown}
         readOnly={readOnly}
-        onChange={onChange}
+        onChange={edits.onChange}
         placeholder="Escreva as anotações do dia…"
         contentEditableClassName="diary-editor__content"
         plugins={plugins}

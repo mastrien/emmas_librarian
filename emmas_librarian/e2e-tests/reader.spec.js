@@ -38,6 +38,46 @@ async function reopenReader(window) {
 }
 
 test.describe('PDF reader', () => {
+  // Arca 262. With a real PDF, because the highlight popup is react-pdf-highlighter's and closes on Escape itself.
+  test('Escape closes what is open first, then goes back to the project', async () => {
+    const { window, close } = await openFixtureInReader();
+    try {
+      await selectPdfText(window, METADATA.journal);
+      await expect(window.locator('.PdfHighlighter__tip-container')).toBeVisible();
+      await window.keyboard.press('Escape');
+      await expect(window.locator('.PdfHighlighter__tip-container')).toHaveCount(0);
+      await expect(pageInput(window)).toBeVisible();
+
+      await window.getByRole('button', { name: 'Citar' }).click();
+      await window.keyboard.press('Escape');
+      await expect(window.getByRole('dialog')).toHaveCount(0);
+      await expect(pageInput(window)).toBeVisible();
+
+      await window.keyboard.press('Escape');
+      await window.waitForURL(/\/projects\/\d+$/);
+    } finally {
+      await close();
+    }
+  });
+
+  // Arca 418: the library closed its popup on any Escape, losing a note being typed under a window.
+  test('Escape on a window over the highlight popup keeps the typed note', async () => {
+    const { window, close } = await openFixtureInReader();
+    try {
+      await selectPdfText(window, METADATA.journal);
+      const note = window.getByPlaceholder('Adicionar nota (opcional)...');
+      await note.fill('nota ainda nao salva');
+
+      await window.getByRole('button', { name: 'Citar' }).click();
+      await window.keyboard.press('Escape');
+      await expect(window.getByRole('dialog')).toHaveCount(0);
+
+      await expect(note).toHaveValue('nota ainda nao salva');
+    } finally {
+      await close();
+    }
+  });
+
   test('renders the article text layer, pages through it and zooms', async () => {
     const { window, close } = await openFixtureInReader();
     try {

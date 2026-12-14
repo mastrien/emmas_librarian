@@ -1,3 +1,4 @@
+import { CancelAiButton } from '../../components/common/CancelAiButton';
 import React from 'react';
 import type { ScreeningLabel, ScreeningSuggestion } from '../../types';
 import { providerName } from '../../utils/screeningCriteria';
@@ -77,8 +78,9 @@ export const SuggestionBlock: React.FC<SuggestionBlockProps> = (props) => {
   }
   if (running) {
     return (
-      <div className="review-suggestion review-muted" role="status">
-        A IA está lendo título e resumo…
+      <div className="review-suggestion review-muted">
+        <span role="status">A IA está lendo título e resumo…</span>
+        <CancelAiButton scope="screening" />
       </div>
     );
   }

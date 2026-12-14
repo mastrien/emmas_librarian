@@ -77,6 +77,8 @@ export function insertProjectRows(
     importInvestigations(ctx, rows);
     importReadingNotes(ctx, rows);
     importProjectNotes(ctx, rows);
+    importMonitors(ctx, rows);
+    importConversations(ctx, rows);
     return ctx.projectId;
   })();
 }
@@ -260,5 +262,37 @@ function importProjectNotes(ctx: ImportContext, rows: ProjectRows): void {
   ];
   for (const [table, tableRows] of tables) {
     for (const row of tableRows ?? []) copyRow(ctx.db, table, row, { project_id: ctx.projectId });
+  }
+}
+
+function importMonitors(ctx: ImportContext, rows: ProjectRows): void {
+  for (const table of ['search_monitors', 'search_monitor_seen'] as const) {
+    const list = table === 'search_monitors' ? rows.searchMonitors : rows.searchMonitorSeen;
+    for (const row of list ?? []) copyLinkedRow(ctx, table, row, { search_id: remap(ctx, 'search', row.search_id) });
+  }
+}
+
+// A citation names the article it quotes and where its PDF was: both point at the copies made here.
+function remappedAnswer(ctx: ImportContext, raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  const pathOf = ctx.db.prepare('SELECT local_file_path FROM articles WHERE id = ?').pluck();
+  return JSON.stringify(
+    JSON.parse(raw, (_key, value) => {
+      if (!value || typeof value !== 'object' || !('articleId' in value)) return value;
+      const articleId = remap(ctx, 'article', value.articleId) ?? 0;
+      return { ...value, articleId, pdfPath: pathOf.get(articleId) ?? null };
+    }),
+  );
+}
+
+function importConversations(ctx: ImportContext, rows: ProjectRows): void {
+  const link = ctx.db.prepare('INSERT INTO ask_conversation_projects (conversation_id, project_id) VALUES (?, ?)');
+  for (const conversation of rows.askConversations ?? []) {
+    const id = copyRow(ctx.db, 'ask_conversations', conversation);
+    link.run(id, ctx.projectId);
+    for (const message of rows.askMessages ?? []) {
+      if (Number(message.conversation_id) !== Number(conversation.id)) continue;
+      copyRow(ctx.db, 'ask_messages', message, { conversation_id: id, answer: remappedAnswer(ctx, message.answer) });
+    }
   }
 }

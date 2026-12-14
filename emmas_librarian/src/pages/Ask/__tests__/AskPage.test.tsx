@@ -236,6 +236,25 @@ describe('AskPage (#53)', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
   });
 
+  it('cancels a question on its way, giving the text back without an error (Arca 205)', async () => {
+    const service = serviceWith();
+    let fail: (err: Error) => void = () => undefined;
+    service.sendAskQuestion.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await open(service);
+    await chooseProject('Revisão');
+    await waitFor(() => expect(service.getAskCoverage).toHaveBeenCalledWith([3]));
+    fireEvent.change(box(), { target: { value: 'Qual a amostra?' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled());
+    await press(screen.getByRole('button', { name: 'Enviar' }));
+
+    await press(screen.getByRole('button', { name: 'Cancelar' }));
+    await act(async () => fail(new Error('AI_CANCELLED')));
+
+    expect(service.cancelAi).toHaveBeenCalledWith('ask');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(box()).toHaveValue('Qual a amostra?');
+  });
+
   it('asks over the projects chosen and opens the new conversation', async () => {
     const service = serviceWith();
     service.sendAskQuestion.mockResolvedValue(conversation([checked]));

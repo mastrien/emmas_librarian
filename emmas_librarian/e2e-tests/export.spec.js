@@ -36,7 +36,7 @@ test('F-06 exports the project articles to CSV, XLSX and Biblioshiny', async () 
       window,
       // CSV and XLSX sit in the categories header's "Exportar" menu (board 156), which opens on hover.
       async () => {
-        await window.getByRole('button', { name: /^Exportar/ }).hover();
+        await window.getByRole('button', { name: 'Exportar', exact: true }).hover();
         await window.getByRole('button', { name: 'Exportar CSV' }).click();
       },
       `CSV exportado com sucesso para: ${target}`,
@@ -52,7 +52,7 @@ test('F-06 exports the project articles to CSV, XLSX and Biblioshiny', async () 
     await exportAndConfirm(
       window,
       async () => {
-        await window.getByRole('button', { name: /^Exportar/ }).hover();
+        await window.getByRole('button', { name: 'Exportar', exact: true }).hover();
         await window.getByRole('button', { name: 'Exportar XLSX' }).click();
       },
       `XLSX exportado com sucesso para: ${target}`,

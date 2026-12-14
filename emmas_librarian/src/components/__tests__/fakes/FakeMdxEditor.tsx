@@ -30,6 +30,12 @@ export const FakeMdxEditor = forwardRef<FakeMdxEditorMethods, FakeMdxEditorProps
   // The real editor rewrites what it loads into its own markdown ("* item" becomes "- item") and reports it as an
   // onChange flagged as normalization, not as an edit of the person.
   useEffect(() => {
+    // A bare address becomes a link in a change the real editor does NOT flag (Arca 424).
+    const linked = markdown.replace(/(^| )(https?:\/\/\S+)/g, '$1[$2]($2)');
+    if (linked !== markdown) {
+      setValue(linked);
+      onChange?.(linked, false);
+    }
     if (!/^\* /m.test(markdown)) return;
     const normalized = markdown.replace(/^\* /gm, '- ');
     setValue(normalized);
@@ -40,6 +46,8 @@ export const FakeMdxEditor = forwardRef<FakeMdxEditorMethods, FakeMdxEditorProps
   useImperativeHandle(ref, () => ({ setMarkdown: setValue, getMarkdown: () => value }), [value]);
 
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    // Nobody types without the editor focused; fireEvent.change alone would.
+    event.target.focus();
     setValue(event.target.value);
     onChange?.(event.target.value, false);
   };

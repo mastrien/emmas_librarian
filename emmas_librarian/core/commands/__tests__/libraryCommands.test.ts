@@ -18,6 +18,7 @@ const DESKTOP_ONLY = [
   IpcChannel.DIALOG_OPEN_FILE,
   IpcChannel.DIALOG_OPEN_MULTIPLE_FILES,
   IpcChannel.DIALOG_SAVE_FILE,
+  IpcChannel.DIALOG_SAVE_PDF,
   IpcChannel.PROJECT_DOCUMENT_OPEN_EXTERNAL,
   IpcChannel.UPDATE_CHECK,
   IpcChannel.UPDATE_DOWNLOAD,
@@ -99,7 +100,7 @@ describe('buildLibraryCommands', () => {
 
     expect(unnamed.map((command) => command.name)).toEqual([]);
     expect(commands.get(IpcChannel.DIARY_SAVE).parameters).toEqual(['projectId', 'date', 'content', 'expected']);
-    expect(commands.get(IpcChannel.SYNC_EXPORT_PROJECT).parameters).toEqual(['projectId', 'filePath']);
+    expect(commands.get(IpcChannel.SYNC_EXPORT_PROJECT).parameters).toEqual(['projectId', 'filePath', 'selection']);
     expect(commands.get(IpcChannel.SCIENTIFIC_VENUE_UPDATE).parameters).toEqual(['{ id, venueData }']);
     expect(commands.get(IpcChannel.PROJECTS_GET_ALL).parameters).toEqual([]);
   });

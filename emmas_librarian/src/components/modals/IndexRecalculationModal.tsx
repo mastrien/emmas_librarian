@@ -1,3 +1,4 @@
+import { CancelAiButton } from '../common/CancelAiButton';
 import React from 'react';
 import { Modal } from '../common/Modal';
 import { ModalFooter } from '../common/ModalFooter';
@@ -46,9 +47,14 @@ export const IndexRecalculationModal: React.FC<{
       </p>
     )}
     <ModalFooter hint={`${pdfCount(plan.pending)}`}>
-      <Button variant="ghost" disabled={running} onClick={onClose}>
-        Cancelar
-      </Button>
+      {/* While it runs, "Cancelar" stops the provider calls (Arca 205). */}
+      {running ? (
+        <CancelAiButton scope="index" />
+      ) : (
+        <Button variant="ghost" onClick={onClose}>
+          Cancelar
+        </Button>
+      )}
       <Button variant="primary" disabled={running} onClick={onConfirm}>
         {running ? `Recalculando ${pdfCount(plan.pending)}…` : confirmLabel}
       </Button>

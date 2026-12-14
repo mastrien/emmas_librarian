@@ -194,6 +194,21 @@ describe('asking for a suggestion in the guided screening (#54)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('A IA está lendo');
   });
 
+  it('can be cancelled, which is not shown as a failure (Arca 205)', async () => {
+    const service = guidedService();
+    let fail: (err: Error) => void = () => undefined;
+    service.suggestScreening.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    await openGuided(service);
+    await press(screen.getByRole('button', { name: 'Sugerir (S)' }));
+
+    await press(screen.getByRole('button', { name: 'Cancelar' }));
+    await act(async () => fail(new Error('AI_CANCELLED')));
+
+    expect(service.cancelAi).toHaveBeenCalledWith('screening');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sugerir (S)' })).toBeInTheDocument();
+  });
+
   it('shows why it could not suggest, and offers to try again', async () => {
     const service = guidedService();
     service.suggestScreening.mockRejectedValueOnce(new Error('chave recusada'));

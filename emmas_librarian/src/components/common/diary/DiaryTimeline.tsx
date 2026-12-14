@@ -39,7 +39,7 @@ const CreateToday: React.FC<{ onToday: () => void }> = ({ onToday }) => (
  * The diary's page list (board 155): "+" and today first, then every page under its month, named by its first line.
  *
  * Usage:
- *   <DiaryTimeline entries={entries} selectedDate={date} today={today} onToday={openToday} onSelect={open} />
+ *   <DiaryTimeline entries={entries} selectedDate={date} today={today} onToday={open} onSelect={open} />
  */
 export const DiaryTimeline: React.FC<DiaryTimelineProps> = ({ entries, selectedDate, today, onToday, onSelect }) => {
   const hasToday = entries.some((e) => e.entry_date === today);

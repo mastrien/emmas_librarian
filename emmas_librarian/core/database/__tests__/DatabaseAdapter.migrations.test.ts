@@ -212,7 +212,7 @@ describe('legacy schemas', () => {
 
     expect(columns.investigations).toEqual(expect.arrayContaining(['model_used', 'status']));
     expect(columns.highlights).toContain('content_text');
-    expect(columns.categories).toContain('options');
+    expect(columns.categories).toEqual(expect.arrayContaining(['options', 'position']));
     expect(columns.documents).toEqual(expect.arrayContaining(['position', 'category', 'last_opened_at']));
   });
 

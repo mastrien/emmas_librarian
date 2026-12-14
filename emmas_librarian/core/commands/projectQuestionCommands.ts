@@ -3,6 +3,7 @@ import type { DatabaseAdapter } from '../database/DatabaseAdapter';
 import { buildAskServices, type AskModels, type AskServices } from '../services/projectQuestion/askServices';
 import type { AskIndexProgress, AskIndexResult, AskIndexTarget, AskQuestionInput } from '../../src/types/ask';
 import type { CommandRegistry } from './CommandRegistry';
+import { AiRequests } from '../services/llm/aiRequests';
 
 /**
  * "Perguntar aos projetos" (#53). The models are asked for on each call, because the settings can change between them.
@@ -14,6 +15,7 @@ export function registerProjectQuestionCommands(
   commands: CommandRegistry,
   db: DatabaseAdapter,
   models: () => AskModels,
+  requests: AiRequests = new AiRequests(),
 ): void {
   const services = (): AskServices => buildAskServices(db, models());
   const articlesOf = (projectIds: number[]) => db.pdfChunkIndexRepo.projectsArticleIds(projectIds);
@@ -23,7 +25,9 @@ export function registerProjectQuestionCommands(
 
   commands.add(IpcChannel.ASK_CONVERSATIONS_LIST, () => repo.list());
   commands.add(IpcChannel.ASK_CONVERSATION_GET, (id: number) => services().conversations.read(id));
-  commands.add(IpcChannel.ASK_SEND, (input: AskQuestionInput) => services().conversations.send(input));
+  commands.add(IpcChannel.ASK_SEND, (input: AskQuestionInput) =>
+    requests.run('ask', () => services().conversations.send(input)),
+  );
   commands.add(IpcChannel.ASK_CONVERSATION_DELETE, (id: number) => repo.remove(id));
   commands.add(IpcChannel.ASK_COVERAGE, (projectIds: number[]) =>
     services().questions.coverage(articlesOf(projectIds)),
@@ -36,14 +40,14 @@ export function registerProjectQuestionCommands(
   // The indexing runs in one call; the screen asks how far it got while waiting (validation of epic #44).
   let progress: AskIndexProgress | null = null;
   commands.add(IpcChannel.ASK_INDEX_MISSING, (target: AskIndexTarget, replaceIndex = false) => {
-    running ??= services()
-      .indexer.indexMissing(articlesIn(target), replaceIndex === true, (now) => {
+    const index = () =>
+      services().indexer.indexMissing(articlesIn(target), replaceIndex === true, (now) => {
         progress = now;
-      })
-      .finally(() => {
-        running = null;
-        progress = null;
       });
+    running ??= requests.run('index', index).finally(() => {
+      running = null;
+      progress = null;
+    });
     return running;
   });
   commands.add(IpcChannel.ASK_INDEX_PROGRESS, () => progress);
