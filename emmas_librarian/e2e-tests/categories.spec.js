@@ -140,7 +140,7 @@ test('F-11 Create categories, classify an article in the reader and export the v
     await expect(await categoryCell(window, IMPORTED_TITLE, 'Metodologia')).toHaveText('Survey presencial');
 
     // The CSV export carries one column per category.
-    await window.getByRole('button', { name: /^Exportar/ }).hover();
+    await window.getByRole('button', { name: 'Exportar', exact: true }).hover();
     await window.getByRole('button', { name: 'Exportar CSV' }).click();
     await expect
       .poll(() => (fs.existsSync(csvPath) ? fs.readFileSync(csvPath, 'utf8') : ''), { timeout: 10000 })
