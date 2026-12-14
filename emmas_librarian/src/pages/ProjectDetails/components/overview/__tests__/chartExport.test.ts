@@ -18,6 +18,19 @@ describe('chartsSvg', () => {
     expect(svg).toContain('Wiley');
   });
 
+  it('draws only the chosen charts, without leaving room for the others', () => {
+    const articles = [article({ year: 2019, publisher: 'Wiley' })];
+    const categories = [{ key: 'category-7', title: 'Método', rows: [{ name: 'LSTM', count: 1 }] }];
+    const height = (svg: string) => Number(/ height="(\d+)"/.exec(svg)?.[1]);
+
+    const svg = chartsSvg(articles, categories, new Set(['category-7']));
+
+    expect(svg).toContain('Método');
+    expect(svg).not.toContain('Artigos por ano');
+    expect(svg).not.toContain('Editoras');
+    expect(height(svg)).toBeLessThan(height(chartsSvg(articles, categories)));
+  });
+
   it('puts the first and the last year under the bars', () => {
     const svg = chartsSvg([article({ year: 2019 }), article({ id: 2, year: 2021 })]);
 

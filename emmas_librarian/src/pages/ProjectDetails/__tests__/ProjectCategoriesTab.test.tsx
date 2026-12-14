@@ -107,4 +107,26 @@ describe('ProjectCategoriesTab', () => {
 
     expect(props.onManageCategories).toHaveBeenCalled();
   });
+
+  it('charts the closed answers in "Gráficos" and comes back to the matrix (Arca 422)', () => {
+    renderMatrix();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gráficos' }));
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const methods = screen.getByRole('region', { name: 'Técnica mencionada' });
+    expect(within(methods).getByText('Transformer')).toBeInTheDocument();
+    // Free text makes no chart.
+    expect(screen.queryByRole('region', { name: 'Onde foi feito o estudo?' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tabela' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+
+  it('says when no category has an answer to chart', () => {
+    renderMatrix({ articleCategories: [] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gráficos' }));
+
+    expect(screen.getByText(/Nenhum gráfico ainda/)).toBeInTheDocument();
+  });
 });

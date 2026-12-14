@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
 import type { Article } from '../../../../types';
-import {
-  UNKNOWN_PUBLISHER,
-  articlesPerBase,
-  articlesPerPublisher,
-  overviewTiles,
-  percentOf,
-  yearHistogram,
-  type RankedCount,
-} from './overviewNumbers';
+import { articlesPerBase, articlesPerPublisher, overviewTiles, percentOf, yearHistogram } from './overviewNumbers';
+import { RankedBars } from './RankedBars';
 
 const Tile: React.FC<{ label: string; value: string | number; children?: React.ReactNode }> = (props) => (
   <div className="overview-tile">
@@ -70,28 +63,6 @@ const YearBars: React.FC<{ articles: Article[] }> = ({ articles }) => {
           />
         )}
       </div>
-    </section>
-  );
-};
-
-const RankedBars: React.FC<{ title: string; rows: RankedCount[]; footer?: React.ReactNode }> = (props) => {
-  const highest = Math.max(1, ...props.rows.map((r) => r.count));
-  return (
-    <section className="overview-card" aria-label={props.title}>
-      <h2 className="overview-card__title">{props.title}</h2>
-      {props.rows.length === 0 && <p className="overview-muted">Nenhum dado ainda.</p>}
-      <ul className="overview-ranked">
-        {props.rows.map((row) => (
-          <li key={row.name} className={row.name === UNKNOWN_PUBLISHER ? 'is-unknown' : undefined}>
-            <span className="overview-ranked__name" title={row.name}>
-              {row.name}
-            </span>
-            <i style={{ width: `${(row.count / highest) * 100}%` }} />
-            <span className="overview-ranked__count">{row.count}</span>
-          </li>
-        ))}
-      </ul>
-      {props.footer}
     </section>
   );
 };
