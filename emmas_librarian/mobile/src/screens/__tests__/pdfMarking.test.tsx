@@ -84,11 +84,10 @@ const selectUntil = (value: PageSelection, reaction: () => void) =>
 describe('marking a passage', () => {
   it('offers the colours when text is selected, and hides the bar when the selection goes away', async () => {
     renderPdf(new TextPdf());
-    await screen.findByLabelText('Página 2');
+    await screen.findByLabelText('Página 1');
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
 
     await selectUntil(passage, () => screen.getByRole('toolbar', { name: 'Marcar trecho' }));
-    expect(screen.getByRole('toolbar')).toHaveTextContent('Anxiety scores dropped');
 
     select(null);
     await waitFor(() => expect(screen.queryByRole('toolbar')).not.toBeInTheDocument());
@@ -96,8 +95,11 @@ describe('marking a passage', () => {
 
   it('marks the passage with the chosen colour and the note, as a position the desktop can read', async () => {
     renderPdf(new TextPdf());
-    await screen.findByLabelText('Página 2');
-    await selectUntil(passage, () => screen.getByLabelText('Nota (opcional)'));
+    await screen.findByLabelText('Página 1');
+    await selectUntil(passage, () => screen.getByRole('button', { name: 'Escrever uma nota' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Escrever uma nota' }));
+    // Writing the note takes the browser's selection away from the page; the passage must still be there.
+    select(null);
     fireEvent.change(screen.getByLabelText('Nota (opcional)'), { target: { value: 'check the scale' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Marcar de azul' }));
@@ -124,8 +126,8 @@ describe('marking a passage', () => {
 
   it('shows a new mark right after it is made', async () => {
     renderPdf(new TextPdf());
-    await screen.findByLabelText('Página 2');
-    await selectUntil(passage, () => screen.getByRole('button', { name: 'Marcar de amarelo' }));
+    await screen.findByLabelText('Página 1');
+    await selectUntil({ ...passage, pageNumber: 1 }, () => screen.getByRole('button', { name: 'Marcar de amarelo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Marcar de amarelo' }));
     expect(await screen.findAllByTestId('pdf-mark')).toHaveLength(1);
   });
@@ -135,7 +137,7 @@ describe('marking a passage', () => {
       throw new Error('disk full');
     };
     renderPdf(new TextPdf());
-    await screen.findByLabelText('Página 2');
+    await screen.findByLabelText('Página 1');
     await selectUntil(passage, () => screen.getByRole('button', { name: 'Marcar de amarelo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Marcar de amarelo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível marcar');

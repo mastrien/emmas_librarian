@@ -43,7 +43,7 @@ p {
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 2.75rem 1fr auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   align-items: center;
   min-height: 3rem;
   margin: 0 -0.75rem 0.75rem;
@@ -815,7 +815,7 @@ p {
 }
 
 .m-header--centered {
-  grid-template-columns: 2.75rem 1fr 2.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
   text-align: center;
 }
 
@@ -996,4 +996,178 @@ p {
 
 .m-diary__actions .m-button {
   font-size: 0.85rem;
+}
+
+/* Article */
+.m-article {
+  margin-bottom: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.m-article__doi {
+  display: inline-block;
+  overflow-wrap: anywhere;
+  color: var(--color-primary-text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.m-article__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.m-article .m-button--primary {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.m-article .m-button svg,
+.m-menubutton svg,
+.m-highlightbar__colors svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.m-prose--read {
+  margin: 0;
+  font-family: var(--font-read);
+}
+
+.m-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.m-textbutton {
+  border: 0;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.m-highlight__page {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.m-menubutton {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-main);
+  font-size: 1.4rem;
+}
+
+.m-header__action {
+  position: relative;
+}
+
+.m-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  width: max-content;
+  padding: 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.m-menu__item {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text-heading);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+/* PDF: one page, and the bar under it */
+.m-screen--pdf {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+.m-pagebar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-surface);
+}
+
+.m-pagebar button {
+  height: 2.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  color: var(--text-heading);
+  font-size: 1.4rem;
+}
+
+.m-pagebar button:disabled {
+  opacity: 0.4;
+}
+
+.m-pagebar progress {
+  width: 100%;
+  height: 0.35rem;
+  accent-color: var(--color-primary);
+}
+
+.m-highlightbar {
+  right: auto;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  padding: 0.4rem;
+  transform: translateX(-50%);
+}
+
+.m-highlightbar__colors {
+  margin-top: 0;
+  gap: 0.15rem;
+}
+
+.m-highlightbar__colors button {
+  flex: none;
+}
+
+/* The invisible text over a page may run a few pixels past it; it must not widen the screen. */
+.m-pdf-page {
+  overflow: hidden;
+}
+
+/* The reader has narrower sides than the other screens; its header bleeds only that far. */
+.m-screen--pdf .m-header {
+  margin-right: -0.5rem;
+  margin-left: -0.5rem;
 }

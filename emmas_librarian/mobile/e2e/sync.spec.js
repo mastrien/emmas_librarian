@@ -147,8 +147,11 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await expect(page.getByText(/PDF no celular · /)).toBeVisible();
 
   await unreachable(page);
-  await page.getByRole('link', { name: 'Abrir PDF' }).click();
+  await page.getByRole('link', { name: 'Ler PDF' }).click();
   await expect(page.locator('.textLayer').getByText(METADATA.journal).first()).toBeVisible({ timeout: 20000 });
+  // A title that does not shrink once widened the whole screen, and the page was drawn for that wrong width.
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - screen.width);
+  expect(await overflow()).toBeLessThanOrEqual(0);
 
   // Select the journal's name in the text layer, as a finger would.
   await page.locator('.textLayer').getByText(METADATA.journal).first().dblclick();

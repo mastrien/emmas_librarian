@@ -1,96 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { Highlight } from '../../../src/types';
 import { Await, Empty, ScreenHeader } from '../components';
-import { overlayFill, type HighlightColor } from '../pdf/highlightColors';
-import { rectsOnPage, scaledPosition } from '../pdf/highlightGeometry';
+import type { HighlightColor } from '../pdf/highlightColors';
+import { scaledPosition } from '../pdf/highlightGeometry';
 import { openPdf, type PdfOpener, type PdfPages } from '../pdf/pdfDocument';
 import { readPageSelection, type PageSelection } from '../pdf/selection';
 import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { HighlightBar } from './HighlightBar';
+import { MarksSheet, PageBar } from './PdfControls';
+import { PdfPage } from './PdfPage';
 
-interface PageProps {
-  pdf: PdfPages;
-  pageNumber: number;
-  width: number;
-  /** The page the screen opened on: it is brought into view. */
-  focused: boolean;
-  highlights: Highlight[];
-}
-
-/** Draws a page only when it comes near the screen: a long PDF drawn at once would not fit a phone's memory. */
-function useDrawWhenNear(
-  canvas: React.RefObject<HTMLCanvasElement | null>,
-  draw: () => void,
-  focused: boolean,
-  deps: unknown[],
-): void {
-  useEffect(() => {
-    const element = canvas.current;
-    if (!element) return;
-    if (focused) element.scrollIntoView?.();
-    if (typeof IntersectionObserver === 'undefined') return draw();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        draw();
-      },
-      { rootMargin: '600px' },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-}
-
-/** The marks already made on a page, drawn over it. */
-const PageMarks: React.FC<{ highlights: Highlight[]; pageNumber: number; width: number }> = ({
-  highlights,
-  pageNumber,
-  width,
-}) => (
-  <>
-    {highlights.flatMap((highlight) =>
-      rectsOnPage(highlight.position_data, pageNumber, width).map((rect, index) => (
-        <span
-          key={`${highlight.id}-${index}`}
-          className="m-pdf-mark"
-          data-testid="pdf-mark"
-          style={{ ...rect, background: overlayFill(highlight.color) }}
-        />
-      )),
-    )}
-  </>
-);
-
-const PdfPage: React.FC<PageProps> = ({ pdf, pageNumber, width, focused, highlights }) => {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const textLayer = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  const draw = () => {
-    if (canvas.current) void pdf.renderPage(pageNumber, canvas.current, width).catch(() => setFailed(true));
-    if (textLayer.current) void pdf.renderTextLayer?.(pageNumber, textLayer.current, width).catch(() => undefined);
-  };
-  useDrawWhenNear(canvas, draw, focused, [pdf, pageNumber, width, focused]);
-  const height = width * pdf.pageRatio;
-  return (
-    <figure
-      className="m-pdf-page"
-      aria-label={`Página ${pageNumber}`}
-      data-page-number={pageNumber}
-      style={{ width, height }}
-    >
-      <canvas ref={canvas} style={{ width, height }} />
-      <PageMarks highlights={highlights} pageNumber={pageNumber} width={width} />
-      {pdf.renderTextLayer && <div ref={textLayer} className="textLayer m-pdf-text" />}
-      {failed && <figcaption role="alert">Não foi possível desenhar a página {pageNumber}.</figcaption>}
-    </figure>
-  );
-};
-
-const pagesOf = (pdf: PdfPages) => Array.from({ length: pdf.pageCount }, (_unused, index) => index + 1);
 const screenWidth = () => Math.min(globalThis.innerWidth || 360, 900) - 16;
 
 /** Follows what is selected on the page, so the bar to mark it can show up. */
@@ -98,7 +19,11 @@ function useSelection(read: () => PageSelection | null, enabled: boolean): [Page
   const [selection, setSelection] = useState<PageSelection | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    const update = () => setSelection(read());
+    const update = () => {
+      // Typing a note moves the browser's selection into the field; what was picked on the page still counts.
+      if (document.activeElement?.closest('.m-highlightbar')) return;
+      setSelection(read());
+    };
     document.addEventListener('selectionchange', update);
     return () => document.removeEventListener('selectionchange', update);
   }, [read, enabled]);
@@ -108,13 +33,13 @@ function useSelection(read: () => PageSelection | null, enabled: boolean): [Page
 interface PdfBodyProps {
   pages: PdfPages;
   articleId: number;
-  startPage: number;
+  page: number;
   highlights: Highlight[];
   readSelection: () => PageSelection | null;
   onMarked: () => void;
 }
 
-const PdfBody: React.FC<PdfBodyProps> = ({ pages, articleId, startPage, highlights, readSelection, onMarked }) => {
+const PdfBody: React.FC<PdfBodyProps> = ({ pages, articleId, page, highlights, readSelection, onMarked }) => {
   const reader = useReader();
   const canMark = Boolean(pages.renderTextLayer && reader.writer?.addHighlight);
   const [selection, clear] = useSelection(readSelection, canMark);
@@ -128,34 +53,37 @@ const PdfBody: React.FC<PdfBodyProps> = ({ pages, articleId, startPage, highligh
   };
   return (
     <>
-      {pagesOf(pages).map((pageNumber) => (
-        <PdfPage
-          key={pageNumber}
-          pdf={pages}
-          pageNumber={pageNumber}
-          width={screenWidth()}
-          focused={pageNumber === startPage}
-          highlights={highlights}
-        />
-      ))}
-      {selection && <HighlightBar text={selection.text} onMark={mark} onCancel={clear} />}
+      <PdfPage key={page} pdf={pages} pageNumber={page} width={screenWidth()} highlights={highlights} />
+      {selection && <HighlightBar onMark={mark} onCancel={clear} />}
     </>
   );
 };
 
-/**
- * PDF of an article, one page under the other; `?page=N` opens on that page (the highlights list links there). Where
- * the library can be written, selecting text offers to mark it; marks already made are drawn over the page.
- *
- * @example <Route path="/articles/:articleId/pdf" element={<PdfScreen />} />
- */
-export const PdfScreen: React.FC<{ open?: PdfOpener; readSelection?: () => PageSelection | null }> = ({
-  open = openPdf,
-  readSelection = () => readPageSelection(window.getSelection()),
-}) => {
-  const articleId = Number(useParams().articleId);
-  const [search] = useSearchParams();
-  const startPage = Number(search.get('page')) || 1;
+/** The page on screen, kept in the address (`?page=N`, where the marks of an article link to). */
+function usePageInAddress(total: number): [number, (page: number) => void] {
+  const [search, setSearch] = useSearchParams();
+  const page = Math.min(Math.max(Number(search.get('page')) || 1, 1), Math.max(total, 1));
+  const go = (next: number) => {
+    setSearch({ page: String(next) }, { replace: true });
+    window.scrollTo?.(0, 0);
+  };
+  return [page, go];
+}
+
+const MarksButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button className="m-menubutton" aria-label="Marcações deste PDF" onClick={onClick}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m9 11 6 6M4 20l4-1 11-11-3-3L5 16zM13 20h7" />
+    </svg>
+  </button>
+);
+
+interface ReaderProps {
+  open: PdfOpener;
+  readSelection: () => PageSelection | null;
+}
+
+const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, open, readSelection }) => {
   const reader = useReader();
   const load = useCallback(async () => {
     const bytes = await reader.readPdf(articleId);
@@ -163,12 +91,22 @@ export const PdfScreen: React.FC<{ open?: PdfOpener; readSelection?: () => PageS
   }, [reader, articleId, open]);
   const pdf = useLoaded(load);
   const marks = useLoaded(useCallback(() => reader.listHighlights(articleId), [reader, articleId]));
+  const article = useLoaded(useCallback(() => reader.getArticle(articleId), [reader, articleId]));
   const opened = pdf.state === 'ready' ? pdf.value : null;
   useEffect(() => () => opened?.close(), [opened]);
-
+  const total = opened?.pageCount ?? 0;
+  const [page, go] = usePageInAddress(total);
+  const [listing, setListing] = useState(false);
+  const highlights = marks.state === 'ready' ? marks.value : [];
+  const name = article.state === 'ready' ? (article.value?.title ?? 'PDF') : 'PDF';
   return (
     <main className="m-screen m-screen--pdf">
-      <ScreenHeader title="PDF" back={`/articles/${articleId}`} />
+      <ScreenHeader
+        title={total > 0 ? `${name.length > 24 ? `${name.slice(0, 24)}…` : name} · p. ${page} de ${total}` : name}
+        back={`/articles/${articleId}`}
+        centered
+        action={<MarksButton onClick={() => setListing(true)} />}
+      />
       <Await loaded={pdf}>
         {(pages) =>
           !pages ? (
@@ -177,14 +115,39 @@ export const PdfScreen: React.FC<{ open?: PdfOpener; readSelection?: () => PageS
             <PdfBody
               pages={pages}
               articleId={articleId}
-              startPage={startPage}
-              highlights={marks.state === 'ready' ? marks.value : []}
+              page={page}
+              highlights={highlights}
               readSelection={readSelection}
               onMarked={marks.state === 'ready' ? marks.reload : () => undefined}
             />
           )
         }
       </Await>
+      {total > 0 && <PageBar page={page} total={total} onGo={go} />}
+      {listing && (
+        <MarksSheet
+          highlights={highlights}
+          onGo={(next) => {
+            go(next);
+            setListing(false);
+          }}
+          onClose={() => setListing(false)}
+        />
+      )}
     </main>
   );
+};
+
+/**
+ * PDF of an article, one page at a time. Where the library can be written, selecting text offers to mark it; marks
+ * already made are drawn over the page and listed behind the pen at the top.
+ *
+ * @example <Route path="/articles/:articleId/pdf" element={<PdfScreen />} />
+ */
+export const PdfScreen: React.FC<{ open?: PdfOpener; readSelection?: () => PageSelection | null }> = ({
+  open = openPdf,
+  readSelection = () => readPageSelection(window.getSelection()),
+}) => {
+  const articleId = Number(useParams().articleId);
+  return <PdfReader key={articleId} articleId={articleId} open={open} readSelection={readSelection} />;
 };
