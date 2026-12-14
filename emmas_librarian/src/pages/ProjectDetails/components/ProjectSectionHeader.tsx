@@ -81,7 +81,8 @@ export const ProjectSectionHeader: React.FC<ProjectSectionHeaderProps> = (props)
     case 'categories':
       return <CategoriesHeader {...props} />;
     case 'diary':
-      return <PageHeader title="Diário" />;
+      // The diary draws its own header (DiaryHeader): its export needs the open page.
+      return null;
     case 'history':
       return (
         <PageHeader

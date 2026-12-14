@@ -67,6 +67,13 @@ describe('the exported files', () => {
     expect(html).toContain('Content-Security-Policy');
   });
 
+  it('sets the date in the margin, apart from the headings written in the page', () => {
+    const html = diaryHtml('Tese', [page('2026-03-05', '## Método')]);
+
+    expect(html).toContain('<h2 class="day"><b>5</b> <span>mar. 2026</span> <span>quinta-feira</span></h2>');
+    expect(html).toContain('<div class="page"><h2>Método</h2></div>');
+  });
+
   it('names the file after the project, without characters a file system refuses', () => {
     expect(diaryFileName('Chuva: Vale/2026', 'md')).toBe('diario_Chuva_ Vale_2026.md');
     expect(diaryFileName('', 'pdf')).toBe('diario_projeto.pdf');
