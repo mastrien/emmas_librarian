@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { keyBelongsElsewhere } from '../ProjectDetails/components/articles/keyboardTargets';
 import { Check, CircleHelp, X } from 'lucide-react';
 import { QUICK_KINDS, quickLabel, type QuickKind } from './screeningFilter';
@@ -104,7 +104,9 @@ export const QUICK_KEYS: Record<QuickKind, string> = KIND_KEYS;
 // A, E and R decide the row under the pointer, as the keys on the buttons say; typing in a field, a window or menu
 // open over the page, and a key held down (which repeats) are left alone.
 function useQuickKeys(row: ReviewRow | null, labels: ScreeningLabel[], onPick: PendingListProps['onPick']) {
-  useEffect(() => {
+  // Layout effect: the listener changes with the screen. A deferred one outlived its row by an instant, and a key
+  // pressed then decided an article that had already left the list (Arca 427).
+  useLayoutEffect(() => {
     if (!row) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || keyBelongsElsewhere(e)) return;
