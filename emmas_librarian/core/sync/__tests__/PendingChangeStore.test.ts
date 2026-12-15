@@ -168,6 +168,21 @@ describe('apply', () => {
     expect(db.prepare('SELECT content FROM project_diary_history').get()).toEqual({ content: 'desktop text' });
   });
 
+  it('keeps the old text in the history when the phone edits a page it received', () => {
+    const project = projectWithUuid();
+    const day = run(
+      "INSERT INTO project_diary (project_id, entry_date, content) VALUES (?, '2026-11-21', 'desktop text')",
+      project.id,
+    );
+    const uuid = log.uuidOf('project_diary', day);
+    store.stage([op({ entity: 'project_diary', kind: 'update', uuid, fields: { content: 'phone text' } })]);
+
+    store.apply(store.listPending().map((change) => change.operation.opId));
+
+    expect(db.prepare('SELECT content FROM project_diary').get()).toEqual({ content: 'phone text' });
+    expect(db.prepare('SELECT content FROM project_diary_history').all()).toEqual([{ content: 'desktop text' }]);
+  });
+
   it('marks a change skipped, with the reason, when its row is gone, and still applies the others', () => {
     const project = projectWithUuid();
     store.stage([

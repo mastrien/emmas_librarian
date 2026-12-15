@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { keepDiaryVersion } from '../database/diaryVersions';
 import type { ChangeLog } from './ChangeLog';
 import type { RowFields, SyncOperation } from './operations';
 import { syncedTable, type SyncedEntity } from './syncedTables';
@@ -55,6 +56,7 @@ export class OperationApplier {
   private update(operation: SyncOperation, localId: number): ApplyOutcome {
     const fields = this.resolveParents(operation);
     if (typeof fields === 'string') return skipped(fields);
+    if (operation.entity === 'project_diary') this.keepOldDiaryText(localId, fields);
     const assignments = Object.keys(fields)
       .map((column) => `${column} = ?`)
       .join(', ');
@@ -95,10 +97,17 @@ export class OperationApplier {
       .prepare('SELECT id, content FROM project_diary WHERE project_id = ? AND entry_date = ?')
       .get(fields.project_id, fields.entry_date) as { id: number; content: string } | undefined;
     if (!found) return false;
-    this.db
-      .prepare('INSERT INTO project_diary_history (project_id, entry_date, content) VALUES (?, ?, ?)')
-      .run(fields.project_id, fields.entry_date, found.content);
+    keepDiaryVersion(this.db, Number(fields.project_id), String(fields.entry_date), found.content);
     return true;
+  }
+
+  /** The same rule for a page the phone already had and edited, which arrives as an update. */
+  private keepOldDiaryText(localId: number, fields: RowFields): void {
+    const page = this.db
+      .prepare('SELECT project_id, entry_date, content FROM project_diary WHERE id = ?')
+      .get(localId) as { project_id: number; entry_date: string; content: string } | undefined;
+    if (!page || fields.content === undefined || fields.content === page.content) return;
+    keepDiaryVersion(this.db, page.project_id, page.entry_date, page.content);
   }
 
   private finishDiaryUpdate(operation: SyncOperation, fields: RowFields): ApplyOutcome {
