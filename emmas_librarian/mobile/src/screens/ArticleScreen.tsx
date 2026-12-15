@@ -1,14 +1,15 @@
 import React, { useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import type { Annotation, Article, ArticleCategory, Highlight, ProjectCategory } from '../../../src/types';
 import { Await, Empty, ScreenHeader } from '../components';
-import { Markdown } from '../Markdown';
-import { highlightPage } from '../pdf/highlightPage';
 import type { ProjectReader } from '../reader/ProjectReader';
 import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
+import { ArticleMarks } from './ArticleMarks';
+import { ArticleMenu } from './ArticleMenu';
 import { CategoryField, valueFor } from './CategoryFields';
 import { PdfAction } from './PdfAction';
+import { useArticlePdf, type ArticlePdf } from './useArticlePdf';
 
 interface ArticleView {
   article: Article;
@@ -30,61 +31,83 @@ async function loadArticleView(reader: ProjectReader, articleId: number): Promis
   return { article, categories, values, highlights, annotations };
 }
 
-const Metadata: React.FC<{ article: Article }> = ({ article }) => (
-  <section className="m-card">
+const STATUS_LABELS: Record<string, string> = { new: 'Novo', read: 'Lido', archived: 'Arquivado' };
+
+const megabytes = (bytes: number) => `${(bytes / 1_048_576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+
+const Chips: React.FC<{ article: Article; pdf: ArticlePdf }> = ({ article, pdf }) => (
+  <p className="m-article__chips">
+    <span className="m-chip">{STATUS_LABELS[article.status] ?? article.status}</span>
+    {pdf.size !== null && <span className="m-chip m-chip--synced">PDF no celular · {megabytes(pdf.size)}</span>}
+  </p>
+);
+
+const Heading: React.FC<{ article: Article }> = ({ article }) => (
+  <>
     <h2 className="m-article-title">{article.title}</h2>
     <p className="m-row__detail">{[article.authors, article.year, article.journal].filter(Boolean).join(' · ')}</p>
     {article.doi && (
-      <a className="m-link" href={`https://doi.org/${article.doi}`} target="_blank" rel="noreferrer noopener">
-        doi:{article.doi}
+      <a
+        className="m-article__doi"
+        aria-label={`doi:${article.doi}`}
+        href={`https://doi.org/${article.doi}`}
+        target="_blank"
+        rel="noreferrer noopener"
+      >
+        {article.doi}
       </a>
     )}
-    {article.abstract && <p className="m-prose">{article.abstract}</p>}
-    <PdfAction article={article} />
-  </section>
+  </>
 );
 
-const HighlightItem: React.FC<{ articleId: number; highlight: Highlight }> = ({ articleId, highlight }) => {
-  const page = highlightPage(highlight.position_data);
+const Categories: React.FC<{ view: ArticleView; reload: () => void }> = ({ view, reload }) => {
+  const { writer } = useReader();
+  if (view.categories.length === 0) return null;
   return (
-    <li className="m-highlight" style={{ borderLeftColor: highlight.color }}>
-      {highlight.content_text && <p className="m-prose">{highlight.content_text}</p>}
-      {highlight.comment && <Markdown className="m-highlight__note" text={highlight.comment} />}
-      {page && (
-        <Link className="m-link" to={`/articles/${articleId}/pdf?page=${page}`}>
-          Página {page}
-        </Link>
-      )}
-    </li>
+    <section className="m-card">
+      <h2 className="m-card__label">Categorias</h2>
+      {view.categories.map((category) => (
+        <CategoryField
+          key={category.id}
+          category={category}
+          current={valueFor(view.values, category)}
+          onChange={
+            writer ? (value) => writer.setArticleCategory(view.article.id, category.id, value).then(reload) : undefined
+          }
+        />
+      ))}
+    </section>
   );
 };
 
-// Notes linked to a highlight are shown with it; the rest are the article's loose notes.
-const looseNotes = (view: ArticleView) => {
-  const linked = new Set(view.highlights.map((highlight) => highlight.annotation_id));
-  return view.annotations.filter((note) => !linked.has(note.id));
+const BACK = (projectId: number | undefined) => (projectId ? `/projects/${projectId}` : '/projects');
+
+const ArticlePage: React.FC<{ view: ArticleView; reload: () => void }> = ({ view, reload }) => {
+  const { article } = view;
+  const pdf = useArticlePdf(article);
+  return (
+    <>
+      <ScreenHeader title="Artigo" back={BACK(article.project_id)} centered action={<ArticleMenu pdf={pdf} />} />
+      <div className="m-article">
+        <Heading article={article} />
+        <Chips article={article} pdf={pdf} />
+        <PdfAction article={article} pdf={pdf} />
+      </div>
+      {article.abstract && (
+        <section className="m-card">
+          <h2 className="m-card__label">Resumo</h2>
+          <p className="m-prose m-prose--read">{article.abstract}</p>
+        </section>
+      )}
+      <Categories view={view} reload={reload} />
+      <ArticleMarks articleId={article.id} highlights={view.highlights} annotations={view.annotations} />
+    </>
+  );
 };
 
-const ReadingNotes: React.FC<{ view: ArticleView }> = ({ view }) => (
-  <section className="m-card">
-    <h2>Marcações e anotações</h2>
-    {view.highlights.length + view.annotations.length === 0 && <Empty>Nada marcado neste artigo.</Empty>}
-    <ul className="m-list m-list--plain">
-      {view.highlights.map((highlight) => (
-        <HighlightItem key={highlight.id} articleId={view.article.id} highlight={highlight} />
-      ))}
-      {looseNotes(view).map((note) => (
-        <li key={`note-${note.id}`} className="m-highlight">
-          <Markdown className="m-highlight__note" text={note.content_markdown} />
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
 /**
- * One article: metadata and abstract, its categories (editable where writing is possible), what was
- * marked and noted in it, and the way into its PDF.
+ * One article: metadata, the way into its PDF, its abstract, its categories (editable where writing is possible)
+ * and what was marked and noted in it.
  *
  * @example <Route path="/articles/:articleId" element={<ArticleScreen />} />
  */
@@ -92,40 +115,13 @@ export const ArticleScreen: React.FC = () => {
   const articleId = Number(useParams().articleId);
   const reader = useReader();
   const view = useLoaded(useCallback(() => loadArticleView(reader, articleId), [reader, articleId]));
-  const projectId = view.state === 'ready' ? view.value?.article.project_id : undefined;
-  const { writer } = reader;
   const reload = view.state === 'ready' ? view.reload : () => undefined;
+  const found = view.state === 'ready' ? view.value : null;
   return (
     <main className="m-screen">
-      <ScreenHeader title="Artigo" back={projectId ? `/projects/${projectId}` : '/projects'} />
+      {!found && <ScreenHeader title="Artigo" back="/projects" centered />}
       <Await loaded={view}>
-        {(loaded) =>
-          !loaded ? (
-            <Empty>Artigo não encontrado.</Empty>
-          ) : (
-            <>
-              <Metadata article={loaded.article} />
-              {loaded.categories.length > 0 && (
-                <section className="m-card">
-                  <h2>Categorias</h2>
-                  {loaded.categories.map((category) => (
-                    <CategoryField
-                      key={category.id}
-                      category={category}
-                      current={valueFor(loaded.values, category)}
-                      onChange={
-                        writer
-                          ? (value) => writer.setArticleCategory(articleId, category.id, value).then(reload)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </section>
-              )}
-              <ReadingNotes view={loaded} />
-            </>
-          )
-        }
+        {(loaded) => (loaded ? <ArticlePage view={loaded} reload={reload} /> : <Empty>Artigo não encontrado.</Empty>)}
       </Await>
     </main>
   );

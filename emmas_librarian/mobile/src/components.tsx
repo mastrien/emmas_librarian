@@ -2,22 +2,40 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Loaded } from './useLoaded';
 
+interface HeaderProps {
+  title: string;
+  back?: string;
+  action?: React.ReactNode;
+  /** A screen of the bottom bar: large title, no back arrow. */
+  top?: boolean;
+  /** Title in the middle, as the boards draw the screens reached from another. */
+  centered?: boolean;
+  /** The line under the title of a top screen. */
+  subtitle?: React.ReactNode;
+}
+
+const BackArrow: React.FC<{ to?: string }> = ({ to }) =>
+  to ? (
+    <Link to={to} className="m-header__back" aria-label="Voltar">
+      ‹
+    </Link>
+  ) : (
+    <span className="m-header__back" aria-hidden="true" />
+  );
+
 /**
  * The bar at the top of a screen: where "back" goes, the title, and an optional action at the right.
  *
  * @example <ScreenHeader title="Tese" back="/projects" />
  */
-export const ScreenHeader: React.FC<{ title: string; back?: string; action?: React.ReactNode }> = (props) => (
-  <header className="m-header">
-    {props.back ? (
-      <Link to={props.back} className="m-header__back" aria-label="Voltar">
-        ‹
-      </Link>
-    ) : (
-      <span className="m-header__back" aria-hidden="true" />
-    )}
-    <h1 className="m-header__title">{props.title}</h1>
-    <span className="m-header__action">{props.action}</span>
+export const ScreenHeader: React.FC<HeaderProps> = ({ title, back, action, top, centered, subtitle }) => (
+  <header className={`m-header${top ? ' m-header--top' : ''}${centered ? ' m-header--centered' : ''}`}>
+    {!top && <BackArrow to={back} />}
+    <div className="m-header__heading">
+      <h1 className="m-header__title">{title}</h1>
+      {subtitle && <p className="m-header__subtitle">{subtitle}</p>}
+    </div>
+    <span className="m-header__action">{action}</span>
   </header>
 );
 

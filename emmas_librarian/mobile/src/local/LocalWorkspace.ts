@@ -9,6 +9,7 @@ import {
   type PairedDesktop,
 } from '../sync/phonePairing';
 import { LocalLibrary, type LibraryClock } from './LocalLibrary';
+import { describePending, type PendingChange } from './describePending';
 import { LocalProjectReader } from './LocalProjectReader';
 import { emptyState, type LibraryState } from './libraryState';
 import type { PdfStorage, StateStorage } from './storage';
@@ -49,7 +50,6 @@ export interface WorkspaceStatus {
  */
 export class LocalWorkspace {
   public readonly reader: LocalProjectReader;
-  private lastSyncAt: string | null = null;
   private lastError: string | null = null;
   private syncing = false;
   private readonly listeners = new Set<() => void>();
@@ -69,8 +69,13 @@ export class LocalWorkspace {
     const saved = await env.state.load();
     const state: LibraryState = saved ?? emptyState(desktop?.deviceId ?? env.clock.newUuid());
     // The saved copy is written after every change; a failed write is reported on the next sync, not here.
-    const library = new LocalLibrary(state, env.clock, () => void env.state.save(state).catch(() => undefined));
-    return new LocalWorkspace(library, env, desktop);
+    let opened: LocalWorkspace | null = null;
+    const library = new LocalLibrary(state, env.clock, () => {
+      void env.state.save(state).catch(() => undefined);
+      opened?.libraryWritten();
+    });
+    opened = new LocalWorkspace(library, env, desktop);
+    return opened;
   }
 
   public status(): WorkspaceStatus {
@@ -78,7 +83,7 @@ export class LocalWorkspace {
       pairedTo: this.desktop?.deviceName ?? null,
       verificationCode: this.desktop?.verificationCode ?? null,
       pendingChanges: this.library.state.outbox.length,
-      lastSyncAt: this.lastSyncAt,
+      lastSyncAt: this.library.state.lastSyncAt ?? null,
       lastError: this.lastError,
       syncing: this.syncing,
     };
@@ -118,7 +123,7 @@ export class LocalWorkspace {
     this.changed();
     try {
       const report = await client.sync();
-      this.lastSyncAt = this.env.clock.now();
+      this.library.recordSync(this.env.clock.now());
       this.lastError = null;
       return report;
     } catch (error) {
@@ -149,6 +154,11 @@ export class LocalWorkspace {
     this.changed();
   }
 
+  /** What waits for the computer's confirmation, in words. */
+  public pendingList(): PendingChange[] {
+    return describePending(this.library);
+  }
+
   /** What unpairing would throw away, to show before asking. */
   public lossesOnUnpair(): { pendingChanges: number; ownProjects: number } {
     const own = Object.values(this.library.state.origins).filter((origin) => origin === 'own').length;
@@ -174,6 +184,11 @@ export class LocalWorkspace {
   /** Counts what the screens were told about; changes whenever `subscribe` listeners are called. */
   public changeCount(): number {
     return this.changes;
+  }
+
+  /** A write made on the phone. A sync writes many rows and announces itself when it starts and ends. */
+  private libraryWritten(): void {
+    if (!this.syncing) this.changed();
   }
 
   private changed(): void {

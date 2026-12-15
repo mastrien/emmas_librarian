@@ -16,8 +16,16 @@ export interface PdfPages {
 
 export type PdfOpener = (bytes: Uint8Array) => Promise<PdfPages>;
 
-// Phones have dense screens but little memory: sharp enough to read, never more than 2x.
-const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 2);
+const MAX_CANVAS_WIDTH = 2000;
+
+/**
+ * Canvas pixels per CSS pixel. Phones have dense screens but little memory: sharp enough to read, never more than
+ * 2x, and never a canvas wider than 2000 px (a zoomed page would otherwise take tens of megabytes).
+ *
+ * @example renderRatio(1200, 3) // 1.67
+ */
+export const renderRatio = (cssWidth: number, deviceRatio: number = globalThis.devicePixelRatio || 1): number =>
+  Math.min(deviceRatio, 2, MAX_CANVAS_WIDTH / cssWidth);
 
 /**
  * Opens a PDF with pdf.js, read-only (the wrapper this project owns around the library).
@@ -36,7 +44,7 @@ export const openPdf: PdfOpener = async (bytes) => {
     pageRatio: first.height / first.width,
     async renderPage(pageNumber, canvas, cssWidth) {
       const page = await document.getPage(pageNumber);
-      const scale = (cssWidth / page.getViewport({ scale: 1 }).width) * pixelRatio();
+      const scale = (cssWidth / page.getViewport({ scale: 1 }).width) * renderRatio(cssWidth);
       const viewport = page.getViewport({ scale });
       canvas.width = viewport.width;
       canvas.height = viewport.height;

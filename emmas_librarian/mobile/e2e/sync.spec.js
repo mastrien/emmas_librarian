@@ -8,7 +8,14 @@ test.beforeEach(({ request }) => control(request, 'POST', 'reset'));
 const control = (request, method, route, data) =>
   request.fetch(`/__test/${route}`, { method, data }).then((response) => response.json());
 
-/** Opens the phone's own library (the app mode) and goes to Ajustes. */
+/** Opens the phone's own library (the app mode) and goes to Sincronização. */
+async function openSync(page) {
+  await page.goto('/?local=1');
+  await page.getByRole('link', { name: 'Sincronização' }).click();
+  await expect(page.getByRole('heading', { name: 'Sincronização' })).toBeVisible();
+}
+
+/** Opens the phone's own library and goes to Ajustes. */
 async function openAjustes(page) {
   await page.goto('/?local=1');
   await expect(page.getByRole('heading', { name: 'Projetos' })).toBeVisible({ timeout: 15000 });
@@ -29,12 +36,13 @@ async function syncNow(page) {
 
 async function pairAndSync(page, request) {
   await control(request, 'POST', 'seed');
-  await openAjustes(page);
+  await openSync(page);
   await page.getByLabel('Código de pareamento').fill(await control(request, 'GET', 'offer'));
   await page.getByRole('button', { name: 'Parear' }).click();
-  await expect(page.getByText(/Pareado com/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sincronizar agora' })).toBeVisible();
   await syncNow(page);
-  await expect(page.getByText(/Última troca: (?!nunca)/)).toBeVisible();
+  await expect(page.getByText(/Última troca (?!nunca)/)).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar' }).click();
 }
 
 test('the opening screen shows the name and logo, then the projects', async ({ page }) => {
@@ -75,20 +83,20 @@ test('a diary page written offline reaches the computer only after the person ap
 
   await unreachable(page);
   await page.getByLabel('Página de hoje').fill('Escrito no ônibus, sem rede.');
-  await page.getByRole('button', { name: 'Salvar página' }).click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Salvo no celular.')).toBeVisible();
   // Closing and reopening the app: the page is on the phone, still waiting for the computer.
-  await page.goto('/?local=1#/settings');
+  await page.goto('/?local=1#/sync');
   await syncNow(page);
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByText(/1 alteração\(ões\) aguardando confirmação/)).toBeVisible();
+  await expect(page.getByText(/Aguardando confirmação no computador \(1\)/)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Projetos' }).click();
-  await expect(page.getByText(/1 aguardando o computador/)).toBeVisible();
-  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
+  await expect(page.getByText(/1 alteração aguardando confirmação no computador/)).toBeVisible();
+  await page.getByRole('link', { name: 'Sincronização' }).click();
   await reachable(page);
   await syncNow(page);
-  await expect(page.getByText(/1 alteração\(ões\) aguardando confirmação no computador/)).toBeVisible();
+  await expect(page.getByText(/Aguardando confirmação no computador \(1\)/)).toBeVisible();
 
   let state = await control(request, 'GET', 'state');
   expect(state.diary.map((entry) => entry.content)).toEqual(['Escrito no computador.']);
@@ -110,18 +118,18 @@ test('a change the person rejects is undone on the phone', async ({ page, reques
   await page.getByRole('link', { name: /Revisão sistemática/ }).click();
   await page.getByRole('link', { name: 'Diário' }).click();
   await page.getByLabel('Página de hoje').fill('Vai ser rejeitado.');
-  await page.getByRole('button', { name: 'Salvar página' }).click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Salvo no celular.')).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar' }).click();
-  await page.getByRole('link', { name: 'Ajustes' }).click();
+  await page.getByRole('link', { name: 'Projetos' }).click();
+  await page.getByRole('link', { name: 'Sincronização' }).click();
   await syncNow(page);
-  await expect(page.getByText(/1 alteração/)).toBeVisible();
+  await expect(page.getByText(/Página do diário ·/)).toBeVisible();
 
   await control(request, 'POST', 'reject');
   await syncNow(page);
   await expect(page.getByText('Nada aguardando o computador.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Projetos' }).click();
+  await page.getByRole('link', { name: 'Voltar' }).click();
   await page.getByRole('link', { name: /Revisão sistemática/ }).click();
   await page.getByRole('link', { name: 'Diário' }).click();
   await expect(page.getByLabel('Página de hoje')).toHaveValue('');
@@ -139,7 +147,21 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await expect(page.getByText(/PDF no celular · /)).toBeVisible();
 
   await unreachable(page);
-  await page.getByRole('link', { name: 'Abrir PDF' }).click();
+  await page.getByRole('link', { name: 'Ler PDF' }).click();
+  await expect(page.locator('.textLayer').getByText(METADATA.journal).first()).toBeVisible({ timeout: 20000 });
+  // A title that does not shrink once widened the whole screen, and the page was drawn for that wrong width.
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - screen.width);
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  // Zoomed, the page scrolls inside its box; scrolling mode stacks the pages.
+  await page.getByRole('button', { name: 'Aumentar zoom' }).click();
+  await page.getByRole('button', { name: 'Aumentar zoom' }).click();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Rolagem' }).click();
+  await page.mouse.wheel(0, 3000);
+  await expect(page.getByRole('heading', { name: /· p\. [2-9] de/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom original' }).click();
+  await page.getByRole('button', { name: 'Página', exact: true }).click();
+  await page.getByRole('button', { name: 'Página anterior' }).click({ clickCount: 3 });
   await expect(page.locator('.textLayer').getByText(METADATA.journal).first()).toBeVisible({ timeout: 20000 });
 
   // Select the journal's name in the text layer, as a finger would.
@@ -149,9 +171,9 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await expect(page.getByTestId('pdf-mark').first()).toBeVisible();
   await reachable(page);
 
-  await page.goto('/?local=1#/settings');
+  await page.goto('/?local=1#/sync');
   await syncNow(page);
-  await expect(page.getByText(/aguardando confirmação no computador/)).toBeVisible();
+  await expect(page.getByText(/Marcação nova ·/)).toBeVisible();
   const pending = await control(request, 'GET', 'pending');
   expect(pending.map((change) => change.entity)).toContain('highlights');
 

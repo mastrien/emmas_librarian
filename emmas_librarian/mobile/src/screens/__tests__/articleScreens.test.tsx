@@ -69,7 +69,7 @@ describe('ArticleScreen', () => {
     expect(screen.getByText('Silva, A. · 2021 · Revista X')).toBeInTheDocument();
     expect(screen.getByText('Resumo do artigo.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'doi:10.1/abc' })).toHaveAttribute('href', 'https://doi.org/10.1/abc');
-    expect(screen.getByRole('link', { name: 'Abrir PDF' })).toHaveAttribute('href', '/articles/5/pdf');
+    expect(screen.getByRole('link', { name: 'Ler PDF' })).toHaveAttribute('href', '/articles/5/pdf');
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/projects/1');
   });
 
@@ -215,6 +215,7 @@ describe('PdfScreen', () => {
   };
 
   beforeEach(() => {
+    window.localStorage.clear();
     reader = new FakeProjectReader();
     reader.articles.push(anArticle({ id: 5, title: 'A', local_file_path: '/a.pdf' }));
     reader.pdfs.set(5, new Uint8Array([37, 80, 68, 70]));
@@ -222,25 +223,59 @@ describe('PdfScreen', () => {
     opened = [];
   });
 
-  // jsdom has no IntersectionObserver, so every page is drawn at once; a browser draws them as they come near.
-  it("opens the article's PDF and draws its pages, with room reserved by the page's proportions", async () => {
+  it("opens the article's PDF one page at a time, with room reserved by the page's proportions", async () => {
     renderLibrary(reader, '/articles/5/pdf', { openPdf });
 
-    const pages = await screen.findAllByRole('figure');
-    expect(pages.map((page) => page.getAttribute('aria-label'))).toEqual(['Página 1', 'Página 2', 'Página 3']);
-    await waitFor(() => expect(pdf.drawn.sort()).toEqual([1, 2, 3]));
+    const page = await screen.findByRole('figure');
+    expect(page).toHaveAttribute('aria-label', 'Página 1');
+    expect(screen.getByRole('heading', { name: 'A · p. 1 de 3' })).toBeInTheDocument();
     expect(opened).toEqual([new Uint8Array([37, 80, 68, 70])]);
-    const canvas = pages[0].querySelector('canvas')!;
+    const canvas = page.querySelector('canvas')!;
     expect(parseFloat(canvas.style.height) / parseFloat(canvas.style.width)).toBeCloseTo(1.4);
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/articles/5');
   });
 
-  it('says when one page cannot be drawn and still draws the others', async () => {
-    pdf.failOnPage = 2;
+  it('turns the pages with the bar, and stops at the last one', async () => {
     renderLibrary(reader, '/articles/5/pdf', { openPdf });
+    await screen.findByRole('figure');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível desenhar a página 2.');
-    expect(pdf.drawn.sort()).toEqual([1, 3]);
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+
+    expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 3');
+    expect(address()).toBe('/articles/5/pdf?page=3');
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled();
+    await waitFor(() => expect(pdf.drawn).toContain(3));
+  });
+
+  it('opens on the page of the address, and lists the marks to jump to', async () => {
+    reader.highlights.push({
+      id: '1',
+      article_id: 5,
+      color: 'yellow',
+      content_text: 'trecho da primeira',
+      position_data: '{"boundingRect":{"pageNumber":1}}',
+    });
+    renderLibrary(reader, '/articles/5/pdf?page=2', { openPdf });
+    expect(await screen.findByRole('figure')).toHaveAttribute('aria-label', 'Página 2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações deste PDF' }));
+    fireEvent.click(screen.getByRole('button', { name: /trecho da primeira/ }));
+
+    expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 1');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says when a page cannot be drawn and still draws the next one', async () => {
+    pdf.failOnPage = 1;
+    renderLibrary(reader, '/articles/5/pdf', { openPdf });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível desenhar a página 1.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(pdf.drawn).toEqual([2]));
   });
 
   it('says when the article has no PDF here', async () => {
@@ -253,12 +288,11 @@ describe('PdfScreen', () => {
 
   it('closes the PDF when the screen is left', async () => {
     const view = renderLibrary(reader, '/articles/5/pdf', { openPdf });
-    await screen.findAllByRole('figure');
-    await waitFor(() => expect(pdf.drawn).toHaveLength(3));
+    await screen.findByRole('figure');
+    await waitFor(() => expect(pdf.drawn).toEqual([1]));
 
     view.unmount();
 
     expect(pdf.closed).toBe(true);
-    expect(address).toBeDefined();
   });
 });

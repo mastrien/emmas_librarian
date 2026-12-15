@@ -1,19 +1,19 @@
 import React from 'react';
 import { ScreenHeader } from '../components';
-import { BottomNav } from './BottomNav';
 import { AppearanceCard } from './AppearanceCard';
-import { SyncCard } from './SyncCard';
+import { BottomNav } from './BottomNav';
+import { PreviewCard } from './PreviewCard';
 
 /**
- * Ajustes: how the app looks, and the sync with the computer.
+ * Ajustes: how the app looks. The sync with the computer has its own screen, reached from Projetos.
  *
  * @example <Route path="/settings" element={<SettingsScreen />} />
  */
-export const SettingsScreen: React.FC<{ onScan?: () => Promise<string> }> = ({ onScan }) => (
+export const SettingsScreen: React.FC = () => (
   <main className="m-screen m-screen--nav">
-    <ScreenHeader title="Ajustes" />
-    <SyncCard onScan={onScan} />
+    <ScreenHeader top title="Ajustes" subtitle="Aparência · igual à do computador" />
     <AppearanceCard />
+    <PreviewCard />
     <BottomNav />
   </main>
 );

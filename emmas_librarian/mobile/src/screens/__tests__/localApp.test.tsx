@@ -68,11 +68,18 @@ async function goToSettings(): Promise<void> {
   await screen.findByRole('heading', { name: 'Ajustes' });
 }
 
-async function pairFromSettings(): Promise<void> {
-  await goToSettings();
+const backToProjects = () => fireEvent.click(screen.getByRole('link', { name: 'Voltar' }));
+
+async function goToSync(): Promise<void> {
+  fireEvent.click(await screen.findByRole('link', { name: 'Sincronização' }));
+  await screen.findByRole('heading', { name: 'Sincronização' });
+}
+
+async function pairFromSync(): Promise<void> {
+  await goToSync();
   fireEvent.change(screen.getByLabelText('Código de pareamento'), { target: { value: await desktop.pairingText() } });
   fireEvent.click(screen.getByRole('button', { name: 'Parear' }));
-  await screen.findByText(/Pareado com Pixel of Ana/);
+  await screen.findByRole('button', { name: 'Sincronizar agora' });
 }
 
 describe('opening', () => {
@@ -85,7 +92,7 @@ describe('opening', () => {
 
   it('says a new phone has its own library and where to pair', async () => {
     renderApp();
-    expect(await screen.findByText(/Pareie com o computador em Ajustes/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Pareie com o computador' })).toBeInTheDocument();
     expect(await screen.findByText('Nenhum projeto nesta biblioteca.')).toBeInTheDocument();
   });
 });
@@ -97,20 +104,21 @@ describe('projects of the phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Criar projeto' }));
 
     const row = await screen.findByRole('link', { name: /Ideias/ });
-    expect(within(row).getByText('Só no celular')).toBeInTheDocument();
+    expect(within(row).getByText('Próprio')).toBeInTheDocument();
+    expect(row).toHaveTextContent('Criado no celular · só existe aqui');
   });
 });
 
-describe('pairing and syncing from Ajustes', () => {
+describe('pairing and syncing', () => {
   it('pairs with the pasted code, syncs, and then lists the computer’s project as synced', async () => {
     desktop.run("INSERT INTO projects (name) VALUES ('Revisão sistemática')");
     renderApp();
-    await pairFromSettings();
+    await pairFromSync();
     expect(screen.getByText(/Código de verificação/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
-    await waitFor(() => expect(screen.getByText(/Última troca: .*2026/)).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('link', { name: 'Projetos' }));
+    await waitFor(() => expect(screen.getByText(/Última troca (há|agora|em)/)).toBeInTheDocument());
+    backToProjects();
 
     const row = await screen.findByRole('link', { name: /Revisão sistemática/ });
     expect(within(row).getByText('Sincronizado')).toBeInTheDocument();
@@ -118,7 +126,7 @@ describe('pairing and syncing from Ajustes', () => {
 
   it('says why a code was refused and keeps the form', async () => {
     renderApp();
-    await goToSettings();
+    await goToSync();
     fireEvent.change(screen.getByLabelText('Código de pareamento'), { target: { value: 'not a code' } });
     fireEvent.click(screen.getByRole('button', { name: 'Parear' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('That is not a pairing code');
@@ -127,23 +135,27 @@ describe('pairing and syncing from Ajustes', () => {
   it('shows what waits for the computer after writing offline, and the computer decides it in the dry run', async () => {
     desktop.run("INSERT INTO projects (name) VALUES ('Revisão')");
     renderApp();
-    await pairFromSettings();
+    await pairFromSync();
     fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
-    await waitFor(() => expect(screen.getByText(/Última troca: .*2026/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Última troca (há|agora|em)/)).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Projetos' }));
+    backToProjects();
     fireEvent.click(await screen.findByRole('link', { name: /Revisão/ }));
     fireEvent.click(await screen.findByRole('link', { name: 'Diário' }));
     fireEvent.change(await screen.findByLabelText('Página de hoje'), { target: { value: 'Escrito sem o computador' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Salvo no celular.')).toBeInTheDocument();
+    // The header counts what waits as soon as the page is saved.
+    expect(await screen.findByText('1 aguardando o computador')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Voltar' }));
-    expect(await screen.findByText(/1 aguardando o computador/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Ajustes' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Projetos' }));
+    const waiting = await screen.findByRole('link', { name: /Revisão/ });
+    expect(waiting).toHaveTextContent('1 alteração aguardando confirmação no computador');
+    fireEvent.click(screen.getByRole('link', { name: 'Sincronização' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sincronizar agora' }));
     await waitFor(() => expect(desktop.store.listPending()).toHaveLength(1));
-    expect(screen.getByText(/1 alteração\(ões\) aguardando confirmação no computador/)).toBeInTheDocument();
+    expect(screen.getByText(/Aguardando confirmação no computador \(1\)/)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('+Página do diário');
 
     desktop.applyAllPending();
     // The button reads "Sincronizando…" until every round has ended (the sync now repeats rounds, #208).
@@ -159,9 +171,9 @@ describe('unpairing', () => {
   it('asks first, names what would be lost, and then forgets the library', async () => {
     desktop.run("INSERT INTO projects (name) VALUES ('P')");
     renderApp();
-    await pairFromSettings();
+    await pairFromSync();
     fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
-    await waitFor(() => expect(screen.getByText(/Última troca: .*2026/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Última troca (há|agora|em)/)).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: 'Desparear e apagar os dados deste celular' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Desparear' });
@@ -174,10 +186,98 @@ describe('unpairing', () => {
 
   it('does nothing when cancelled', async () => {
     renderApp();
-    await pairFromSettings();
+    await pairFromSync();
     fireEvent.click(screen.getByRole('button', { name: 'Desparear e apagar os dados deste celular' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByText(/Pareado com Pixel of Ana/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sincronizar agora' })).toBeInTheDocument();
+  });
+});
+
+async function syncNow(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
+  await waitFor(() => expect(screen.getByText(/Última troca (há|agora|em)/)).toBeInTheDocument());
+}
+
+const tab = (name: string) =>
+  within(screen.getByRole('navigation', { name: 'Navegação principal' })).getByRole('link', { name });
+
+describe('the four tabs', () => {
+  it('open the articles and the diary of the last project seen', async () => {
+    desktop.run("INSERT INTO projects (name, created_at) VALUES ('Antigo', '2026-01-01'), ('Novo', '2026-02-01')");
+    renderApp();
+    await pairFromSync();
+    await syncNow();
+    backToProjects();
+    fireEvent.click(await screen.findByRole('link', { name: /Antigo/ }));
+    fireEvent.click(tab('Ajustes'));
+
+    fireEvent.click(tab('Diário'));
+
+    expect(await screen.findByRole('heading', { name: 'Diário' })).toBeInTheDocument();
+    expect(await screen.findByText('Antigo')).toBeInTheDocument();
+    expect(tab('Diário')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(tab('Artigos'));
+    expect(await screen.findByRole('link', { name: 'Acesso rápido' })).toBeInTheDocument();
+  });
+
+  it('fall back to the project list when there is no project', async () => {
+    renderApp();
+    await screen.findByText('Nenhum projeto nesta biblioteca.');
+
+    fireEvent.click(tab('Diário'));
+
+    expect(await screen.findByRole('heading', { name: 'Projetos' })).toBeInTheDocument();
+  });
+});
+
+describe('the projects screen', () => {
+  const seed = () => {
+    desktop.run("INSERT INTO projects (name) VALUES ('Mestrado')");
+    desktop.run("INSERT INTO projects (name) VALUES ('Vazio')");
+    desktop.run("INSERT INTO articles (project_id, title, authors) VALUES (1, 'Ansiedade em estudantes', 'Oliveira')");
+  };
+
+  it('counts each project’s articles and says when the last exchange was', async () => {
+    seed();
+    renderApp();
+    await pairFromSync();
+    await syncNow();
+
+    backToProjects();
+
+    expect(await screen.findByRole('link', { name: /Mestrado/ })).toHaveTextContent(
+      '1 artigo0 PDFs offline0 marcações',
+    );
+    expect(screen.getByText(/Em dia com o computador/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sincronização' })).toHaveAttribute('href', '#/sync');
+  });
+
+  it('finds articles of any project by title or author, ignoring accents', async () => {
+    seed();
+    renderApp();
+    await pairFromSync();
+    await syncNow();
+    backToProjects();
+
+    fireEvent.change(await screen.findByLabelText('Buscar em projetos e artigos'), { target: { value: 'olivéira' } });
+
+    expect(await screen.findByRole('link', { name: /Ansiedade em estudantes/ })).toHaveTextContent('Mestrado');
+    expect(screen.queryByRole('link', { name: /Vazio/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Buscar em projetos e artigos'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('Nada com esse texto.')).toBeInTheDocument();
+  });
+
+  it('still says when the last exchange was after the app is closed and opened again', async () => {
+    seed();
+    const first = renderApp();
+    await pairFromSync();
+    await syncNow();
+    first.unmount();
+    window.location.hash = '#/sync';
+
+    renderApp();
+
+    expect(await screen.findByText(/Última troca (há|agora|em)/)).toBeInTheDocument();
   });
 });
 

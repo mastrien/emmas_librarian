@@ -58,7 +58,7 @@ test('F-21 the mobile client pairs, reads a project and its PDF, and writes its 
 
   // The article imported on the desktop, and its PDF drawn by pdf.js under the page's content policy.
   await phone.getByText(IMPORTED_TITLE).click();
-  await phone.getByRole('link', { name: 'Abrir PDF' }).click();
+  await phone.getByRole('link', { name: 'Ler PDF' }).click();
   await expect(phone.getByRole('figure', { name: 'Página 1' })).toBeVisible({ timeout: 20000 });
   await expect.poll(() => firstPageIsDrawn(phone), { timeout: 20000 }).toBe(true);
   await phone.getByRole('link', { name: 'Voltar' }).click();
@@ -66,7 +66,7 @@ test('F-21 the mobile client pairs, reads a project and its PDF, and writes its 
 
   await phone.getByRole('link', { name: 'Diário' }).click();
   await phone.getByLabel('Página de hoje').fill('Escrito no celular.');
-  await phone.getByRole('button', { name: 'Salvar página' }).click();
+  await phone.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(phone.getByText('Salvo no computador.')).toBeVisible();
 
   // A reload keeps the phone connected (the token is stored) and shows what was saved.
