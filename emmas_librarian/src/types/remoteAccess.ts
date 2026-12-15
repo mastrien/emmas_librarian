@@ -39,6 +39,8 @@ export interface PendingPhoneChange {
   fields: { [column: string]: string | number | null } | null;
   /** The row as it is now on this computer, or null when there is none. */
   current: { [column: string]: string | number | null } | null;
+  /** The pending addition this change follows, when its row is not on this computer yet. */
+  addition: { [column: string]: string | number | null } | null;
   changedAt: string;
 }
 

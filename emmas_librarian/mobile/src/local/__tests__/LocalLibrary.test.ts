@@ -72,13 +72,23 @@ describe('local changes on a project from the computer', () => {
     expect(library.pendingOperations()[0].fields).not.toHaveProperty('id');
   });
 
-  it('queues an update carrying the whole row', () => {
+  it('queues an update carrying only the columns that changed (#211)', () => {
     const project = seedSyncedProject();
-    library.update('projects', project, { name: 'Edited' });
-    expect(library.pendingOperations()[0]).toMatchObject({
-      kind: 'update',
-      fields: { name: 'Edited', deleted_at: null },
-    });
+    library.update('projects', project, { name: 'Edited', deleted_at: null });
+    expect(library.pendingOperations()[0].fields).toEqual({ name: 'Edited' });
+  });
+
+  it('queues nothing when an update changes no value', () => {
+    const project = seedSyncedProject();
+    library.update('projects', project, { name: 'Review' });
+    expect(library.hasPending()).toBe(false);
+  });
+
+  it('changes a column without queueing it when it is only a note of what was opened', () => {
+    const project = seedSyncedProject();
+    library.touch('projects', project, { last_opened_at: 'now' });
+    expect(library.find('projects', project)?.last_opened_at).toBe('now');
+    expect(library.hasPending()).toBe(false);
   });
 
   it('puts a deleted project in the trash locally and queues a delete with no fields', () => {
@@ -154,6 +164,24 @@ describe('confirm and undo', () => {
     expect(library.find('projects', project)?.name).toBe('Review');
   });
 
+  it('keeps a later change to another column when the earlier one is refused', () => {
+    const project = seedSyncedProject();
+    library.update('projects', project, { name: 'Refused' });
+    library.update('projects', project, { created_at: 'Kept' });
+    library.undo([library.pendingOperations()[0].opId]);
+    expect(library.find('projects', project)).toMatchObject({ name: 'Review', created_at: 'Kept' });
+  });
+
+  it('keeps a later value of the same column when the earlier one is refused', () => {
+    const project = seedSyncedProject();
+    library.update('projects', project, { name: 'One' });
+    library.update('projects', project, { name: 'Two' });
+    const [first, second] = library.pendingOperations();
+    library.confirm([second.opId]);
+    library.undo([first.opId]);
+    expect(library.find('projects', project)?.name).toBe('Two');
+  });
+
   it('keeps what was not refused', () => {
     const project = seedSyncedProject();
     library.update('projects', project, { name: 'Kept' });
@@ -162,6 +190,35 @@ describe('confirm and undo', () => {
     library.undo([refuse.opId]);
     expect(library.pendingOperations().map((op) => op.opId)).toEqual([keep.opId]);
     expect(library.find('projects', project)?.name).toBe('Kept');
+  });
+});
+
+describe('a change from the computer to a row with a change waiting', () => {
+  const fromComputer = (fields: { [column: string]: string }) =>
+    library.applyRemote([remote({ entity: 'projects', uuid: 'p-1', kind: 'update', fields })]);
+
+  it('keeps the waiting value on screen and takes the other columns (#211)', () => {
+    const project = seedSyncedProject();
+    library.update('projects', project, { name: 'Phone' });
+    fromComputer({ name: 'Review', created_at: 'From the computer' });
+    expect(library.find('projects', project)).toMatchObject({ name: 'Phone', created_at: 'From the computer' });
+  });
+
+  it('goes back to the value of the computer when the waiting change is refused', () => {
+    const project = seedSyncedProject();
+    library.update('projects', project, { name: 'Phone' });
+    fromComputer({ name: 'Computer' });
+    library.undo(library.pendingOperations().map((op) => op.opId));
+    expect(library.find('projects', project)?.name).toBe('Computer');
+  });
+
+  it('keeps a row deleted here in the trash', () => {
+    const project = seedSyncedProject();
+    library.remove('projects', project);
+    library.applyRemote([
+      remote({ entity: 'projects', uuid: project, kind: 'update', fields: { name: 'x', deleted_at: null } }),
+    ]);
+    expect(library.find('projects', project)?.deleted_at).toBe('2026-11-21T09:00:00.000Z');
   });
 });
 

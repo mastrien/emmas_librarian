@@ -42,8 +42,9 @@ function subjectOf(library: LocalLibrary, entity: SyncedEntity, row: LocalRow): 
 
 function describe(library: LocalLibrary, operation: SyncOperation, before: LocalRow | undefined): PendingChange {
   const { entity, kind, uuid, opId } = operation;
-  // The operation carries the row as that change left it; a removal carries none.
-  const row = (operation.fields as LocalRow | null) ?? library.find(entity, uuid) ?? before;
+  // The row as that change left it: an update carries only the columns it wrote, a removal carries none.
+  const known = before ?? library.find(entity, uuid);
+  const row = operation.fields ? ({ ...known, ...operation.fields } as LocalRow) : known;
   const nouns = NOUNS[entity];
   const [sign, noun] =
     kind === 'insert'

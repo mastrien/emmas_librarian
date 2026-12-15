@@ -8,6 +8,7 @@ const change = (partial: Partial<PendingPhoneChange>): PendingPhoneChange => ({
   kind: 'update',
   fields: null,
   current: null,
+  addition: null,
   changedAt: 't',
   ...partial,
 });
@@ -29,6 +30,20 @@ describe('describePhoneChange', () => {
       before: null,
       destructive: false,
     });
+  });
+
+  it('names the row by this computer when the alteration does not touch its title (#211)', () => {
+    expect(
+      describePhoneChange(change({ entity: 'articles', fields: { year: 2020 }, current: { title: 'Stress' } })),
+    ).toMatchObject({ detail: 'Stress', before: null });
+  });
+
+  it('names a row still to be added by the addition it follows', () => {
+    expect(
+      describePhoneChange(
+        change({ entity: 'highlights', fields: { annotation_id: 'n' }, addition: { content_text: 'Passage' } }),
+      ),
+    ).toMatchObject({ detail: 'Passage', before: null });
   });
 
   it('shows what an alteration says now on this computer, when it differs', () => {

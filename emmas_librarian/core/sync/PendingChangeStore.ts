@@ -12,6 +12,8 @@ export interface PendingChange {
   operation: SyncOperation;
   /** The row today on this computer, or null for an insert or a row that is gone. */
   current: RowFields | null;
+  /** For a change to a row that does not exist here yet: the pending addition it follows, to name it by. */
+  addition: RowFields | null;
 }
 
 /** What happened to a change the phone sent; the phone undoes the ones that were not applied. */
@@ -63,10 +65,13 @@ export class PendingChangeStore {
   }
 
   public listPending(): PendingChange[] {
-    return this.rowsWithStatus('pending').map((row) => {
-      const operation = toOperation(row);
-      return { operation, current: this.currentRowOf(operation) };
-    });
+    const operations = this.rowsWithStatus('pending').map(toOperation);
+    const added = new Map(operations.filter((op) => op.kind === 'insert').map((op) => [op.uuid, op.fields]));
+    return operations.map((operation) => ({
+      operation,
+      current: this.currentRowOf(operation),
+      addition: operation.kind === 'insert' ? null : (added.get(operation.uuid) ?? null),
+    }));
   }
 
   /**

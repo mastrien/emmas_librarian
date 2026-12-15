@@ -18,6 +18,18 @@ function wireFields(row: LocalRow): RowFields {
   return fields;
 }
 
+/** The part of a patch that is not already what the row says. */
+function changedColumns(row: LocalRow, patch: RowFields): RowFields {
+  return Object.fromEntries(Object.entries(patch).filter(([column, value]) => row[column] !== value));
+}
+
+/** Puts back the columns a refused update wrote, leaving those a later change has written since. */
+function revertColumns(current: LocalRow, before: LocalRow, written: RowFields): void {
+  for (const [column, value] of Object.entries(written)) {
+    if (current[column] === value) current[column] = before[column];
+  }
+}
+
 /**
  * The phone's copy of the library and the rules for changing it (plan 2026-11-21).
  *
@@ -72,11 +84,20 @@ export class LocalLibrary {
 
   public update(entity: SyncedEntity, uuid: string, patch: RowFields): LocalRow {
     const row = this.require(entity, uuid);
+    const changed = changedColumns(row, patch);
+    if (Object.keys(changed).length === 0) return row;
     const before = { ...row };
-    Object.assign(row, patch);
-    this.queue(entity, row, 'update', { action: 'restore', entity, row: before });
+    Object.assign(row, changed);
+    // Only what changed travels: a whole row would overwrite what the computer edited meanwhile (#211).
+    this.queue(entity, row, 'update', { action: 'restore', entity, row: before }, changed);
     this.onChange();
     return row;
+  }
+
+  /** A change that stays on this phone, for notes such as when a link was opened: nothing to review (#211). */
+  public touch(entity: SyncedEntity, uuid: string, patch: RowFields): void {
+    Object.assign(this.require(entity, uuid), patch);
+    this.onChange();
   }
 
   public remove(entity: SyncedEntity, uuid: string): void {
@@ -107,7 +128,7 @@ export class LocalLibrary {
   /** The computer refused these: put the rows back, newest change first so each step undoes the right state. */
   public undo(opIds: string[]): void {
     const chosen = this.state.outbox.filter((entry) => opIds.includes(entry.operation.opId)).reverse();
-    for (const entry of chosen) this.revert(entry.undo);
+    for (const entry of chosen) this.revert(entry);
     this.confirm(opIds);
   }
 
@@ -140,8 +161,23 @@ export class LocalLibrary {
       );
     } else if (existing) {
       Object.assign(existing, operation.fields);
+      this.replayPending(operation.entity, existing);
     } else {
       this.insertRow(operation.entity, operation.fields ?? {}, operation.uuid);
+    }
+  }
+
+  /**
+   * Puts the changes still waiting back on top of what the computer just sent, and makes that the state a
+   * refusal returns to.
+   */
+  private replayPending(entity: SyncedEntity, row: LocalRow): void {
+    for (const entry of this.state.outbox) {
+      const { operation } = entry;
+      if (operation.entity !== entity || operation.uuid !== row.uuid || operation.kind === 'insert') continue;
+      entry.undo = { action: 'restore', entity, row: { ...row } };
+      if (operation.kind === 'update') Object.assign(row, operation.fields);
+      else row.deleted_at = operation.changedAt;
     }
   }
 
@@ -154,9 +190,9 @@ export class LocalLibrary {
     return row;
   }
 
-  private queue(entity: SyncedEntity, row: LocalRow, kind: ChangeKind, undo: UndoStep): void {
+  private queue(entity: SyncedEntity, row: LocalRow, kind: ChangeKind, undo: UndoStep, changed?: RowFields): void {
     if (originOf(this.state, entity, row) === 'own') return;
-    const fields = kind === 'delete' ? null : wireFields(row);
+    const fields = kind === 'delete' ? null : (changed ?? wireFields(row));
     const operation: SyncOperation = {
       opId: this.clock.newUuid(),
       deviceId: this.state.deviceId,
@@ -170,14 +206,15 @@ export class LocalLibrary {
     this.state.outbox.push(entry);
   }
 
-  private revert(step: UndoStep): void {
+  private revert({ operation, undo: step }: OutboxEntry): void {
     if (step.action === 'remove') {
       this.state.rows[step.entity] = this.state.rows[step.entity].filter((row) => row.uuid !== step.uuid);
       return;
     }
     const current = this.find(step.entity, step.row.uuid);
-    if (current) Object.assign(current, step.row);
-    else this.state.rows[step.entity].push({ ...step.row });
+    if (!current) this.state.rows[step.entity].push({ ...step.row });
+    else if (operation.kind === 'update') revertColumns(current, step.row, operation.fields ?? {});
+    else Object.assign(current, step.row);
   }
 
   private require(entity: SyncedEntity, uuid: string): LocalRow {

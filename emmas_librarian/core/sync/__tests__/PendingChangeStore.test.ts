@@ -83,6 +83,16 @@ describe('listPending', () => {
     store.stage([op({ entity: 'projects', kind: 'update', uuid: project.uuid, fields: { name: 'After' } })]);
     expect(store.listPending()[0].current).toMatchObject({ name: 'Before' });
   });
+
+  it('names a change to a row that is still to be added by the pending addition', () => {
+    store.stage([
+      op({ entity: 'projects', kind: 'insert', uuid: 'new-1', fields: { name: 'New project' } }),
+      op({ entity: 'projects', kind: 'update', uuid: 'new-1', fields: { last_executed_at: '2026-11-21' } }),
+    ]);
+    const [added, changed] = store.listPending();
+    expect(added.addition).toBeNull();
+    expect(changed).toMatchObject({ current: null, addition: { name: 'New project' } });
+  });
 });
 
 describe('apply', () => {
