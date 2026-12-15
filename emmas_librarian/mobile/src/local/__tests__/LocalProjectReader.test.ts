@@ -87,6 +87,13 @@ describe('writing', () => {
     expect(link.last_opened_at).toBeTruthy();
   });
 
+  it('does not send the computer a change just because a link was opened (#211)', async () => {
+    await reader.writer.addQuickLink(1, 'Protocol', 'https://example.org');
+    const before = library.pendingOperations().length;
+    await reader.writer.markDocumentOpened(1);
+    expect(library.pendingOperations()).toHaveLength(before);
+  });
+
   it('marks a passage with a note, in an order the computer can apply', async () => {
     await reader.writer?.addHighlight?.(1, {
       color: '#facc15',

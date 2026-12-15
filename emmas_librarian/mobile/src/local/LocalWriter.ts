@@ -36,7 +36,7 @@ export class LocalWriter implements ProjectWriter {
 
   async markDocumentOpened(documentId: number): Promise<void> {
     const document = rowById(this.library, 'project_documents', documentId);
-    this.library.update('project_documents', document.uuid, { last_opened_at: new Date().toISOString() });
+    this.library.touch('project_documents', document.uuid, { last_opened_at: new Date().toISOString() });
   }
 
   async setArticleCategory(): Promise<void> {

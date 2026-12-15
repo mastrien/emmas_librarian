@@ -47,7 +47,8 @@ export interface PhoneChangeText {
  */
 export function describePhoneChange(change: PendingPhoneChange): PhoneChangeText {
   const entity = ENTITY_NAMES[change.entity] ?? change.entity;
-  const sent = headline(change.fields);
+  // A change carries only the columns it wrote (#211), so the rest of the name comes from the row itself.
+  const sent = headline({ ...change.addition, ...change.current, ...change.fields });
   const now = headline(change.current);
   return {
     kind: KIND_NAMES[change.kind],

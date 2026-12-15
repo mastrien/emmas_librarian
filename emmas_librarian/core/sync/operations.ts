@@ -18,7 +18,7 @@ export interface SyncOperation {
   entity: SyncedEntity;
   uuid: string;
   kind: ChangeKind;
-  /** The whole row after the change; null for a delete (the uuid alone is the tombstone). */
+  /** The whole row for an insert, only the changed columns for a phone's update (#211); null for a delete. */
   fields: RowFields | null;
   changedAt: string;
 }

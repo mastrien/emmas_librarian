@@ -2,6 +2,7 @@ import type { Database } from 'better-sqlite3';
 import { AppError } from '../errors/AppError';
 import { DiaryEntry } from '../../src/types';
 import { deletePdfIfUnused } from './sharedPdfFiles';
+import { keepDiaryVersion } from './diaryVersions';
 
 /** What only a database search records beyond the query and its per-base breakdown. */
 export interface SearchRunDetails {
@@ -99,17 +100,6 @@ export class HistoryRepository {
         `A página de ${entryDate} foi alterada em outro lugar desde que foi aberta.`,
       );
     }
-    if (existing) {
-      this.db
-        .prepare(
-          `
-        INSERT INTO project_diary_history (project_id, entry_date, content)
-        VALUES (?, ?, ?)
-      `,
-        )
-        .run(projectId, entryDate, existing.content);
-    }
-
     this.db
       .prepare(
         `
@@ -118,20 +108,7 @@ export class HistoryRepository {
     `,
       )
       .run(projectId, entryDate, content);
-
-    this.db
-      .prepare(
-        `
-      DELETE FROM project_diary_history
-      WHERE project_id = ? AND entry_date = ?
-        AND id NOT IN (
-          SELECT id FROM project_diary_history
-          WHERE project_id = ? AND entry_date = ?
-          ORDER BY id DESC LIMIT 10
-        )
-    `,
-      )
-      .run(projectId, entryDate, projectId, entryDate);
+    if (existing) keepDiaryVersion(this.db, projectId, entryDate, existing.content);
   }
 
   public getDiaryEntries(projectId: number): DiaryEntry[] {
