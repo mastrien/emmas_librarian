@@ -159,7 +159,7 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await page.getByRole('button', { name: 'Rolagem' }).click();
   await page.mouse.wheel(0, 3000);
   await expect(page.getByRole('heading', { name: /· p\. [2-9] de/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Zoom original' }).click();
+  await page.getByRole('button', { name: /^Zoom em \d+%, tocar para voltar a 100%$/ }).click();
   await page.getByRole('button', { name: 'Página', exact: true }).click();
   await page.getByRole('button', { name: 'Página anterior' }).click({ clickCount: 3 });
   await expect(page.locator('.textLayer').getByText(METADATA.journal).first()).toBeVisible({ timeout: 20000 });

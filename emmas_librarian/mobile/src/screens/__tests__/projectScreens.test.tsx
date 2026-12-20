@@ -158,10 +158,16 @@ describe('ProjectScreen: diary, one page at a time', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
     const calendar = screen.getByRole('dialog', { name: 'Escolher página do diário' });
     expect(within(calendar).getByText('novembro de 2026')).toBeInTheDocument();
-    expect(within(calendar).getByRole('button', { name: 'Dia 10' })).toHaveClass('has-page');
-    expect(within(calendar).getByRole('button', { name: 'Dia 11' })).not.toHaveClass('has-page');
+    expect(within(calendar).getByRole('button', { name: /^Dia 14 de novembro de 2026/ })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+    expect(within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' })).toHaveClass(
+      'has-page',
+    );
+    expect(within(calendar).getByRole('button', { name: 'Dia 11 de novembro de 2026' })).not.toHaveClass('has-page');
 
-    fireEvent.click(within(calendar).getByRole('button', { name: 'Dia 10' }));
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' }));
 
     expect(await screen.findByLabelText(/Página de 10 de novembro/)).toHaveValue('Li o primeiro.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -171,7 +177,7 @@ describe('ProjectScreen: diary, one page at a time', () => {
     renderLibrary(reader, '/projects/1/diary');
     await screen.findByLabelText('Página de hoje');
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dia 11' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dia 11 de novembro de 2026' }));
     expect(await screen.findByLabelText(/Página de 11 de novembro/)).toHaveValue('');
 
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));

@@ -10,7 +10,12 @@ export const PageBar: React.FC<{ page: number; total: number; onGo: (page: numbe
     <button aria-label="Página anterior" disabled={props.page <= 1} onClick={() => props.onGo(props.page - 1)}>
       ‹
     </button>
-    <progress aria-label="Posição no PDF" value={props.page} max={props.total} />
+    <progress
+      aria-label="Posição no PDF"
+      aria-valuetext={`Página ${props.page} de ${props.total}`}
+      value={props.page}
+      max={props.total}
+    />
     <button aria-label="Próxima página" disabled={props.page >= props.total} onClick={() => props.onGo(props.page + 1)}>
       ›
     </button>
@@ -29,7 +34,10 @@ const ZoomButtons: React.FC<Pick<ViewBarProps, 'zoom' | 'onZoom'>> = ({ zoom, on
     <button aria-label="Diminuir zoom" disabled={zoom <= MIN_ZOOM} onClick={() => onZoom(zoom - ZOOM_STEP)}>
       −
     </button>
-    <button aria-label="Zoom original" onClick={() => onZoom(MIN_ZOOM)}>
+    <button
+      aria-label={`Zoom em ${Math.round(zoom * 100)}%, tocar para voltar a 100%`}
+      onClick={() => onZoom(MIN_ZOOM)}
+    >
       {Math.round(zoom * 100)}%
     </button>
     <button aria-label="Aumentar zoom" disabled={zoom >= MAX_ZOOM} onClick={() => onZoom(zoom + ZOOM_STEP)}>

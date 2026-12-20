@@ -33,7 +33,7 @@ const open = async (at = '/articles/5/pdf') => {
   return view;
 };
 
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const widthOfPage = () => parseFloat(screen.getAllByRole('figure')[0].style.width);
 const pagesOnScreen = () => screen.getAllByRole('figure').map((figure) => figure.getAttribute('aria-label'));
 
@@ -60,9 +60,18 @@ describe('zoom', () => {
     click('Aumentar zoom');
 
     expect(widthOfPage()).toBeCloseTo(fitted * 1.5, -0.5);
-    click('Zoom original');
+    click(/^Zoom em \d+%, tocar para voltar a 100%$/);
     expect(widthOfPage()).toBe(fitted);
     expect(screen.getByRole('button', { name: 'Diminuir zoom' })).toBeDisabled();
+  });
+
+  it('tells the reading position in words, so a screen reader does not say only a percentage', async () => {
+    await open();
+
+    expect(screen.getByRole('progressbar', { name: 'Posição no PDF' })).toHaveAttribute(
+      'aria-valuetext',
+      'Página 1 de 8',
+    );
   });
 
   it('follows two fingers, within the limits', async () => {
@@ -73,7 +82,7 @@ describe('zoom', () => {
     expect(widthOfPage()).toBeCloseTo(fitted * 2, -0.5);
 
     pinch(100, 900);
-    expect(screen.getByRole('button', { name: 'Zoom original' })).toHaveTextContent('300%');
+    expect(screen.getByRole('button', { name: 'Zoom em 300%, tocar para voltar a 100%' })).toHaveTextContent('300%');
     expect(screen.getByRole('button', { name: 'Aumentar zoom' })).toBeDisabled();
   });
 
