@@ -33,8 +33,20 @@ function usePairing(onPair: PairCardProps['onPair']) {
 export const PairCard: React.FC<PairCardProps> = ({ onPair, onScan }) => {
   const [text, setText] = useState('');
   const { busy, error, pair, fail } = usePairing(onPair);
+  const [scanning, setScanning] = useState(false);
   const submit = async (code: string) => {
     if (await pair(code)) setText('');
+  };
+  // The first use on a phone may download Google's scanner module, which takes a while: say so on the button.
+  const scan = async () => {
+    setScanning(true);
+    try {
+      await submit(await onScan!());
+    } catch (reason) {
+      fail(reason);
+    } finally {
+      setScanning(false);
+    }
   };
   return (
     <section className="m-card">
@@ -44,8 +56,8 @@ export const PairCard: React.FC<PairCardProps> = ({ onPair, onScan }) => {
         QR code ou cole o código aqui.
       </p>
       {onScan && (
-        <button className="m-button" onClick={() => void onScan().then(submit, fail)}>
-          Ler QR code
+        <button className="m-button" disabled={scanning} onClick={() => void scan()}>
+          {scanning ? 'Abrindo a câmera…' : 'Ler QR code'}
         </button>
       )}
       <textarea
