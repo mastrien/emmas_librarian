@@ -55,7 +55,7 @@ export const DiaryPageEditor: React.FC<DiaryPageEditorProps> = (props) => {
     status,
     savedNote,
     unsaved: draft.unsaved,
-    olderPage: draft.restoredFromOlderPage,
+    olderPage: draft.pageChanged,
   });
   return (
     <section>
