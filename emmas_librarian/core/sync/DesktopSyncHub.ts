@@ -18,6 +18,8 @@ import type { SyncDeviceRegistry } from './SyncDeviceRegistry';
 export const PAIRING_TTL_MS = 5 * 60_000;
 const SESSION_TTL_MS = 10 * 60_000;
 const MAX_SESSIONS = 8;
+/** One address keeps this many; a flood from it pushes out its own sessions, never another address's (#209). */
+const MAX_SESSIONS_PER_ORIGIN = 3;
 const NONCE_LENGTH = 16;
 
 export interface HubParts {
@@ -35,6 +37,8 @@ export interface HubParts {
 
 interface Session {
   deviceId: string;
+  /** The network address that opened it, so that one address cannot push out the sessions of another. */
+  origin: string;
   endpoint: DesktopSyncEndpoint;
   expiresAt: number;
 }
@@ -51,7 +55,7 @@ export interface HelloReply {
  * Usage:
  *   const offer = await hub.createOffer();                      // show as QR
  *   await hub.completePairing(answerFromPhone);
- *   const { sessionId, desktopNonce } = await hub.hello(deviceId, phoneNonce);
+ *   const { sessionId, desktopNonce } = await hub.hello(deviceId, phoneNonce, request.remoteAddress);
  *   const reply = await hub.round(sessionId, sealedMessage);
  */
 export class DesktopSyncHub {
@@ -78,7 +82,7 @@ export class DesktopSyncHub {
     return device;
   }
 
-  public async hello(deviceId: string, phoneNonce: string): Promise<HelloReply> {
+  public async hello(deviceId: string, phoneNonce: string, origin = 'unknown'): Promise<HelloReply> {
     const device = this.parts.registry.get(deviceId);
     if (!device) throw new Error(`Device "${deviceId}" is not paired with this computer; pair it again.`);
     const desktopNonce = this.parts.crypto.randomBytes(NONCE_LENGTH);
@@ -98,7 +102,7 @@ export class DesktopSyncHub {
       this.parts.readPdf,
     );
     const sessionId = toBase64Url(this.parts.crypto.randomBytes(NONCE_LENGTH));
-    this.remember(sessionId, { deviceId, endpoint, expiresAt: this.parts.now() + SESSION_TTL_MS });
+    this.remember(sessionId, { deviceId, origin, endpoint, expiresAt: this.parts.now() + SESSION_TTL_MS });
     return { sessionId, desktopNonce: toBase64Url(desktopNonce) };
   }
 
@@ -131,8 +135,16 @@ export class DesktopSyncHub {
 
   private remember(sessionId: string, session: Session): void {
     this.sessions.set(sessionId, session);
-    for (const oldest of [...this.sessions.keys()].slice(0, Math.max(0, this.sessions.size - MAX_SESSIONS))) {
-      this.sessions.delete(oldest);
-    }
+    this.dropOldest(this.sessionsFrom(session.origin), MAX_SESSIONS_PER_ORIGIN);
+    this.dropOldest([...this.sessions.keys()], MAX_SESSIONS);
+  }
+
+  private sessionsFrom(origin: string): string[] {
+    return [...this.sessions].filter(([, session]) => session.origin === origin).map(([sessionId]) => sessionId);
+  }
+
+  /** Closes the oldest of these (the map keeps the order they were opened in) until `keep` remain. */
+  private dropOldest(sessionIds: string[], keep: number): void {
+    for (const oldest of sessionIds.slice(0, Math.max(0, sessionIds.length - keep))) this.sessions.delete(oldest);
   }
 }

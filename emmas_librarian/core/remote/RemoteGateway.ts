@@ -3,6 +3,7 @@ import { AppError } from '../errors/AppError';
 import { shellFailureFrom } from '../errors/shellFailureFrom';
 import type { PairingAnswer } from '../sync/crypto/pairing';
 import type { SealedMessage } from '../sync/crypto/SecureChannel';
+import { AttemptWindow } from './AttemptWindow';
 import type { PairedDevices } from './PairedDevices';
 import type { PairingDesk } from './PairingDesk';
 import { authorizeRemoteCommand, listRemoteCommands, type RemotePrincipal } from './remoteAccessPolicy';
@@ -32,7 +33,8 @@ export interface GatewayPairing {
 /** The three calls of the encrypted sync (core/sync/DesktopSyncHub). The cipher, not the HTTP layer, authenticates them. */
 export interface SyncRoutes {
   completePairing(answer: PairingAnswer): Promise<{ deviceId: string; deviceName: string }>;
-  hello(deviceId: string, phoneNonce: string): Promise<{ sessionId: string; desktopNonce: string }>;
+  /** `origin` is the address the call came from; sessions are kept per address (#209). */
+  hello(deviceId: string, phoneNonce: string, origin?: string): Promise<{ sessionId: string; desktopNonce: string }>;
   round(sessionId: string, message: SealedMessage): Promise<SealedMessage>;
   pdf(sessionId: string, message: SealedMessage): Promise<SealedMessage>;
 }
@@ -57,6 +59,8 @@ const COMMAND_PREFIX = '/api/commands/';
 const SYNC_PREFIX = '/api/sync/';
 const WINDOW_MS = 60_000;
 const MAX_FAILURES = 10;
+/** A sync of a big library opens a session per round (500 changes each); this is room for several in a minute. */
+const MAX_HELLOS = 30;
 const STATUS_BY_CODE: Record<string, number> = {
   ERR_UNKNOWN_COMMAND: 404,
   ERR_REMOTE_FORBIDDEN: 403,
@@ -71,6 +75,13 @@ const STATUS_BY_TYPE: Record<string, number> = { USER_ERROR: 400, VALIDATION_ERR
 
 const remoteError = (code: string, problem: string, expected: string) =>
   new AppError(code, 'VALIDATION_ERROR', `[${code}] ${problem}. Expected shape: ${expected}.`);
+
+const tooManyAttempts = (address: string) =>
+  remoteError(
+    'ERR_REMOTE_THROTTLED',
+    `Tentativas demais a partir de ${address}`,
+    'esperar um minuto antes de tentar de novo',
+  );
 
 const syncRefused = (problem: string) =>
   remoteError('ERR_SYNC_REFUSED', problem, 'um aparelho pareado com uma sessão aberta');
@@ -117,11 +128,13 @@ const json = (status: number, document: object): GatewayResponse => ({
  *   const response = await gateway.handle(request);
  */
 export class RemoteGateway {
-  private readonly failures = new Map<string, number[]>();
-  private readonly now: () => number;
+  private readonly failures: AttemptWindow;
+  private readonly hellos: AttemptWindow;
 
   constructor(private readonly options: GatewayOptions) {
-    this.now = options.now ?? Date.now;
+    const now = options.now ?? Date.now;
+    this.failures = new AttemptWindow(WINDOW_MS, now);
+    this.hellos = new AttemptWindow(WINDOW_MS, now);
   }
 
   /** Never throws: every failure becomes a JSON error with a status. */
@@ -169,17 +182,18 @@ export class RemoteGateway {
     if (!sync) throw syncRefused('A sincronização com o celular não está configurada neste computador');
     const body = readJsonBody(request) as { [key: string]: unknown };
     const step = request.path.slice(SYNC_PREFIX.length);
+    if (step === 'hello') this.countHello(request.remoteAddress);
     try {
-      return json(200, { ok: true, result: await this.callSync(sync, step, body) });
+      return json(200, { ok: true, result: await this.callSync(sync, step, body, request.remoteAddress) });
     } catch (error) {
       this.noteFailure(request.remoteAddress);
       throw syncFailure(error, step);
     }
   }
 
-  private callSync(sync: SyncRoutes, step: string, body: { [key: string]: unknown }): Promise<object> {
+  private callSync(sync: SyncRoutes, step: string, body: { [key: string]: unknown }, origin: string): Promise<object> {
     if (step === 'pair') return sync.completePairing(body.answer as PairingAnswer);
-    if (step === 'hello') return sync.hello(String(body.deviceId), String(body.phoneNonce));
+    if (step === 'hello') return sync.hello(String(body.deviceId), String(body.phoneNonce), origin);
     if (step === 'round') return sync.round(String(body.sessionId), body.message as SealedMessage);
     if (step === 'pdf') return sync.pdf(String(body.sessionId), body.message as SealedMessage);
     throw remoteError(
@@ -218,24 +232,23 @@ export class RemoteGateway {
   }
 
   // Ten wrong tokens or codes from one address in a minute and it waits: guessing must not be cheap.
-  private recentFailures(address: string): number[] {
-    const since = this.now() - WINDOW_MS;
-    const recent = (this.failures.get(address) ?? []).filter((at) => at > since);
-    this.failures.set(address, recent);
-    return recent;
-  }
-
   private refuseThrottled(address: string): void {
-    if (this.recentFailures(address).length < MAX_FAILURES) return;
-    throw remoteError(
-      'ERR_REMOTE_THROTTLED',
-      `Tentativas demais a partir de ${address}`,
-      'esperar um minuto antes de tentar de novo',
-    );
+    if (this.failures.count(address) < MAX_FAILURES) return;
+    throw tooManyAttempts(address);
   }
 
   private noteFailure(address: string): void {
-    this.recentFailures(address).push(this.now());
+    this.failures.note(address);
+  }
+
+  /**
+   * A hello that succeeds is no failure, yet each one opens a session and derives a key. Whoever knows a device id
+   * (it travels in the clear) could keep the computer at it; the sessions of the phone itself are safe from this
+   * address because the hub keeps them per address (#209).
+   */
+  private countHello(address: string): void {
+    if (this.hellos.count(address) >= MAX_HELLOS) throw tooManyAttempts(address);
+    this.hellos.note(address);
   }
 
   private failure(error: unknown): GatewayResponse {

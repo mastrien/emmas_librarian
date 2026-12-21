@@ -8,11 +8,13 @@ import type { SealedMessage } from '../../sync/crypto/SecureChannel';
 class FakeSyncRoutes implements SyncRoutes {
   public calls: string[] = [];
   public failWith: Error | null = null;
+  public origins: (string | undefined)[] = [];
 
   public async completePairing(answer: PairingAnswer) {
     return this.record(`pair:${answer.deviceName}`, { deviceId: 'dev-1', deviceName: answer.deviceName });
   }
-  public async hello(deviceId: string, phoneNonce: string) {
+  public async hello(deviceId: string, phoneNonce: string, origin?: string) {
+    this.origins.push(origin);
     return this.record(`hello:${deviceId}:${phoneNonce}`, { sessionId: 's-1', desktopNonce: 'n-1' });
   }
   public async round(sessionId: string, message: SealedMessage) {
@@ -89,6 +91,51 @@ describe('RemoteGateway: failures that are not the sync layer refusing (#207 rev
     const response = await gateway.handle(post('/api/sync/hello', { deviceId: 'x', phoneNonce: 'n' }));
     expect(parsed(response).error.message).toContain('is not paired');
     expect(errorLog.lines).toEqual([]);
+  });
+});
+
+describe('RemoteGateway: limit on hellos (#209)', () => {
+  let clock: number;
+  const hello = (address = '192.168.0.20') =>
+    gateway.handle({ ...post('/api/sync/hello', { deviceId: 'dev-1', phoneNonce: 'n' }), remoteAddress: address });
+
+  beforeEach(() => {
+    clock = 1_000_000;
+    gateway = new RemoteGateway({
+      commands: new CommandRegistry(),
+      authenticate: () => null,
+      sync: routes,
+      now: () => clock,
+    });
+  });
+
+  it('makes an address wait after thirty hellos in a minute even when they all succeed', async () => {
+    for (let i = 0; i < 30; i += 1) expect((await hello()).status).toBe(200);
+
+    expect((await hello()).status).toBe(429);
+    expect(routes.calls).toHaveLength(30);
+  });
+
+  it('tells the sync layer which address the hello came from', async () => {
+    await hello('192.168.0.77');
+    expect(routes.origins).toEqual(['192.168.0.77']);
+  });
+
+  it('lets the address back in after the minute, and never held another address', async () => {
+    for (let i = 0; i < 30; i += 1) await hello();
+
+    expect((await hello('192.168.0.99')).status).toBe(200);
+    clock += 61_000;
+    expect((await hello()).status).toBe(200);
+  });
+
+  it('does not count the rounds of a session already open', async () => {
+    await hello();
+    for (let i = 0; i < 50; i += 1) {
+      const round = post('/api/sync/round', { sessionId: 's-1', message: { version: 1, counter: i, ciphertext: 'x' } });
+      expect((await gateway.handle(round)).status).toBe(200);
+    }
+    expect((await hello()).status).toBe(200);
   });
 });
 
