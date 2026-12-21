@@ -263,7 +263,8 @@ describe('PdfScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Marcações deste PDF' }));
     fireEvent.click(screen.getByRole('button', { name: /trecho da primeira/ }));
 
-    expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 1');
+    // The page changes once the sheet has gone and its history entry with it (see sheetRouter.test.tsx).
+    await waitFor(() => expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 1'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

@@ -169,6 +169,17 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await expect(page.getByRole('toolbar', { name: 'Marcar trecho' })).toBeVisible();
   await page.getByRole('button', { name: 'Marcar de azul' }).click();
   await expect(page.getByTestId('pdf-mark').first()).toBeVisible();
+  // Choosing a mark in the list goes to its page, and the next back press leaves the PDF: the sheet left no step.
+  await page.getByRole('button', { name: 'Marcações deste PDF' }).click();
+  await page
+    .getByRole('dialog', { name: 'Marcações deste PDF' })
+    .getByRole('button', { name: /p\. \d+/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(150);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/pdf/);
   await reachable(page);
 
   await page.goto('/?local=1#/sync');

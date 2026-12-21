@@ -15,6 +15,30 @@ function useLatest<T>(value: T): RefObject<T> {
   return ref;
 }
 
+const waiting: (() => void)[] = [];
+const runWaiting = () => {
+  for (const action of waiting.splice(0)) action();
+};
+
+/** Once no sheet is open: takes back the entry the sheets added, and only then lets the waiting actions run. */
+function settleHistory(): void {
+  if (openSheets > 0) return;
+  if (!guarded()) return runWaiting();
+  window.addEventListener('popstate', runWaiting, { once: true });
+  window.history.back();
+}
+
+/**
+ * Runs `action` after the sheets are closed and their history entry is gone. A choice that changes the address
+ * (`replace`) while the entry is still there would overwrite it, and the next back press would stay on the screen.
+ *
+ * @example afterSheetsClose(() => go(page)); closeSheet();
+ */
+export function afterSheetsClose(action: () => void): void {
+  if (openSheets === 0 && !guarded()) return action();
+  waiting.push(action);
+}
+
 /**
  * Makes the Android back button (and the browser's) close the open sheet and nothing else. One history entry is
  * added while any sheet is open, with the router's own state copied so it sees no navigation; it is taken back
@@ -35,9 +59,7 @@ export function useBackToClose(onClose: () => void): void {
     return () => {
       window.removeEventListener('popstate', onPop);
       openSheets -= 1;
-      setTimeout(() => {
-        if (openSheets === 0 && guarded()) window.history.back();
-      }, 0);
+      setTimeout(settleHistory, 0);
     };
   }, [latest]);
 }

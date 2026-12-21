@@ -10,6 +10,7 @@ import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { HighlightBar } from './HighlightBar';
 import { MarksSheet, PageBar, ViewBar } from './PdfControls';
+import { afterSheetsClose } from '../sheetBehavior';
 import { useReadingMode, useZoom, type ReadingMode } from './pdfView';
 import { ScrollView, SinglePage } from './PdfViews';
 
@@ -156,7 +157,7 @@ const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, o
         <MarksSheet
           highlights={highlights}
           onGo={(next) => {
-            go(next);
+            afterSheetsClose(() => go(next));
             setListing(false);
           }}
           onClose={() => setListing(false)}
