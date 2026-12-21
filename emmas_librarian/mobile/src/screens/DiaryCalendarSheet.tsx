@@ -1,5 +1,5 @@
 import React from 'react';
-import { monthGrid } from './diaryPages';
+import { formatDiaryDay, monthGrid } from './diaryPages';
 
 interface DiaryCalendarSheetProps {
   /** The date on screen: its month is the one shown. */
@@ -43,12 +43,20 @@ export const DiaryCalendarSheet: React.FC<DiaryCalendarSheetProps> = (props) => 
   );
 };
 
+/** What a screen reader says for a day: the whole date, and whether it has a page or is the one open now. */
+function dayLabel(day: string, hasPage: boolean, isOpen: boolean): string {
+  return [`Dia ${formatDiaryDay(day)}`, hasPage ? 'com página' : '', isOpen ? 'aberto agora' : '']
+    .filter(Boolean)
+    .join(', ');
+}
+
 const DayButton: React.FC<DiaryCalendarSheetProps & { day: string }> = (props) => {
   const has = props.datesWithPage.includes(props.day);
   const classes = [has ? 'has-page' : '', props.day === props.current ? 'is-current' : ''].filter(Boolean).join(' ');
   return (
     <button
-      aria-label={`Dia ${Number(props.day.slice(8))}`}
+      aria-label={dayLabel(props.day, has, props.day === props.current)}
+      aria-current={props.day === props.today ? 'date' : undefined}
       disabled={!has && !props.canWriteAnyDay}
       className={classes}
       onClick={() => props.onPick(props.day)}

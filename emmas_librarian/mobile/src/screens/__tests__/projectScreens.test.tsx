@@ -1,5 +1,7 @@
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import { matchingArticles } from '../ArticlesTab';
 import { webAddress } from '../LinksTab';
 import { anArticle, FakeProjectReader } from './fakes/FakeProjectReader';
@@ -87,6 +89,19 @@ describe('ProjectScreen: articles', () => {
     expect(await screen.findByText('Nada marcado neste artigo.')).toBeInTheDocument();
   });
 
+  it('gives each state the class the stylesheet has a rule for, with its word visible', async () => {
+    reader.articles.push(anArticle({ id: 7, title: 'Meta-análise', status: 'read' }));
+    renderLibrary(reader, '/projects/1');
+    await screen.findByText('Meta-análise');
+    const css = fs.readFileSync(path.join(__dirname, '../../styles.css'), 'utf8');
+
+    const shown = { Novo: 'm-badge--new', Lido: 'm-badge--read', Arquivado: 'm-badge--archived' };
+    for (const [word, className] of Object.entries(shown)) {
+      expect(screen.getByText(word)).toHaveClass(className);
+      expect(css, `no rule for .${className}`).toContain(`\n.${className} {`);
+    }
+  });
+
   it('filters by title or author and says when nothing matches', async () => {
     renderLibrary(reader, '/projects/1');
     await screen.findByText('Survey');
@@ -158,20 +173,43 @@ describe('ProjectScreen: diary, one page at a time', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
     const calendar = screen.getByRole('dialog', { name: 'Escolher página do diário' });
     expect(within(calendar).getByText('novembro de 2026')).toBeInTheDocument();
-    expect(within(calendar).getByRole('button', { name: 'Dia 10' })).toHaveClass('has-page');
-    expect(within(calendar).getByRole('button', { name: 'Dia 11' })).not.toHaveClass('has-page');
+    expect(within(calendar).getByRole('button', { name: /^Dia 14 de novembro de 2026/ })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+    expect(within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' })).toHaveClass(
+      'has-page',
+    );
+    expect(within(calendar).getByRole('button', { name: 'Dia 11 de novembro de 2026' })).not.toHaveClass('has-page');
 
-    fireEvent.click(within(calendar).getByRole('button', { name: 'Dia 10' }));
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' }));
 
     expect(await screen.findByLabelText(/Página de 10 de novembro/)).toHaveValue('Li o primeiro.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('tells today apart from the page that is open, in the label and in aria-current', async () => {
+    renderLibrary(reader, '/projects/1/diary');
+    await screen.findByLabelText('Página de hoje');
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' }));
+    await screen.findByLabelText(/Página de 10 de novembro/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
+    const calendar = screen.getByRole('dialog', { name: 'Escolher página do diário' });
+
+    const open = within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página, aberto agora' });
+    expect(open).not.toHaveAttribute('aria-current');
+    const today = calendar.querySelector('[aria-current="date"]');
+    expect(today).toHaveTextContent('14');
+    expect(today).toHaveAccessibleName(/^Dia 14 de novembro de 2026(, com página)?$/);
   });
 
   it('writes on a day without a page, and comes back to today in one tap', async () => {
     renderLibrary(reader, '/projects/1/diary');
     await screen.findByLabelText('Página de hoje');
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dia 11' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dia 11 de novembro de 2026' }));
     expect(await screen.findByLabelText(/Página de 11 de novembro/)).toHaveValue('');
 
     fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
