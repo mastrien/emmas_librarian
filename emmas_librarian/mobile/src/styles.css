@@ -559,7 +559,8 @@ p {
 .m-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.35rem;
+  /* Little room between the columns so a cell is 44 px wide from about 345 dp (45 px at 360 dp). */
+  gap: 0.35rem 0.125rem;
   text-align: center;
 }
 
@@ -1268,8 +1269,10 @@ p {
   bottom: calc(7.75rem + env(safe-area-inset-bottom));
 }
 
-/* A visible ring for keyboard, switch and TalkBack exploration; touch does not trigger :focus-visible. */
+/* A visible ring for keyboard, switch and TalkBack exploration; touch does not trigger :focus-visible.
+   The accent alone is 2.4:1 on the dark surfaces and 3.0:1 at the worst in the light ones; a quarter of the
+   heading colour takes the worst case, over six accents, four themes and every surface, to 4.5:1. */
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary-text) 75%, var(--text-heading));
   outline-offset: 2px;
 }

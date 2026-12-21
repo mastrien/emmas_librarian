@@ -48,19 +48,34 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(unchecked.map(({ selector }) => selector).sort()).toEqual(Object.keys(RELATIVE_SIZES).sort());
   });
 
-  it('keeps the PDF view bar and the calendar days at 44 px', () => {
+  it('writes no font shorthand that could set a size, so the sizes above are all there is', () => {
+    const shorthands = [...css.matchAll(/([^{}]+)\{[^{}]*\bfont:\s*([^;]+);/g)].filter(
+      ([, , value]) => value.trim() !== 'inherit',
+    );
+    expect(shorthands.map(([, selector]) => selector.trim())).toEqual([]);
+  });
+
+  it('keeps the PDF view bar and the calendar days at 44 px, with room for the width of a day', () => {
     expect(rule('.m-viewbar button')).toContain('min-height: 2.75rem');
+    expect(rule('.m-viewbar button')).toContain('min-width: 2.75rem');
     expect(rule('.m-calendar button')).toContain('min-height: 2.75rem');
+    expect(rule('.m-calendar')).toContain('gap: 0.35rem 0.125rem');
   });
 
   it('tells the three states of an article apart, not only by the word', () => {
     expect(rule('.m-badge--new')).toContain('font-weight: 700');
     expect(rule('.m-badge--new')).toContain('color: var(--text-heading)');
+    expect(rule('.m-badge--new')).toContain('border-color: var(--color-primary)');
+    expect(rule('.m-badge--new')).toContain('background: var(--color-primary-subtle)');
     expect(rule('.m-badge--read')).toContain('color: var(--text-muted)');
     expect(rule('.m-badge--archived')).toContain('font-style: italic');
+    expect(rule('.m-badge--archived')).toContain('background: var(--bg-sunken)');
+    expect(rule('.m-badge--archived')).toContain('border-color: transparent');
   });
 
   it('draws a ring on whatever has the keyboard focus', () => {
-    expect(rule(':focus-visible')).toContain('outline: 2px solid');
+    expect(rule(':focus-visible')).toContain(
+      'outline: 2px solid color-mix(in srgb, var(--color-primary-text) 75%, var(--text-heading))',
+    );
   });
 });
