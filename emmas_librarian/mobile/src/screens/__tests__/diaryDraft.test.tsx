@@ -145,6 +145,73 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     expect(screen.getByRole('status')).toHaveClass('m-diary__result--failed');
   });
 
+  it('keeps the unsaved part of what was typed while the save was under way, and does not say it is saved', async () => {
+    const store = new MemoryDraftStore();
+    const reader = new FakeProjectReader();
+    let finish: () => void = () => undefined;
+    reader.writer!.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
+    render(editor(reader, store));
+    type('AB');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    type('ABC');
+    await act(async () => {
+      finish();
+      await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS);
+    });
+
+    expect(store.read(KEY)?.text).toBe('ABC');
+    expect(screen.getByRole('status')).toHaveTextContent('Rascunho não salvo');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
+  });
+
+  it('keeps one draft per library, so a new library with the same project number does not inherit it', () => {
+    const store = new MemoryDraftStore();
+    const first = new FakeProjectReader();
+    first.libraryId = 'aparelho-1';
+    const shown = render(editor(first, store));
+    type('Da biblioteca antiga');
+    shown.unmount();
+    const second = new FakeProjectReader();
+    second.libraryId = 'aparelho-2';
+
+    render(editor(second, store));
+
+    expect(screen.getByRole('textbox', { name: 'Página de hoje' })).toHaveValue('Li hoje.');
+    expect(store.read(draftKey('aparelho-1', 1, '2026-11-21'))?.text).toBe('Da biblioteca antiga');
+  });
+
+  it('remembers which page text the draft was written against, even after it is reopened without typing', () => {
+    const store = new MemoryDraftStore();
+    store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });
+    const shown = render(editor(new FakeProjectReader(), store, 'Texto novo do computador'));
+    pause();
+    shown.unmount();
+
+    expect(store.read(KEY)).toEqual({ text: 'Meu rascunho', base: 'Texto antigo' });
+  });
+
+  it('writes an edited draft against the page it is now edited from, not the old one', () => {
+    const store = new MemoryDraftStore();
+    store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });
+    render(editor(new FakeProjectReader(), store, 'Texto novo do computador'));
+
+    type('Meu rascunho, editado');
+    pause();
+
+    expect(store.read(KEY)).toEqual({ text: 'Meu rascunho, editado', base: 'Texto novo do computador' });
+  });
+
+  it('stops warning that the page changed once the person edits the draft', () => {
+    const store = new MemoryDraftStore();
+    store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });
+    render(editor(new FakeProjectReader(), store, 'Texto novo do computador'));
+
+    type('Meu rascunho, editado');
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Rascunho não salvo$/);
+  });
+
   it('warns when the page changed elsewhere after the draft was written', () => {
     const store = new MemoryDraftStore();
     store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });

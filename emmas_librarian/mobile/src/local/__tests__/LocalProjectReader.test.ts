@@ -41,6 +41,13 @@ beforeEach(() => {
 });
 
 describe('reading', () => {
+  it('names its library by the device of the phone library, which a new library does not share', () => {
+    const other = new LocalProjectReader(LocalLibrary.empty('another-phone', new StepClock()), pdfs);
+
+    expect(reader.libraryId).toBe('phone');
+    expect(other.libraryId).toBe('another-phone');
+  });
+
   it('lists projects with their origin and how many changes wait for the computer', async () => {
     await reader.writer.saveDiaryEntry(1, '2026-11-21', 'phone page');
     expect(await reader.listProjects()).toMatchObject([{ id: 1, name: 'Review', origin: 'synced', pendingChanges: 1 }]);

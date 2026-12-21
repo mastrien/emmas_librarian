@@ -26,22 +26,24 @@ interface PageDraftInput {
  */
 export function usePageDraft({ projectId, date, current, writer, onSaved }: PageDraftInput) {
   const store = useDraftStore();
-  const key = draftKey(useReader().source, projectId, date);
+  const reader = useReader();
+  const key = draftKey(reader.libraryId ?? reader.source, projectId, date);
   const [kept] = useState(() => store.read(key));
   const restored = kept !== null && kept.text !== current;
   const [text, setText] = useState(restored ? kept.text : current);
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [restoredFromOlderPage, setOlder] = useState(restored && kept.base !== current);
-  const latest = useRef({ text, current, saved: null as string | null });
+  // `base` is the page text a restored draft was written against, kept until the person edits it.
+  const latest = useRef({ text, current, saved: null as string | null, base: restored ? kept.base : null });
   // Before the effects below, so the copy they make is of the text on screen (a ref is not written during render).
   useEffect(() => {
     latest.current.text = text;
     latest.current.current = current;
   }, [text, current]);
   const keep = useCallback(() => {
-    const { text: now, current: page, saved } = latest.current;
+    const { text: now, current: page, saved, base } = latest.current;
     if (now === page || now === saved) store.remove(key);
-    else store.write(key, { text: now, base: page });
+    else store.write(key, { text: now, base: base ?? page });
   }, [store, key]);
   useEffect(() => {
     const timer = setTimeout(keep, DRAFT_DELAY_MS);
@@ -58,18 +60,26 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     };
   }, [keep]);
   const change = (next: string) => {
+    latest.current.base = null;
     setText(next);
     setStatus('idle');
     setOlder(false);
   };
   const save = async () => {
     setStatus('saving');
+    const sent = text;
     try {
-      await writer.saveDiaryEntry(projectId, date, text);
-      latest.current.saved = text;
-      store.remove(key);
-      setStatus('saved');
+      await writer.saveDiaryEntry(projectId, date, sent);
+      latest.current.saved = sent;
       onSaved();
+      // Typing went on while the save was under way: what was sent is safe, the rest is still only a draft.
+      if (latest.current.text === sent) {
+        store.remove(key);
+        setStatus('saved');
+      } else {
+        setStatus('idle');
+        keep();
+      }
     } catch {
       setStatus('failed');
     }
