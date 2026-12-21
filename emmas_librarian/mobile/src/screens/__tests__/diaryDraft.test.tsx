@@ -191,7 +191,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     expect(store.read(KEY)).toEqual({ text: 'Meu rascunho', base: 'Texto antigo' });
   });
 
-  it('writes an edited draft against the page it is now edited from, not the old one', () => {
+  it('keeps warning that the page changed while the draft is edited, and keeps the page text it started from', () => {
     const store = new MemoryDraftStore();
     store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });
     render(editor(new FakeProjectReader(), store, 'Texto novo do computador'));
@@ -199,15 +199,44 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     type('Meu rascunho, editado');
     pause();
 
-    expect(store.read(KEY)).toEqual({ text: 'Meu rascunho, editado', base: 'Texto novo do computador' });
+    expect(screen.getByRole('status')).toHaveTextContent('a página mudou desde que você escreveu');
+    expect(store.read(KEY)).toEqual({ text: 'Meu rascunho, editado', base: 'Texto antigo' });
   });
 
-  it('stops warning that the page changed once the person edits the draft', () => {
+  it('shows a newer page that a sync brings in while the person has not typed (issue #242)', () => {
+    const reader = new FakeProjectReader();
     const store = new MemoryDraftStore();
-    store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });
-    render(editor(new FakeProjectReader(), store, 'Texto novo do computador'));
+    const shown = render(editor(reader, store, 'velha'));
 
-    type('Meu rascunho, editado');
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    expect(screen.getByRole('textbox', { name: 'Página de hoje' })).toHaveValue('nova do computador');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+  });
+
+  it('keeps what the person typed when the page changes under them, and says the page changed', () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    type('velha, mais o que escrevi');
+
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    expect(screen.getByRole('textbox', { name: 'Página de hoje' })).toHaveValue('velha, mais o que escrevi');
+    expect(screen.getByRole('status')).toHaveTextContent('Rascunho não salvo · a página mudou desde que você escreveu');
+  });
+
+  it('does not say the page changed after the person saved and the page came back as they saved it', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    type('velha e mais');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+
+    shown.rerender(editor(reader, store, 'velha e mais'));
+    type('velha e mais ainda');
 
     expect(screen.getByRole('status')).toHaveTextContent(/^Rascunho não salvo$/);
   });

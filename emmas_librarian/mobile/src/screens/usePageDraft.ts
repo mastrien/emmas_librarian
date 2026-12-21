@@ -18,11 +18,14 @@ interface PageDraftInput {
 }
 
 /**
- * The text of a diary page and what happened to the last save. Unsaved text is also kept on the phone (a draft) and
- * comes back when the page is opened again, because Android may drop the app, or a stray tap may leave the page
- * (Arca decision 8). Saving, or writing the page back to what it was, discards the draft.
+ * The text of a diary page and what happened to the last save. Until the person types, the text on screen is the
+ * page itself, so a newer page that a sync brings in shows up (Save would otherwise overwrite it with the old one,
+ * issue #242). Once they type, their text stays, and if the page then differs from the one they started from, the
+ * bar says so. Unsaved text is also kept on the phone (a draft) and comes back when the page is opened again,
+ * because Android may drop the app, or a stray tap may leave the page (Arca decision 8). Saving, or writing the page
+ * back to what it was, discards the draft.
  *
- * @example const { text, status, restoredFromOlderPage, unsaved, change, save } = usePageDraft(input);
+ * @example const { text, status, pageChanged, unsaved, change, save } = usePageDraft(input);
  */
 export function usePageDraft({ projectId, date, current, writer, onSaved }: PageDraftInput) {
   const store = useDraftStore();
@@ -30,20 +33,23 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
   const key = draftKey(reader.libraryId ?? reader.source, projectId, date);
   const [kept] = useState(() => store.read(key));
   const restored = kept !== null && kept.text !== current;
-  const [text, setText] = useState(restored ? kept.text : current);
+  // What the person wrote, or null while they have not: then the page itself is shown.
+  const [typed, setTyped] = useState<string | null>(restored ? kept.text : null);
+  // The page text that `typed` was written against.
+  const [base, setBase] = useState<string | null>(restored ? kept.base : null);
+  const text = typed ?? current;
   const [status, setStatus] = useState<SaveStatus>('idle');
-  const [restoredFromOlderPage, setOlder] = useState(restored && kept.base !== current);
-  // `base` is the page text a restored draft was written against, kept until the person edits it.
-  const latest = useRef({ text, current, saved: null as string | null, base: restored ? kept.base : null });
+  const latest = useRef({ text, current, saved: null as string | null, base });
   // Before the effects below, so the copy they make is of the text on screen (a ref is not written during render).
   useEffect(() => {
     latest.current.text = text;
     latest.current.current = current;
-  }, [text, current]);
+    latest.current.base = base;
+  }, [text, current, base]);
   const keep = useCallback(() => {
-    const { text: now, current: page, saved, base } = latest.current;
+    const { text: now, current: page, saved, base: from } = latest.current;
     if (now === page || now === saved) store.remove(key);
-    else store.write(key, { text: now, base: base ?? page });
+    else store.write(key, { text: now, base: from ?? page });
   }, [store, key]);
   useEffect(() => {
     const timer = setTimeout(keep, DRAFT_DELAY_MS);
@@ -60,10 +66,9 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     };
   }, [keep]);
   const change = (next: string) => {
-    latest.current.base = null;
-    setText(next);
+    setTyped(next);
+    setBase((from) => from ?? current);
     setStatus('idle');
-    setOlder(false);
   };
   const save = async () => {
     setStatus('saving');
@@ -71,6 +76,7 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     try {
       await writer.saveDiaryEntry(projectId, date, sent);
       latest.current.saved = sent;
+      setBase(sent);
       onSaved();
       // Typing went on while the save was under way: what was sent is safe, the rest is still only a draft.
       if (latest.current.text === sent) {
@@ -84,5 +90,6 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
       setStatus('failed');
     }
   };
-  return { text, status, change, save, restoredFromOlderPage, unsaved: text !== current && status !== 'saved' };
+  const unsaved = text !== current && status !== 'saved';
+  return { text, status, change, save, unsaved, pageChanged: typed !== null && base !== null && base !== current };
 }
