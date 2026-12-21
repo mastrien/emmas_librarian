@@ -14,6 +14,8 @@ export interface PhoneSyncHost {
   secrets: SecretStore;
   /** The sync side of the open library; without it the computer does not sync. */
   syncParts?: () => LibrarySyncParts;
+  /** Stops change capture and empties the log once the phone is unpaired (#212); without it they keep growing. */
+  suspendSync?: () => void;
   now?: () => number;
 }
 
@@ -56,6 +58,7 @@ export class PhoneSyncAccess {
 
   /** A new one-time pairing offer as the address a QR code carries; the offer travels in the fragment. */
   public async offerUrl(address: string, port: number, syncPort?: number): Promise<{ url: string; expiresAt: string }> {
+    this.parts(); // after an unpair, capture is off until a phone is offered again (#212); cheap when installed
     const offer = await this.ensureHub().createOffer();
     const encoded = toBase64Url(utf8(JSON.stringify({ ...offer, address, port, syncPort })));
     return { url: `https://${address}:${port}/#sync=${encoded}`, expiresAt: new Date(offer.expiresAt).toISOString() };
@@ -70,11 +73,16 @@ export class PhoneSyncAccess {
 
   /** Forgets the phone and ends its open sessions: a session opened before the revoke must not keep answering (M2). */
   public revoke(): void {
-    for (const { deviceId } of this.registry.list()) {
+    const revoked = this.registry.list();
+    for (const { deviceId } of revoked) {
       this.registry.revoke(deviceId);
       this.hub?.closeSessionsOf(deviceId);
     }
     this.verificationCode = null;
+    if (revoked.length === 0) return;
+    // No phone is left to read the log: stop growing it. The hub stays (it answers "not paired", as before); the
+    // next offer reinstalls capture through `parts()`.
+    this.host.suspendSync?.();
   }
 
   /**

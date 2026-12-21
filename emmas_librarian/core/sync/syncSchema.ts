@@ -56,12 +56,15 @@ function triggerSql(table: string, suffix: string, event: string, rowRef: 'NEW' 
     END;`;
 }
 
+/** The suffixes of a table's three capture triggers (insert, update, delete); `removeSyncCapture` drops the same names. */
+const CAPTURE_SUFFIXES = ['ai', 'au', 'ad'] as const;
+
 function captureTriggersSql(table: SyncedTable): string {
   const name = table.entity;
   return [
-    triggerSql(name, 'ai', 'INSERT', 'NEW', 'insert'),
-    triggerSql(name, 'au', 'UPDATE', 'NEW', 'update'),
-    triggerSql(name, 'ad', 'DELETE', 'OLD', 'delete'),
+    triggerSql(name, CAPTURE_SUFFIXES[0], 'INSERT', 'NEW', 'insert'),
+    triggerSql(name, CAPTURE_SUFFIXES[1], 'UPDATE', 'NEW', 'update'),
+    triggerSql(name, CAPTURE_SUFFIXES[2], 'DELETE', 'OLD', 'delete'),
   ].join('\n');
 }
 
@@ -99,16 +102,54 @@ function assignMissingUuids(db: Database.Database, table: SyncedTable): void {
 }
 
 /**
- * Turns on change capture for the synced tables. Safe to call on every start: every step is idempotent.
+ * Logs an `insert` for every live row that has no entry yet. It is what a phone paired after an unpair needs: the
+ * log was emptied then (#212), and the endpoint only reads `sync_changes`, so without these entries the new phone
+ * would receive nothing of the library that is already there.
+ */
+function logLiveRowsMissingFromLog(db: Database.Database, table: SyncedTable): void {
+  const notTrashed = hasTrashColumn(db, table) ? 'deleted_at IS NULL' : '1 = 1';
+  db.prepare(
+    `INSERT INTO sync_changes (entity, local_id, kind)
+     SELECT ?, id, 'insert' FROM ${table.entity}
+     WHERE ${notTrashed} AND id NOT IN (SELECT local_id FROM sync_changes WHERE entity = ?) ORDER BY id`,
+  ).run(table.entity, table.entity);
+}
+
+/**
+ * Turns on change capture for the synced tables. Safe to call on every start: every step is idempotent. When the
+ * log is empty (never used, or emptied by `removeSyncCapture`) it is rebuilt as one `insert` per live row, which is
+ * exactly what a phone that has nothing yet must be sent.
  *
  * @example installSyncSchema(db); // rows get uuids; later writes to `articles` land in sync_changes
  */
 export function installSyncSchema(db: Database.Database): void {
   db.transaction(() => {
     db.exec(SYNC_TABLES_SQL);
+    const logWasEmpty = db.prepare('SELECT 1 FROM sync_changes LIMIT 1').get() === undefined;
     for (const table of SYNCED_TABLES) {
       db.exec(captureTriggersSql(table));
       assignMissingUuids(db, table);
+      if (logWasEmpty) logLiveRowsMissingFromLog(db, table);
     }
+  })();
+}
+
+/**
+ * Stops change capture and forgets the log, for when the phone is unpaired: without a phone nobody reads
+ * `sync_changes`, so the triggers would only grow it (and slow every write) until the end of time, and the next
+ * phone would be sent the whole accumulated history (#212). The uuids stay, so rows keep the same identity when
+ * a phone is paired again; `installSyncSchema` then rebuilds the log from the rows as they are. Does nothing
+ * where sync was never installed.
+ *
+ * @example removeSyncCapture(db); // after the last phone was revoked
+ */
+export function removeSyncCapture(db: Database.Database): void {
+  db.transaction(() => {
+    const installed = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_changes'").get();
+    if (!installed) return;
+    for (const { entity } of SYNCED_TABLES) {
+      for (const suffix of CAPTURE_SUFFIXES) db.exec(`DROP TRIGGER IF EXISTS sync_${entity}_${suffix}`);
+    }
+    db.exec('DELETE FROM sync_changes');
   })();
 }

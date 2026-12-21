@@ -31,6 +31,7 @@ function newDesktop() {
     userData: fs.mkdtempSync(path.join(userData, 'device-')),
     secrets: new PlainTextSecretStore(),
     syncParts: () => db.librarySync.parts(),
+    suspendSync: () => db.librarySync.suspend(),
   });
   const gateway = new RemoteGateway({
     commands: new CommandRegistry(),

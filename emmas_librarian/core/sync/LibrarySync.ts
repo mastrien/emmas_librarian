@@ -4,7 +4,7 @@ import { ChangeLog } from './ChangeLog';
 import { OperationBuilder } from './OperationBuilder';
 import { PendingChangeStore } from './PendingChangeStore';
 import { RowExporter } from './RowExporter';
-import { installSyncSchema } from './syncSchema';
+import { installSyncSchema, removeSyncCapture } from './syncSchema';
 
 /** The id the computer signs its own operations with. */
 const DESKTOP_ID = 'desktop';
@@ -42,6 +42,15 @@ export class LibrarySync {
       readPdf: (articleUuid) => this.readPdf(log, articleUuid),
     };
     return this.built;
+  }
+
+  /**
+   * Called when the last phone is unpaired: stops capture and empties the log (see `removeSyncCapture`). The next
+   * `parts()` installs everything again, so pairing another phone works as the first one did.
+   */
+  public suspend(): void {
+    removeSyncCapture(this.db);
+    this.built = null;
   }
 
   private readPdf(log: ChangeLog, articleUuid: string): Uint8Array | null {
