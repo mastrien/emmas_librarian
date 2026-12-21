@@ -1,4 +1,5 @@
 import React from 'react';
+import { Sheet } from '../Sheet';
 import { formatDiaryDay, monthGrid } from './diaryPages';
 
 interface DiaryCalendarSheetProps {
@@ -21,25 +22,20 @@ interface DiaryCalendarSheetProps {
 export const DiaryCalendarSheet: React.FC<DiaryCalendarSheetProps> = (props) => {
   const grid = monthGrid(props.current);
   return (
-    <div className="m-sheet">
-      <div className="m-sheet__body" role="dialog" aria-label="Escolher página do diário">
-        <h2>{grid.title}</h2>
-        <div className="m-calendar">
-          {Array.from({ length: grid.leadingBlanks }, (_unused, index) => (
-            <span key={`blank-${index}`} />
-          ))}
-          {grid.days.map((day) => (
-            <DayButton key={day} day={day} {...props} />
-          ))}
-        </div>
-        <button className="m-button" onClick={() => props.onPick(props.today)}>
-          Ir para hoje
-        </button>
-        <button className="m-button" onClick={props.onClose}>
-          Fechar
-        </button>
+    <Sheet title="Escolher página do diário" onClose={props.onClose}>
+      <h3 className="m-calendar__month">{grid.title}</h3>
+      <div className="m-calendar">
+        {Array.from({ length: grid.leadingBlanks }, (_unused, index) => (
+          <span key={`blank-${index}`} />
+        ))}
+        {grid.days.map((day) => (
+          <DayButton key={day} day={day} {...props} />
+        ))}
       </div>
-    </div>
+      <button className="m-button" onClick={() => props.onPick(props.today)}>
+        Ir para hoje
+      </button>
+    </Sheet>
   );
 };
 

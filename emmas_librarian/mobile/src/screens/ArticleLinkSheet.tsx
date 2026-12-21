@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import type { Article } from '../../../src/types';
 import { Await, Empty } from '../components';
+import { Sheet } from '../Sheet';
 import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 
@@ -19,30 +20,24 @@ export const ArticleLinkSheet: React.FC<ArticleLinkSheetProps> = ({ projectId, o
   const reader = useReader();
   const articles = useLoaded(useCallback(() => reader.listArticles(projectId), [reader, projectId]));
   return (
-    <div className="m-sheet">
-      <div className="m-sheet__body m-sheet__body--list" role="dialog" aria-label="Inserir link de artigo">
-        <h2>Inserir link de artigo</h2>
-        <Await loaded={articles}>
-          {(list) =>
-            list.length === 0 ? (
-              <Empty>Nenhum artigo neste projeto.</Empty>
-            ) : (
-              <ul className="m-list">
-                {list.map((article) => (
-                  <li key={article.id}>
-                    <button className="m-row m-row--button" onClick={() => onPick(article)}>
-                      {article.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        </Await>
-        <button className="m-button" onClick={onClose}>
-          Fechar
-        </button>
-      </div>
-    </div>
+    <Sheet title="Inserir link de artigo" onClose={onClose}>
+      <Await loaded={articles}>
+        {(list) =>
+          list.length === 0 ? (
+            <Empty>Nenhum artigo neste projeto.</Empty>
+          ) : (
+            <ul className="m-list">
+              {list.map((article) => (
+                <li key={article.id}>
+                  <button className="m-row m-row--button" onClick={() => onPick(article)}>
+                    {article.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Await>
+    </Sheet>
   );
 };

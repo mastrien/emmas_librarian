@@ -46,17 +46,31 @@ export const ScreenHeader: React.FC<HeaderProps> = ({ title, back, action, top, 
  */
 export function Await<T>(props: { loaded: Loaded<T>; children: (value: T) => React.ReactNode }): React.ReactElement {
   const { loaded } = props;
-  if (loaded.state === 'loading') return <p className="m-note">Carregando…</p>;
+  if (loaded.state === 'loading') return <Loading />;
   if (loaded.state === 'ready') return <>{props.children(loaded.value)}</>;
-  return (
-    <div className="m-note m-note--error" role="alert">
-      <p>Não foi possível carregar: {loaded.message}</p>
-      <button className="m-button" onClick={loaded.reload}>
-        Tentar de novo
-      </button>
-    </div>
-  );
+  return <LoadFailure message={loaded.message} onRetry={loaded.reload} />;
 }
+
+const Loading: React.FC = () => (
+  <p className="m-note m-loading" role="status">
+    <span className="m-spinner" aria-hidden="true" />
+    Carregando…
+  </p>
+);
+
+/** What to do first, the technical reason folded away for whoever needs it, and the way to try again. */
+const LoadFailure: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
+  <div className="m-note m-note--error" role="alert">
+    <p>Não consegui abrir. Verifique a conexão com o computador e tente de novo.</p>
+    <details className="m-note__details">
+      <summary>Detalhes</summary>
+      {message}
+    </details>
+    <button className="m-button" onClick={onRetry}>
+      Tentar de novo
+    </button>
+  </div>
+);
 
 /** @example <Empty>Nenhum artigo neste projeto.</Empty> */
 export const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="m-note">{children}</p>;

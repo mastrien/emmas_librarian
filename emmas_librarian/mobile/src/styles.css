@@ -90,6 +90,45 @@ p {
   color: var(--color-danger);
 }
 
+.m-note__details {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.m-note__details summary {
+  padding: 0.5rem;
+}
+
+.m-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.m-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: m-spin 0.8s linear infinite;
+}
+
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-spinner {
+    animation: none;
+  }
+}
+
 .m-card {
   margin: 0 0 0.75rem;
   padding: 1rem;
@@ -551,9 +590,52 @@ p {
 }
 
 .m-sheet__body {
-  padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  max-height: 85dvh;
+  padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--bg-surface);
+}
+
+.m-sheet__body:focus {
+  outline: 0;
+}
+
+/* The title and the X stay in view while a long list scrolls under them. */
+.m-sheet__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0 0.5rem;
+  background: var(--bg-surface);
+}
+
+.m-sheet__header h2 {
+  margin: 0;
+}
+
+.m-sheet__close {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.m-calendar__month {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1rem;
+  text-align: center;
 }
 
 .m-calendar {
@@ -965,11 +1047,6 @@ p {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.5rem;
-}
-
-.m-sheet__body--list {
-  max-height: 75dvh;
-  overflow-y: auto;
 }
 
 .m-row--button {
