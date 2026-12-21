@@ -1062,9 +1062,24 @@ p {
 
 /* The tabs are fixed over the same edge (one item, its border and the gesture area): stick above them, or the bar
    covers them. */
-.m-screen--nav .m-diary__bar {
-  bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
-  padding-bottom: 0.5rem;
+@media (min-height: 34rem) {
+  .m-screen--nav .m-diary__bar {
+    bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Too short for both (phone on its side, small one with the keyboard open): climbing over the tabs, the bar would hide
+   the line being typed. There the tabs end the page instead of being fixed (#248 review). */
+@media not all and (min-height: 34rem) {
+  .m-screen--nav:has(.m-diary__bar) {
+    padding-bottom: 0;
+  }
+
+  .m-screen--nav:has(.m-diary__bar) .m-bottomnav {
+    position: static;
+    margin: 0 -0.75rem;
+  }
 }
 
 .m-diary__result {

@@ -105,6 +105,6 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule('.m-diary__result')).toContain('font-size: 0.9375rem');
     expect(rule('.m-diary__result--failed')).toContain('color: var(--color-danger-text)');
     // Above the bottom tabs where the screen has them; the E2E measures that they do not cover each other.
-    expect(rule('.m-screen--nav .m-diary__bar')).toContain('bottom: calc(4rem + 1px + env(safe-area-inset-bottom))');
+    expect(rule('  .m-screen--nav .m-diary__bar')).toContain('bottom: calc(4rem + 1px + env(safe-area-inset-bottom))');
   });
 });
