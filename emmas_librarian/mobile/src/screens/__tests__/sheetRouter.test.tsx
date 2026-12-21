@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { HashRouter, Link, Route, Routes, useSearchParams } from 'react-router-dom';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Sheet } from '../../Sheet';
 import { afterSheetsClose } from '../../sheetBehavior';
 
@@ -16,6 +16,7 @@ const Pdf: React.FC = () => {
   return (
     <>
       <p>página {search.get('page') ?? '1'}</p>
+      <button onClick={() => setSearch({ page: '3' }, { replace: true })}>Rolar</button>
       <button onClick={() => setOpen(true)}>Marcações</button>
       {open && (
         <Sheet title="Marcações deste PDF" onClose={() => setOpen(false)}>
@@ -45,6 +46,7 @@ async function openPdf(): Promise<void> {
 }
 
 const settled = () => waitFor(() => expect(window.history.state?.sheetGuard).toBeFalsy());
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('Sheet inside the router', () => {
   it('adds an entry that is the router’s own, so it sees no navigation', async () => {
@@ -67,5 +69,42 @@ describe('Sheet inside the router', () => {
     window.history.back();
 
     expect(await screen.findByText('tela A')).toBeInTheDocument();
+  });
+
+  it('still leaves one step when the router replaces the entry while the sheet is open (a scroll writing the page)', async () => {
+    await openPdf();
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rolar' }));
+    await screen.findByText('página 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    await pause(100);
+    window.history.back();
+
+    expect(await screen.findByText('tela A')).toBeInTheDocument();
+  });
+
+  it('keeps a sheet opened again while the entry of the first one is still on its way out', async () => {
+    await openPdf();
+    // The WebView takes a while to answer a history.back(): hold the real one back until the sheet is reopened.
+    const realBack = window.history.back.bind(window.history);
+    let release = () => undefined as void;
+    const held = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      release = realBack;
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(held).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações' }));
+    held.mockRestore();
+    release();
+    await pause(150);
+
+    expect(screen.getByRole('dialog', { name: 'Marcações deste PDF' })).toBeInTheDocument();
+    expect(window.history.state?.sheetGuard).toBe(true);
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText('página 1')).toBeInTheDocument();
   });
 });

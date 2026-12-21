@@ -268,6 +268,17 @@ describe('PdfScreen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('keeps the address while the marks are listed, so the entry of the list stays the top one', async () => {
+    renderLibrary(reader, '/articles/5/pdf?page=2', { openPdf });
+    await screen.findByRole('figure');
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações deste PDF' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+
+    expect(screen.getByRole('dialog', { name: 'Marcações deste PDF' })).toBeInTheDocument();
+    expect(address()).toBe('/articles/5/pdf?page=2');
+  });
+
   it('says when a page cannot be drawn and still draws the next one', async () => {
     pdf.failOnPage = 1;
     renderLibrary(reader, '/articles/5/pdf', { openPdf });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { Sheet } from '../../Sheet';
+import { sheetsOpen } from '../../sheetBehavior';
 
 /** A button that opens the sheet, the way a screen does. */
 const Harness: React.FC<{ onClosed?: () => void }> = ({ onClosed }) => {
@@ -39,6 +40,15 @@ describe('Sheet', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says whether a sheet is open, for screens that leave the address alone meanwhile', () => {
+    const dialog = opened();
+    expect(sheetsOpen()).toBe(true);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+
+    expect(sheetsOpen()).toBe(false);
   });
 
   it('closes on Escape', () => {

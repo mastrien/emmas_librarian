@@ -2,29 +2,48 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 /** What a sheet puts on the browser history so that the Android back button closes it instead of the screen. */
 const GUARD = 'sheetGuard';
-let openSheets = 0;
 
-const guarded = (): boolean => Boolean((window.history.state as { [key: string]: unknown } | null)?.[GUARD]);
-
-/** Keeps the latest function without making an effect depend on it. */
-function useLatest<T>(value: T): RefObject<T> {
-  const ref = useRef(value);
-  useEffect(() => {
-    ref.current = value;
-  });
-  return ref;
-}
-
+/**
+ * The state of that one history entry, kept here and not read back from `history.state`: the router may replace the
+ * entry's state while a sheet is open (the PDF writes its page in the address), and the entry must still be taken back.
+ */
+const closers = new Set<() => void>();
 const waiting: (() => void)[] = [];
-const runWaiting = () => {
+let guardPushed = false;
+let backPending = false;
+let listening = false;
+
+const pushGuard = (): void => {
+  window.history.pushState({ ...(window.history.state as object | null), [GUARD]: true }, '');
+  guardPushed = true;
+};
+
+const runWaiting = (): void => {
   for (const action of waiting.splice(0)) action();
 };
 
-/** Once no sheet is open: takes back the entry the sheets added, and only then lets the waiting actions run. */
+/** True while a sheet is open; screens leave the address alone meanwhile, so the entry stays the sheet's. */
+export const sheetsOpen = (): boolean => closers.size > 0;
+
+/** Back pressed with a sheet open closes it; the pop we asked for ourselves ends the wait for the entry to go. */
+function onPopState(): void {
+  if (backPending) {
+    backPending = false;
+    guardPushed = false;
+    if (closers.size > 0) pushGuard();
+    else runWaiting();
+    return;
+  }
+  if (!guardPushed) return;
+  guardPushed = false;
+  for (const close of [...closers]) close();
+}
+
+/** Once no sheet is open: takes back the entry the sheets added; the waiting actions run when it is gone. */
 function settleHistory(): void {
-  if (openSheets > 0) return;
-  if (!guarded()) return runWaiting();
-  window.addEventListener('popstate', runWaiting, { once: true });
+  if (closers.size > 0 || backPending) return;
+  if (!guardPushed) return runWaiting();
+  backPending = true;
   window.history.back();
 }
 
@@ -35,30 +54,37 @@ function settleHistory(): void {
  * @example afterSheetsClose(() => go(page)); closeSheet();
  */
 export function afterSheetsClose(action: () => void): void {
-  if (openSheets === 0 && !guarded()) return action();
+  if (closers.size === 0 && !guardPushed && !backPending) return action();
   waiting.push(action);
+}
+
+/** Keeps the latest function without making an effect depend on it. */
+function useLatest<T>(value: T): RefObject<T> {
+  const ref = useRef(value);
+  useEffect(() => {
+    ref.current = value;
+  });
+  return ref;
 }
 
 /**
  * Makes the Android back button (and the browser's) close the open sheet and nothing else. One history entry is
  * added while any sheet is open, with the router's own state copied so it sees no navigation; it is taken back
  * when the sheet closes another way, in a later turn so that React running the effect twice (StrictMode) does
- * not leave a stray entry (#12 of the Arca decisions).
+ * not leave a stray entry, and a sheet opened while the entry is still going waits for it (#12 of the Arca decisions).
  *
  * @example useBackToClose(onClose);
  */
 export function useBackToClose(onClose: () => void): void {
   const latest = useLatest(onClose);
   useEffect(() => {
-    openSheets += 1;
-    if (!guarded()) window.history.pushState({ ...(window.history.state as object | null), [GUARD]: true }, '');
-    const onPop = () => {
-      if (!guarded()) latest.current?.();
-    };
-    window.addEventListener('popstate', onPop);
+    if (!listening) window.addEventListener('popstate', onPopState);
+    listening = true;
+    const close = () => latest.current?.();
+    closers.add(close);
+    if (!guardPushed && !backPending) pushGuard();
     return () => {
-      window.removeEventListener('popstate', onPop);
-      openSheets -= 1;
+      closers.delete(close);
       setTimeout(settleHistory, 0);
     };
   }, [latest]);
