@@ -179,10 +179,15 @@ describe('phone sync over the plain listener', () => {
     db.deleteProject(db.getAllProjects().find((p) => p.name === 'Apagado')!.id);
 
     service.revokeSyncDevice();
+    // The settings screen polls this every 10 s; it must not switch capture back on while nobody is paired.
+    await service.listPhoneChanges();
     db.updateProject(project.id, 'Tese depois');
 
     const rows = (sql: string) => rawDatabaseOf(db).prepare(sql).all();
     expect(rows('SELECT * FROM sync_changes')).toEqual([]);
+    expect(rows("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync\\_%' ESCAPE '\\'")).toEqual(
+      [],
+    );
 
     const second = parseScannedOffer((await service.startSyncPairing()).url);
     const desktop = await pairPhone(crypto, second, 'Outro celular', new MemoryIdentity());

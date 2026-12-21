@@ -31,13 +31,54 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-async function pairPhone(): Promise<PairedDevice> {
-  const { url } = await access.offerUrl('192.168.0.10', 47810);
+async function pairPhone(target: PhoneSyncAccess = access): Promise<PairedDevice> {
+  const { url } = await target.offerUrl('192.168.0.10', 47810);
   const offer = JSON.parse(new TextDecoder().decode(fromBase64Url(url.split('#sync=')[1]))) as PairingOffer;
   const { answer, device } = await answerPairingOffer(crypto, offer, 'Pixel of Ana', Date.now());
-  await access.routes()?.completePairing(answer);
+  await target.routes()?.completePairing(answer);
   return device;
 }
+
+describe('after the phone is unpaired (issue #212)', () => {
+  let partsCalls: number;
+  let suspended: PhoneSyncAccess;
+
+  beforeEach(() => {
+    partsCalls = 0;
+    suspended = new PhoneSyncAccess({
+      userData: dir,
+      secrets: new FakeSecretStore(),
+      syncParts: () => {
+        partsCalls += 1;
+        return db.librarySync.parts();
+      },
+      suspendSync: () => db.librarySync.suspend(),
+    });
+  });
+
+  it('does not touch the sync side when the settings screen asks for the changes, so capture stays off', async () => {
+    await pairPhone(suspended);
+    suspended.revoke();
+    const before = partsCalls;
+
+    expect(suspended.listPending()).toEqual([]);
+    expect(suspended.apply(['x'])).toEqual([]);
+    expect(suspended.reject(['x'])).toEqual([]);
+
+    expect(partsCalls).toBe(before);
+  });
+
+  it('reads the changes again once another phone is offered', async () => {
+    await pairPhone(suspended);
+    suspended.revoke();
+    await suspended.offerUrl('192.168.0.10', 47810);
+    const before = partsCalls;
+
+    suspended.listPending();
+
+    expect(partsCalls).toBeGreaterThan(before);
+  });
+});
 
 describe('PhoneSyncAccess without a library that syncs', () => {
   it('is not available and exposes no routes', () => {

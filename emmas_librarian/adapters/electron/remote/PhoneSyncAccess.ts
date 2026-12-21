@@ -31,6 +31,8 @@ export class PhoneSyncAccess {
   private readonly registry: SyncDeviceRegistry;
   private hub: DesktopSyncHub | null = null;
   private verificationCode: string | null = null;
+  /** True from an unpair until the next offer: change capture is off, and nothing may switch it back on (#212). */
+  private suspended = false;
 
   constructor(private readonly host: PhoneSyncHost) {
     this.registry = new SyncDeviceRegistry(new FileSyncDeviceStore(host.userData, host.secrets));
@@ -58,7 +60,8 @@ export class PhoneSyncAccess {
 
   /** A new one-time pairing offer as the address a QR code carries; the offer travels in the fragment. */
   public async offerUrl(address: string, port: number, syncPort?: number): Promise<{ url: string; expiresAt: string }> {
-    this.parts(); // after an unpair, capture is off until a phone is offered again (#212); cheap when installed
+    this.suspended = false;
+    this.parts(); // after an unpair, capture is off until a phone is offered again; cheap when installed
     const offer = await this.ensureHub().createOffer();
     const encoded = toBase64Url(utf8(JSON.stringify({ ...offer, address, port, syncPort })));
     return { url: `https://${address}:${port}/#sync=${encoded}`, expiresAt: new Date(offer.expiresAt).toISOString() };
@@ -83,6 +86,7 @@ export class PhoneSyncAccess {
     // No phone is left to read the log: stop growing it. The hub stays (it answers "not paired", as before); the
     // next offer reinstalls capture through `parts()`.
     this.host.suspendSync?.();
+    this.suspended = true;
   }
 
   /**
@@ -114,6 +118,8 @@ export class PhoneSyncAccess {
   /** The sync side for the review, or null while nothing could have been staged (see `hasPhoneOrOffer`). */
   private partsForReview(): LibrarySyncParts | null {
     if (!this.available()) return this.parts(); // throws, naming why
+    // The settings screen asks every 10 s: `parts()` after an unpair would install the triggers again (#212 review).
+    if (this.suspended) return null;
     return this.hasPhoneOrOffer() ? this.parts() : null;
   }
 
