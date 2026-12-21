@@ -97,4 +97,12 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     const reduced = /@media \(prefers-reduced-motion: reduce\) \{\s*\.m-spinner \{\s*animation: none;/;
     expect(css).toMatch(reduced);
   });
+
+  it('keeps the diary bar at the bottom of the visible area, with the answer to Salvar large and red when it fails (Arca 9)', () => {
+    expect(rule('.m-diary__bar')).toContain('position: sticky');
+    expect(rule('.m-diary__bar')).toContain('bottom: 0');
+    expect(rule('.m-diary__bar')).toContain('background: var(--bg-main)');
+    expect(rule('.m-diary__result')).toContain('font-size: 0.9375rem');
+    expect(rule('.m-diary__result--failed')).toContain('color: var(--color-danger-text)');
+  });
 });
