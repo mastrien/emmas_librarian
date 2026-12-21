@@ -18,6 +18,9 @@ const RELATIVE_SIZES: { [selector: string]: string } = {
   '.m-markdown code': 'code inside a paragraph, 0.9em of text that is already 13 px or more',
 };
 
+const relativeSize = (selector: string): string | undefined =>
+  declaredFontSizes().find((size) => size.selector === selector)?.value;
+
 interface Declared {
   selector: string;
   px: number | null;
@@ -48,6 +51,10 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(unchecked.map(({ selector }) => selector).sort()).toEqual(Object.keys(RELATIVE_SIZES).sort());
   });
 
+  it('holds each named relative size at the value that justifies it', () => {
+    expect(relativeSize('.m-markdown code')).toBe('0.9em');
+  });
+
   it('writes no font shorthand that could set a size, so the sizes above are all there is', () => {
     const shorthands = [...css.matchAll(/([^{}]+)\{[^{}]*\bfont:\s*([^;]+);/g)].filter(
       ([, , value]) => value.trim() !== 'inherit',
@@ -68,6 +75,7 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule('.m-badge--new')).toContain('border-color: var(--color-primary)');
     expect(rule('.m-badge--new')).toContain('background: var(--color-primary-subtle)');
     expect(rule('.m-badge--read')).toContain('color: var(--text-muted)');
+    expect(rule('.m-badge--archived')).toContain('color: var(--text-muted)');
     expect(rule('.m-badge--archived')).toContain('font-style: italic');
     expect(rule('.m-badge--archived')).toContain('background: var(--bg-sunken)');
     expect(rule('.m-badge--archived')).toContain('border-color: transparent');
@@ -77,5 +85,6 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule(':focus-visible')).toContain(
       'outline: 2px solid color-mix(in srgb, var(--color-primary-text) 75%, var(--text-heading))',
     );
+    expect(rule(':focus-visible')).toContain('outline-offset: 2px');
   });
 });
