@@ -33,7 +33,8 @@ export interface GatewayPairing {
 /** The three calls of the encrypted sync (core/sync/DesktopSyncHub). The cipher, not the HTTP layer, authenticates them. */
 export interface SyncRoutes {
   completePairing(answer: PairingAnswer): Promise<{ deviceId: string; deviceName: string }>;
-  hello(deviceId: string, phoneNonce: string): Promise<{ sessionId: string; desktopNonce: string }>;
+  /** `origin` is the address the call came from; sessions are kept per address (#209). */
+  hello(deviceId: string, phoneNonce: string, origin?: string): Promise<{ sessionId: string; desktopNonce: string }>;
   round(sessionId: string, message: SealedMessage): Promise<SealedMessage>;
   pdf(sessionId: string, message: SealedMessage): Promise<SealedMessage>;
 }
@@ -183,16 +184,16 @@ export class RemoteGateway {
     const step = request.path.slice(SYNC_PREFIX.length);
     if (step === 'hello') this.countHello(request.remoteAddress);
     try {
-      return json(200, { ok: true, result: await this.callSync(sync, step, body) });
+      return json(200, { ok: true, result: await this.callSync(sync, step, body, request.remoteAddress) });
     } catch (error) {
       this.noteFailure(request.remoteAddress);
       throw syncFailure(error, step);
     }
   }
 
-  private callSync(sync: SyncRoutes, step: string, body: { [key: string]: unknown }): Promise<object> {
+  private callSync(sync: SyncRoutes, step: string, body: { [key: string]: unknown }, origin: string): Promise<object> {
     if (step === 'pair') return sync.completePairing(body.answer as PairingAnswer);
-    if (step === 'hello') return sync.hello(String(body.deviceId), String(body.phoneNonce));
+    if (step === 'hello') return sync.hello(String(body.deviceId), String(body.phoneNonce), origin);
     if (step === 'round') return sync.round(String(body.sessionId), body.message as SealedMessage);
     if (step === 'pdf') return sync.pdf(String(body.sessionId), body.message as SealedMessage);
     throw remoteError(
@@ -241,8 +242,9 @@ export class RemoteGateway {
   }
 
   /**
-   * A hello that succeeds is no failure, yet each one takes a place among the few open sessions. Whoever knows
-   * a device id (it travels in the clear) could open eight in a row and push the phone's own out (#209).
+   * A hello that succeeds is no failure, yet each one opens a session and derives a key. Whoever knows a device id
+   * (it travels in the clear) could keep the computer at it; the sessions of the phone itself are safe from this
+   * address because the hub keeps them per address (#209).
    */
   private countHello(address: string): void {
     if (this.hellos.count(address) >= MAX_HELLOS) throw tooManyAttempts(address);

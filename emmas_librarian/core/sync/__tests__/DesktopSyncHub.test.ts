@@ -68,9 +68,9 @@ beforeEach(async () => {
 
 afterEach(() => db.close());
 
-async function openSession(): Promise<PhoneSession> {
+async function openSession(origin?: string): Promise<PhoneSession> {
   const phoneNonce = crypto.randomBytes(16);
-  const reply = await hub.hello(deviceId, toBase64Url(phoneNonce));
+  const reply = await hub.hello(deviceId, toBase64Url(phoneNonce), origin);
   const key = await deriveSessionKey(crypto, deviceKey, phoneNonce, fromBase64Url(reply.desktopNonce));
   return { sessionId: reply.sessionId, channel: new SecureChannel(crypto, key, 'phone', deviceId) };
 }
@@ -101,12 +101,30 @@ describe('DesktopSyncHub sessions', () => {
 
   it('keeps at most eight sessions: the ninth pushes out the oldest, which stops working (T3)', async () => {
     const sessions: PhoneSession[] = [];
-    for (let opened = 0; opened <= SESSION_CAP; opened += 1) sessions.push(await openSession());
+    for (let opened = 0; opened <= SESSION_CAP; opened += 1) sessions.push(await openSession(`10.0.0.${opened}`));
     await expect(hub.round(sessions[0].sessionId, await sealedRound(sessions[0]))).rejects.toThrow('unknown, expired');
     await expect(hub.round(sessions[1].sessionId, await sealedRound(sessions[1]))).resolves.toBeDefined();
     await expect(
       hub.round(sessions[SESSION_CAP].sessionId, await sealedRound(sessions[SESSION_CAP])),
     ).resolves.toBeDefined();
+  });
+});
+
+describe('DesktopSyncHub sessions of one address (#209)', () => {
+  it('keeps the session of the phone when another address opens many with the same device id', async () => {
+    const phone = await openSession('192.168.0.20');
+
+    for (let opened = 0; opened < 20; opened += 1) await openSession('192.168.0.99');
+
+    await expect(hub.round(phone.sessionId, await sealedRound(phone))).resolves.toBeDefined();
+  });
+
+  it('lets an address keep three sessions: the fourth pushes out its own oldest', async () => {
+    const sessions: PhoneSession[] = [];
+    for (let opened = 0; opened < 4; opened += 1) sessions.push(await openSession('192.168.0.20'));
+
+    await expect(hub.round(sessions[0].sessionId, await sealedRound(sessions[0]))).rejects.toThrow('unknown, expired');
+    await expect(hub.round(sessions[3].sessionId, await sealedRound(sessions[3]))).resolves.toBeDefined();
   });
 });
 

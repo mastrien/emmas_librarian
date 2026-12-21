@@ -8,11 +8,13 @@ import type { SealedMessage } from '../../sync/crypto/SecureChannel';
 class FakeSyncRoutes implements SyncRoutes {
   public calls: string[] = [];
   public failWith: Error | null = null;
+  public origins: (string | undefined)[] = [];
 
   public async completePairing(answer: PairingAnswer) {
     return this.record(`pair:${answer.deviceName}`, { deviceId: 'dev-1', deviceName: answer.deviceName });
   }
-  public async hello(deviceId: string, phoneNonce: string) {
+  public async hello(deviceId: string, phoneNonce: string, origin?: string) {
+    this.origins.push(origin);
     return this.record(`hello:${deviceId}:${phoneNonce}`, { sessionId: 's-1', desktopNonce: 'n-1' });
   }
   public async round(sessionId: string, message: SealedMessage) {
@@ -112,6 +114,11 @@ describe('RemoteGateway: limit on hellos (#209)', () => {
 
     expect((await hello()).status).toBe(429);
     expect(routes.calls).toHaveLength(30);
+  });
+
+  it('tells the sync layer which address the hello came from', async () => {
+    await hello('192.168.0.77');
+    expect(routes.origins).toEqual(['192.168.0.77']);
   });
 
   it('lets the address back in after the minute, and never held another address', async () => {

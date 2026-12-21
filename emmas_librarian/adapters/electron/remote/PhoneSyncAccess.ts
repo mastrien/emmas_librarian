@@ -48,7 +48,7 @@ export class PhoneSyncAccess {
     if (!this.available()) return undefined;
     return {
       completePairing: async (answer) => this.hubForRoute('pair').completePairing(answer),
-      hello: async (deviceId, phoneNonce) => this.hubForRoute('hello').hello(deviceId, phoneNonce),
+      hello: async (deviceId, phoneNonce, origin) => this.hubForRoute('hello').hello(deviceId, phoneNonce, origin),
       round: async (sessionId, message) => this.hubForRoute('round').round(sessionId, message),
       pdf: async (sessionId, message) => this.hubForRoute('pdf').pdf(sessionId, message),
     };

@@ -95,6 +95,25 @@ describe('a session open when the phone is unpaired (#207 review, M2)', () => {
   });
 });
 
+describe('sessions kept per address (#209)', () => {
+  it('keeps the phone session when another address opens many with its device id', async () => {
+    const device = await pairPhone();
+    const routes = access.routes()!;
+    const phoneNonce = crypto.randomBytes(16);
+    const reply = await routes.hello(device.deviceId, toBase64Url(phoneNonce), '192.168.0.20');
+    const key = await deriveSessionKey(crypto, device.deviceKey, phoneNonce, fromBase64Url(reply.desktopNonce));
+    const sealed = await new SecureChannel(crypto, key, 'phone', device.deviceId).seal(
+      utf8(JSON.stringify({ cursor: 0, operations: [], processed: [] })),
+    );
+
+    for (let opened = 0; opened < 20; opened += 1) {
+      await routes.hello(device.deviceId, toBase64Url(crypto.randomBytes(16)), '192.168.0.99');
+    }
+
+    await expect(routes.round(reply.sessionId, sealed)).resolves.toBeDefined();
+  });
+});
+
 describe('review of what the phone changed', () => {
   // Changes are only ever staged by a paired phone, so an offer is open before there is anything to review.
   beforeEach(async () => {
