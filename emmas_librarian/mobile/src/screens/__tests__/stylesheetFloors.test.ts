@@ -87,4 +87,14 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     );
     expect(rule(':focus-visible')).toContain('outline-offset: 2px');
   });
+
+  it('keeps the sheet header fixed while its body scrolls, and the spinner still when motion is reduced (Arca 12, 13)', () => {
+    expect(rule('.m-sheet__header')).toContain('position: sticky');
+    expect(rule('.m-sheet__header')).toContain('top: 0');
+    expect(rule('.m-sheet__header')).toContain('z-index: 1');
+    expect(rule('.m-sheet__body')).toContain('max-height: 85dvh');
+    expect(rule('.m-sheet__body')).toContain('overflow-y: auto');
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{\s*\.m-spinner \{\s*animation: none;/;
+    expect(css).toMatch(reduced);
+  });
 });
