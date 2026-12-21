@@ -10,6 +10,8 @@ import { LookProvider } from './look/LookContext';
 import { StorageDraftStore, DraftStoreProvider } from './session/DraftStore';
 import { browserTokenStore } from './session/pairing';
 import { loadLook } from './theme';
+import { mlkitQrScanner } from './sync/mlkitQrScanner';
+import { readPairingCode } from './sync/readPairingCode';
 import './tokens.css';
 import './styles.css';
 
@@ -17,14 +19,7 @@ const isNativeApp = (): boolean =>
   Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 
 /** Reads the pairing QR code with the camera (Android app only; the plugin is loaded when first used). */
-async function scanPairingCode(): Promise<string> {
-  const { BarcodeScanner, BarcodeFormat } = await import('@capacitor-mlkit/barcode-scanning');
-  await BarcodeScanner.requestPermissions();
-  const { barcodes } = await BarcodeScanner.scan({ formats: [BarcodeFormat.QrCode] });
-  const text = barcodes[0]?.rawValue;
-  if (!text) throw new Error('Nenhum QR code foi lido. Aponte a câmera para o código do computador e tente de novo.');
-  return text;
-}
+const scanPairingCode = (): Promise<string> => readPairingCode(mlkitQrScanner());
 
 /** Capacitor ends the activity on every back press unless the app answers it (see androidBack.ts). */
 if (isNativeApp()) {
