@@ -41,6 +41,8 @@ export interface RemoteAccessHost {
   siteDir?: string | null;
   /** The sync side of the open library; without it, no phone sync. */
   syncParts?: () => LibrarySyncParts;
+  /** Stops change capture and empties the log when the phone is unpaired (#212). */
+  suspendSync?: () => void;
 }
 
 const ENABLED_KEY = 'remote_access_enabled';

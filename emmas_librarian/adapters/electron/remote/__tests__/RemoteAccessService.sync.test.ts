@@ -1,6 +1,7 @@
 // The plain-HTTP sync listener and the pairing offer, on a real loopback socket.
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import type Database from 'better-sqlite3';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -35,6 +36,10 @@ class MemoryIdentity implements IdentityStorage {
   }
 }
 
+/** The adapter keeps its connection private; this test must look at the sync tables themselves (#212). */
+const rawDatabaseOf = (adapter: DatabaseAdapter): Database.Database =>
+  (adapter as unknown as { db: Database.Database }).db;
+
 let dir: string;
 let db: DatabaseAdapter;
 let service: RemoteAccessService;
@@ -54,6 +59,7 @@ beforeEach(async () => {
     addresses: () => ['127.0.0.1'],
     bindHost: '127.0.0.1',
     syncParts: () => db.librarySync.parts(),
+    suspendSync: () => db.librarySync.suspend(),
   });
   await service.setEnabled(true);
 });
@@ -160,6 +166,36 @@ describe('phone sync over the plain listener', () => {
     const { syncPort } = parseScannedOffer((await service.startSyncPairing()).url);
     await service.setEnabled(false);
     await expect(fetch(`http://127.0.0.1:${syncPort}/api/ping`)).rejects.toThrow();
+  });
+
+  // #212: with no phone left nobody reads the log, so it must stop growing, and the next phone must get the library
+  // as it is now, not everything that ever happened to it.
+  it('stops logging when the phone is unpaired, and a new phone gets the library as it is, not its history', async () => {
+    const project = db.createProject('Tese');
+    const first = parseScannedOffer((await service.startSyncPairing()).url);
+    await pairPhone(crypto, first, 'Pixel', new MemoryIdentity());
+    for (let edit = 0; edit < 5; edit += 1) db.updateProject(project.id, `Tese ${edit}`);
+    db.createProject('Apagado');
+    db.deleteProject(db.getAllProjects().find((p) => p.name === 'Apagado')!.id);
+
+    service.revokeSyncDevice();
+    // The settings screen polls this every 10 s; it must not switch capture back on while nobody is paired.
+    await service.listPhoneChanges();
+    db.updateProject(project.id, 'Tese depois');
+
+    const rows = (sql: string) => rawDatabaseOf(db).prepare(sql).all();
+    expect(rows('SELECT * FROM sync_changes')).toEqual([]);
+    expect(rows("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync\\_%' ESCAPE '\\'")).toEqual(
+      [],
+    );
+
+    const second = parseScannedOffer((await service.startSyncPairing()).url);
+    const desktop = await pairPhone(crypto, second, 'Outro celular', new MemoryIdentity());
+    const library = LocalLibrary.empty(desktop.deviceId, { now: () => 't', newUuid: () => String(Math.random()) });
+    await new PhoneSyncClient(crypto, identityOf(desktop), library, new HttpSyncTransport(desktop.baseUrl)).sync();
+
+    expect(library.rows('projects')).toMatchObject([{ name: 'Tese depois' }]);
+    expect(rows("SELECT kind FROM sync_changes WHERE kind != 'insert'")).toEqual([]);
   });
 
   it('forgets the phone when revoked, and its session stops working', async () => {
