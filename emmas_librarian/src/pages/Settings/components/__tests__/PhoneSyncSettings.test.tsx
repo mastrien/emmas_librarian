@@ -19,6 +19,7 @@ const PAIRED: RemoteAccessStatus = {
     deviceId: 'd1',
     deviceName: 'Pixel da Ana',
     pairedAt: 1_700_000_000_000,
+    keyInClear: false,
     verificationCode: '4F2A · 91C7 · D03B · 7E58',
   },
 };
@@ -93,6 +94,16 @@ describe('pairing', () => {
     expect(screen.getByText('Pixel da Ana')).toBeInTheDocument();
     expect(screen.getByText('4F2A · 91C7 · D03B · 7E58')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
+  });
+
+  it('says nothing about the key while the system vault protects it', async () => {
+    await show(PAIRED);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('warns that the phone key is stored in plain text where there is no system vault (#210)', async () => {
+    await show({ ...PAIRED, syncDevice: { ...PAIRED.syncDevice!, keyInClear: true } });
+    expect(screen.getByRole('alert')).toHaveTextContent(/sem cifra/);
   });
 
   it('unpairs after asking', async () => {

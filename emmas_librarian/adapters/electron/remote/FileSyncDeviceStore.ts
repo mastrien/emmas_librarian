@@ -13,7 +13,8 @@ interface FileEntry extends Omit<StoredSyncDevice, 'deviceKey'> {
 
 /**
  * The paired phone's key on disk (`<userData>/sync-device.json`, owner-only), encrypted by the system vault where
- * there is one, like the LAN certificate's private key. A file that cannot be read (damaged, or made by another
+ * there is one, like the LAN certificate's private key. Where there is none the key is written as plain text and
+ * `read()` says so (`keyProtected: false`), so the settings screen can warn instead of staying silent (#210). A file that cannot be read (damaged, or made by another
  * user's keychain) counts as "no phone paired": the person pairs again.
  *
  * Usage:
@@ -46,12 +47,13 @@ export class FileSyncDeviceStore implements SyncDeviceStore {
   private seal(device: StoredSyncDevice): FileEntry {
     const keyEncrypted = this.secrets.canEncrypt();
     const deviceKey = keyEncrypted ? this.secrets.encrypt(device.deviceKey).toString('base64') : device.deviceKey;
-    return { ...device, deviceKey, keyEncrypted };
+    const { keyProtected: _derived, ...stored } = device;
+    return { ...stored, deviceKey, keyEncrypted };
   }
 
   private open(entry: FileEntry): StoredSyncDevice {
     const { keyEncrypted, ...device } = entry;
     const deviceKey = keyEncrypted ? this.secrets.decrypt(Buffer.from(entry.deviceKey, 'base64')) : entry.deviceKey;
-    return { ...device, deviceKey };
+    return { ...device, deviceKey, keyProtected: keyEncrypted };
   }
 }

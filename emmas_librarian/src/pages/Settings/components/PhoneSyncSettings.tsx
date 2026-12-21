@@ -200,6 +200,13 @@ export const PhoneSyncSettings: React.FC = () => {
               Desparear
             </button>
           </div>
+          {device.keyInClear && (
+            <p className="settings-danger-text" role="alert">
+              Este computador não tem um cofre do sistema (como o chaveiro do Linux): a chave do celular fica guardada
+              sem cifra, só com permissão de leitura para o seu usuário. Quem puder ler a sua pasta de dados consegue se
+              passar pelo celular. Instale um chaveiro e pareie de novo para protegê-la.
+            </p>
+          )}
         </div>
       )}
       {device && (

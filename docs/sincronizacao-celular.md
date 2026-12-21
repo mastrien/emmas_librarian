@@ -52,7 +52,7 @@ Curva P-256 (X25519 não existe nos WebViews antigos). As primitivas são testad
   A cópia web, servida em HTTPS, usa as mesmas rotas na porta HTTPS.
 - **Pareamento:** Configurações › Acesso pelo celular › "Parear um celular para sincronizar" mostra o QR. O celular lê (ou
   recebe o texto colado), responde, e os dois mostram o mesmo código de verificação. A chave do celular fica em
-  `sync-device.json` (cifrada pelo cofre do sistema onde houver). Um celular por computador; parear outro substitui o primeiro.
+  `sync-device.json` (cifrada pelo cofre do sistema onde houver; sem cofre, como no Linux sem chaveiro, fica em texto claro com permissão só do seu usuário, e Configurações › Sincronizar com o celular mostra um aviso enquanto for assim. A sincronização não é desligada: isso deixaria sem ela quem usa Linux sem chaveiro, e a chave só vale para este computador). Um celular por computador; parear outro substitui o primeiro.
 - **Revisão (dry run):** a mesma tela lista o que o celular mudou, com o que a linha diz agora no computador; exclusões
   aparecem em vermelho. Você aplica ou rejeita as escolhidas.
 - **PDFs:** o celular pede um por artigo (`/api/sync/pdf`), selado como as outras mensagens, até 64 MB.

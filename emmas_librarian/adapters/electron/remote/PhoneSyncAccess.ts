@@ -63,7 +63,9 @@ export class PhoneSyncAccess {
 
   public device(): RemoteSyncDevice | null {
     const [stored] = this.registry.list();
-    return stored ? { ...stored, verificationCode: this.verificationCode } : null;
+    if (!stored) return null;
+    const { keyProtected, ...device } = stored;
+    return { ...device, keyInClear: keyProtected === false, verificationCode: this.verificationCode };
   }
 
   /** Forgets the phone and ends its open sessions: a session opened before the revoke must not keep answering (M2). */
