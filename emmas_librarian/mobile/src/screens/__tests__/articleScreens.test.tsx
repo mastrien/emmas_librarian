@@ -263,8 +263,20 @@ describe('PdfScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Marcações deste PDF' }));
     fireEvent.click(screen.getByRole('button', { name: /trecho da primeira/ }));
 
-    expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 1');
+    // The page changes once the sheet has gone and its history entry with it (see sheetRouter.test.tsx).
+    await waitFor(() => expect(screen.getByRole('figure')).toHaveAttribute('aria-label', 'Página 1'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the address while the marks are listed, so the entry of the list stays the top one', async () => {
+    renderLibrary(reader, '/articles/5/pdf?page=2', { openPdf });
+    await screen.findByRole('figure');
+    fireEvent.click(screen.getByRole('button', { name: 'Marcações deste PDF' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+
+    expect(screen.getByRole('dialog', { name: 'Marcações deste PDF' })).toBeInTheDocument();
+    expect(address()).toBe('/articles/5/pdf?page=2');
   });
 
   it('says when a page cannot be drawn and still draws the next one', async () => {

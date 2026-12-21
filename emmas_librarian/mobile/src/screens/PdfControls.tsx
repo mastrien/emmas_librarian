@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Highlight } from '../../../src/types';
 import { Empty } from '../components';
+import { Sheet } from '../Sheet';
 import { highlightPage } from '../pdf/highlightPage';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, type ReadingMode } from './pdfView';
 
@@ -67,29 +68,23 @@ export const MarksSheet: React.FC<{ highlights: Highlight[]; onGo: (page: number
   onGo,
   onClose,
 }) => (
-  <div className="m-sheet">
-    <div className="m-sheet__body m-sheet__body--list" role="dialog" aria-label="Marcações deste PDF">
-      <h2>Marcações deste PDF</h2>
-      {highlights.length === 0 ? (
-        <Empty>Nada marcado. Selecione um trecho da página para marcar.</Empty>
-      ) : (
-        <ul className="m-list">
-          {highlights.map((highlight) => {
-            const page = highlightPage(highlight.position_data);
-            return (
-              <li key={highlight.id}>
-                <button className="m-row m-row--button" onClick={() => page && onGo(page)}>
-                  {highlight.content_text}
-                  {page && <span className="m-row__detail">p. {page}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <button className="m-button" onClick={onClose}>
-        Fechar
-      </button>
-    </div>
-  </div>
+  <Sheet title="Marcações deste PDF" onClose={onClose}>
+    {highlights.length === 0 ? (
+      <Empty>Nada marcado. Selecione um trecho da página para marcar.</Empty>
+    ) : (
+      <ul className="m-list">
+        {highlights.map((highlight) => {
+          const page = highlightPage(highlight.position_data);
+          return (
+            <li key={highlight.id}>
+              <button className="m-row m-row--button" onClick={() => page && onGo(page)}>
+                {highlight.content_text}
+                {page && <span className="m-row__detail">p. {page}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </Sheet>
 );

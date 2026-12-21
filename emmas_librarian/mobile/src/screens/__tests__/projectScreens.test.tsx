@@ -35,11 +35,13 @@ describe('ProjectsScreen', () => {
     expect(leave).toHaveBeenCalledTimes(1);
   });
 
-  it('says why the library did not load and tries again', async () => {
+  it('says what to do when the library did not load, keeps the reason at hand, and tries again', async () => {
     const reader = new FakeProjectReader();
     reader.failWith = 'Token ausente, inválido ou revogado';
     renderLibrary(reader, '/projects');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar: Token ausente');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não consegui abrir. Verifique a conexão com o computador e tente de novo.');
+    expect(alert).toHaveTextContent('Token ausente, inválido ou revogado');
 
     reader.failWith = null;
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));

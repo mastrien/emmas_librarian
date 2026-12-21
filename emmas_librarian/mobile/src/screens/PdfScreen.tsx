@@ -10,6 +10,7 @@ import { useReader } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { HighlightBar } from './HighlightBar';
 import { MarksSheet, PageBar, ViewBar } from './PdfControls';
+import { afterSheetsClose, sheetsOpen } from '../sheetBehavior';
 import { useReadingMode, useZoom, type ReadingMode } from './pdfView';
 import { ScrollView, SinglePage } from './PdfViews';
 
@@ -79,7 +80,13 @@ const PdfBody: React.FC<PdfBodyProps> = (props) => {
 function usePageInAddress(total: number, mode: ReadingMode) {
   const [search, setSearch] = useSearchParams();
   const page = Math.min(Math.max(Number(search.get('page')) || 1, 1), Math.max(total, 1));
-  const see = useCallback((next: number) => setSearch({ page: String(next) }, { replace: true }), [setSearch]);
+  // While a sheet is open its history entry is the top one: a scroll writing the page would overwrite it.
+  const see = useCallback(
+    (next: number) => {
+      if (!sheetsOpen()) setSearch({ page: String(next) }, { replace: true });
+    },
+    [setSearch],
+  );
   const go = (next: number) => {
     see(next);
     if (mode === 'scroll') document.querySelector(`[data-slot="${next}"]`)?.scrollIntoView?.();
@@ -156,7 +163,7 @@ const PdfReader: React.FC<ReaderProps & { articleId: number }> = ({ articleId, o
         <MarksSheet
           highlights={highlights}
           onGo={(next) => {
-            go(next);
+            afterSheetsClose(() => go(next));
             setListing(false);
           }}
           onClose={() => setListing(false)}

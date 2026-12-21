@@ -169,6 +169,17 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await expect(page.getByRole('toolbar', { name: 'Marcar trecho' })).toBeVisible();
   await page.getByRole('button', { name: 'Marcar de azul' }).click();
   await expect(page.getByTestId('pdf-mark').first()).toBeVisible();
+  // Choosing a mark in the list goes to its page, and the next back press leaves the PDF: the sheet left no step.
+  await page.getByRole('button', { name: 'Marcações deste PDF' }).click();
+  await page
+    .getByRole('dialog', { name: 'Marcações deste PDF' })
+    .getByRole('button', { name: /p\. \d+/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(150);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/pdf/);
   await reachable(page);
 
   await page.goto('/?local=1#/sync');
@@ -182,4 +193,59 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   expect(highlights).toHaveLength(1);
   expect(highlights[0].color).toBe('lightblue');
   expect(JSON.parse(highlights[0].position_data).boundingRect.pageNumber).toBeGreaterThan(0);
+});
+
+/** Opens the diary of the first synced project, as the person would. */
+async function openDiary(page, request) {
+  await pairAndSync(page, request);
+  await page.getByRole('link', { name: 'Projetos' }).click();
+  await page.getByRole('link', { name: /Revisão sistemática/ }).click();
+  await page.getByRole('link', { name: 'Diário' }).click();
+  await expect(page.getByLabel('Página de hoje')).toBeVisible();
+}
+
+test('the Android back button closes a sheet and leaves the screen under it where it was', async ({
+  page,
+  request,
+}) => {
+  await openDiary(page, request);
+  const calendar = page.getByRole('dialog', { name: 'Escolher página do diário' });
+
+  await page.getByRole('button', { name: 'Escolher outra página' }).click();
+  await expect(calendar).toBeVisible();
+  await page.goBack();
+
+  await expect(calendar).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/projects\/\d+\/diary$/);
+  await expect(page.getByLabel('Página de hoje')).toBeVisible();
+});
+
+test('closing a sheet with its X leaves no extra step: the next back press leaves the diary', async ({
+  page,
+  request,
+}) => {
+  await openDiary(page, request);
+  const calendar = page.getByRole('dialog', { name: 'Escolher página do diário' });
+
+  await page.getByRole('button', { name: 'Escolher outra página' }).click();
+  await calendar.getByRole('button', { name: 'Fechar' }).click();
+  await expect(calendar).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Escolher outra página' })).toBeFocused();
+  await page.waitForTimeout(100);
+  await page.goBack();
+
+  await expect(page).not.toHaveURL(/#\/projects\/\d+\/diary$/);
+});
+
+test('a sheet closes on Escape and keeps the focus inside while it is open', async ({ page, request }) => {
+  await openDiary(page, request);
+  const calendar = page.getByRole('dialog', { name: 'Escolher página do diário' });
+
+  await page.getByRole('button', { name: 'Escolher outra página' }).click();
+  await expect(calendar).toBeFocused();
+  for (let presses = 0; presses < 40; presses += 1) await page.keyboard.press('Tab');
+  expect(await calendar.evaluate((box) => box.contains(document.activeElement))).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(calendar).toHaveCount(0);
 });
