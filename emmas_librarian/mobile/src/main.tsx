@@ -4,6 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, type AppEnvironment } from './App';
+import { installAndroidBack } from './androidBack';
 import { browserLocalEnvironment, wantsLocalLibrary } from './local/browserWorkspace';
 import { LookProvider } from './look/LookContext';
 import { StorageDraftStore, DraftStoreProvider } from './session/DraftStore';
@@ -23,6 +24,11 @@ async function scanPairingCode(): Promise<string> {
   const text = barcodes[0]?.rawValue;
   if (!text) throw new Error('Nenhum QR code foi lido. Aponte a câmera para o código do computador e tente de novo.');
   return text;
+}
+
+/** Capacitor ends the activity on every back press unless the app answers it (see androidBack.ts). */
+if (isNativeApp()) {
+  import('@capacitor/app').then(({ App: AndroidApp }) => installAndroidBack(AndroidApp, window.history));
 }
 
 const environment: AppEnvironment = {
