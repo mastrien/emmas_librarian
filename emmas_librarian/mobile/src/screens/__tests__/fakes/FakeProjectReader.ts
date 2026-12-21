@@ -33,6 +33,7 @@ export class FakeProjectReader implements ProjectReader {
   written: string[] = [];
   failWith: string | null = null;
   failWrites = false;
+  libraryId?: string;
 
   constructor(private readonly writable = true) {}
 

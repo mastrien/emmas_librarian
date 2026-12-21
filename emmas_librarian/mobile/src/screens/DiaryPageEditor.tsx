@@ -3,6 +3,7 @@ import type { Article } from '../../../src/types';
 import type { ProjectWriter } from '../reader/ProjectReader';
 import { ArticleLinkSheet } from './ArticleLinkSheet';
 import { articleLink, insertAt } from './articleLink';
+import { usePageDraft, type SaveStatus } from './usePageDraft';
 import { formatDiaryDay } from './diaryPages';
 
 interface DiaryPageEditorProps {
@@ -19,38 +20,21 @@ interface DiaryPageEditorProps {
   onSaved: () => void;
 }
 
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
-
-/** The text of the page and what happened to the last save; typing forgets the outcome. */
-function usePageDraft({ projectId, date, current, writer, onSaved }: DiaryPageEditorProps) {
-  const [text, setText] = useState(current);
-  const [status, setStatus] = useState<SaveStatus>('idle');
-  const change = (next: string) => {
-    setText(next);
-    setStatus('idle');
-  };
-  const save = async () => {
-    setStatus('saving');
-    try {
-      await writer.saveDiaryEntry(projectId, date, text);
-      setStatus('saved');
-      onSaved();
-    } catch {
-      setStatus('failed');
-    }
-  };
-  return { text, status, change, save };
+interface BarProps {
+  status: SaveStatus;
+  savedNote: string;
+  unsaved: boolean;
+  olderPage: boolean;
 }
 
-const PageStatus: React.FC<{ waiting?: boolean; status: SaveStatus; savedNote: string }> = (props) => (
-  <p className="m-diary__status">
-    <span>{props.waiting && 'Escrito no celular · aguardando o computador'}</span>
-    <span role="status">
-      {props.status === 'saved' && props.savedNote}
-      {props.status === 'failed' && 'Não foi possível salvar. Tente de novo.'}
-    </span>
-  </p>
-);
+/** What the person most needs to read next to the buttons: how the save went, else that the text is only a draft. */
+function barMessage({ status, savedNote, unsaved, olderPage }: BarProps): { text: string; failed: boolean } {
+  if (status === 'saved') return { text: savedNote, failed: false };
+  if (status === 'failed') return { text: 'Não foi possível salvar. Tente de novo.', failed: true };
+  if (unsaved && olderPage)
+    return { text: 'Rascunho não salvo · a página mudou desde que você escreveu', failed: false };
+  return { text: unsaved ? 'Rascunho não salvo' : '', failed: false };
+}
 
 /**
  * The text of one diary page, editable, with the buttons to cite an article and to save.
@@ -59,16 +43,23 @@ const PageStatus: React.FC<{ waiting?: boolean; status: SaveStatus; savedNote: s
  */
 export const DiaryPageEditor: React.FC<DiaryPageEditorProps> = (props) => {
   const { projectId, date, current, savedNote, isToday, waiting } = props;
-  const { text, status, change, save } = usePageDraft(props);
+  const draft = usePageDraft(props);
+  const { text, status, change, save } = draft;
   const [citing, setCiting] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const cite = (article: Article) => {
     change(insertAt(text, area.current?.selectionStart ?? text.length, articleLink(article)));
     setCiting(false);
   };
+  const message = barMessage({
+    status,
+    savedNote,
+    unsaved: draft.unsaved,
+    olderPage: draft.restoredFromOlderPage,
+  });
   return (
     <section>
-      <PageStatus waiting={waiting} status={status} savedNote={savedNote} />
+      {waiting && <p className="m-diary__status">Escrito no celular · aguardando o computador</p>}
       <textarea
         ref={area}
         className="m-page-text"
@@ -76,17 +67,22 @@ export const DiaryPageEditor: React.FC<DiaryPageEditorProps> = (props) => {
         value={text}
         onChange={(event) => change(event.target.value)}
       />
-      <div className="m-diary__actions">
-        <button className="m-button" onClick={() => setCiting(true)}>
-          Inserir link de artigo
-        </button>
-        <button
-          className="m-button m-button--primary"
-          onClick={save}
-          disabled={status === 'saving' || text === current}
-        >
-          Salvar
-        </button>
+      <div className="m-diary__bar">
+        <p className={message.failed ? 'm-diary__result m-diary__result--failed' : 'm-diary__result'} role="status">
+          {message.text}
+        </p>
+        <div className="m-diary__actions">
+          <button className="m-button" onClick={() => setCiting(true)}>
+            Inserir link de artigo
+          </button>
+          <button
+            className="m-button m-button--primary"
+            onClick={save}
+            disabled={status === 'saving' || text === current}
+          >
+            Salvar
+          </button>
+        </div>
       </div>
       {citing && <ArticleLinkSheet projectId={projectId} onPick={cite} onClose={() => setCiting(false)} />}
     </section>

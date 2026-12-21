@@ -65,6 +65,8 @@ export interface ProjectCounts {
  */
 export interface ProjectReader {
   readonly source: 'desktop' | 'file' | 'local';
+  /** Tells this library from another of the same kind (drafts are kept per library); absent when the page's origin does. */
+  readonly libraryId?: string;
   /** Null where nothing can be written. */
   readonly writer: ProjectWriter | null;
   listProjects(): Promise<Project[]>;

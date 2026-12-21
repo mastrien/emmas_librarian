@@ -35,6 +35,11 @@ function parsePosition(value: unknown): unknown {
  */
 export class LocalProjectReader implements ProjectReader {
   readonly source = 'local';
+
+  /** Unpairing starts a new library with new project numbers; the id changes with it, so old drafts never match. */
+  get libraryId(): string {
+    return this.library.state.deviceId;
+  }
   readonly writer: ProjectWriter;
 
   constructor(

@@ -7,6 +7,7 @@ import { App, type AppEnvironment } from './App';
 import { installAndroidBack } from './androidBack';
 import { browserLocalEnvironment, wantsLocalLibrary } from './local/browserWorkspace';
 import { LookProvider } from './look/LookContext';
+import { StorageDraftStore, DraftStoreProvider } from './session/DraftStore';
 import { browserTokenStore } from './session/pairing';
 import { loadLook } from './theme';
 import './tokens.css';
@@ -55,7 +56,9 @@ const look = loadLook(window.localStorage, window.matchMedia('(prefers-color-sch
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <LookProvider initial={look} storage={window.localStorage} root={document.documentElement}>
-      <App environment={environment} />
+      <DraftStoreProvider store={new StorageDraftStore(window.localStorage)}>
+        <App environment={environment} />
+      </DraftStoreProvider>
     </LookProvider>
   </React.StrictMode>,
 );

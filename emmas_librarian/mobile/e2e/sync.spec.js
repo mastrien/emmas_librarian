@@ -249,3 +249,16 @@ test('a sheet closes on Escape and keeps the focus inside while it is open', asy
   await page.keyboard.press('Escape');
   await expect(calendar).toHaveCount(0);
 });
+
+test('text typed in the diary and not saved is still there when the app is opened again', async ({ page, request }) => {
+  await openDiary(page, request);
+  await page.getByLabel('Página de hoje').fill('Escrito sem salvar');
+  await expect(page.getByRole('status').filter({ hasText: 'Rascunho não salvo' })).toBeVisible();
+  await page.waitForTimeout(700);
+
+  await page.reload();
+  await page.getByRole('link', { name: 'Diário' }).click();
+
+  await expect(page.getByLabel('Página de hoje')).toHaveValue('Escrito sem salvar');
+  await expect(page.getByRole('status').filter({ hasText: 'Rascunho não salvo' })).toBeVisible();
+});
