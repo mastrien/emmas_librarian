@@ -26,6 +26,8 @@ export interface RemoteSyncDevice {
   deviceId: string;
   deviceName: string;
   pairedAt: number;
+  /** The phone's key is stored as plain text because this computer has no system vault (#210); the screen warns. */
+  keyInClear: boolean;
   /** Shown right after pairing; null when it was not paired in this run. */
   verificationCode: string | null;
 }

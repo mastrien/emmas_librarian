@@ -8,6 +8,8 @@ export interface StoredSyncDevice {
   deviceName: string;
   deviceKey: string;
   pairedAt: number;
+  /** Set by a store when it read the key back: false means the key sits on disk as plain text (no system vault). */
+  keyProtected?: boolean;
 }
 
 /** Where the paired phone lives between runs. The real one encrypts with the system vault; tests use a fake. */
@@ -57,7 +59,9 @@ export class SyncDeviceRegistry {
   }
 
   public list(): Omit<StoredSyncDevice, 'deviceKey'>[] {
-    return this.store.read().map(({ deviceId, deviceName, pairedAt }) => ({ deviceId, deviceName, pairedAt }));
+    return this.store
+      .read()
+      .map(({ deviceId, deviceName, pairedAt, keyProtected }) => ({ deviceId, deviceName, pairedAt, keyProtected }));
   }
 
   /** Forgets a phone; its key stops working at once. */

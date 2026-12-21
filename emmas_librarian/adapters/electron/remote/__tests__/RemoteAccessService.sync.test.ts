@@ -38,14 +38,16 @@ class MemoryIdentity implements IdentityStorage {
 let dir: string;
 let db: DatabaseAdapter;
 let service: RemoteAccessService;
+let secrets: FakeSecretStore;
 
 beforeEach(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emma-syncsvc-'));
   db = new DatabaseAdapter(':memory:');
+  secrets = new FakeSecretStore();
   service = new RemoteAccessService({
     commands: new CommandRegistry(),
     userData: dir,
-    secrets: new FakeSecretStore(),
+    secrets,
     settings: new FakeSettings(),
     issueCertificate: new FakeCertificateIssuer().issue,
     encodeQr: async (text) => `<svg>${text}</svg>`,
@@ -85,6 +87,18 @@ describe('phone sync over the plain listener', () => {
       verificationCode: desktop.verificationCode,
     });
     expect(library.rows('projects')).toMatchObject([{ name: 'From the computer' }]);
+  });
+
+  it('says whether the phone key is kept encrypted, so the settings screen can warn when it is not (#210)', async () => {
+    const pairNow = async () =>
+      pairPhone(crypto, parseScannedOffer((await service.startSyncPairing()).url), 'Pixel', new MemoryIdentity());
+
+    await pairNow();
+    expect(service.status().syncDevice).toMatchObject({ keyInClear: false });
+
+    secrets.available = false;
+    await pairNow();
+    expect(service.status().syncDevice).toMatchObject({ keyInClear: true });
   });
 
   it('sends the PDF of an article, byte for byte, when the phone asks for it', async () => {

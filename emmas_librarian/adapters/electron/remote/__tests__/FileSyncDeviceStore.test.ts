@@ -27,9 +27,9 @@ describe('FileSyncDeviceStore', () => {
     expect(store.read()).toEqual([]);
   });
 
-  it('gives back what was written', () => {
+  it('gives back what was written, and says the key was kept encrypted', () => {
     store.write([device]);
-    expect(store.read()).toEqual([device]);
+    expect(store.read()).toEqual([{ ...device, keyProtected: true }]);
   });
 
   it('does not leave the key readable in the file when the system can encrypt', () => {
@@ -41,7 +41,15 @@ describe('FileSyncDeviceStore', () => {
     secrets.available = false;
     store.write([device]);
     expect(fileText()).toContain(device.deviceKey);
-    expect(store.read()).toEqual([device]);
+    expect(store.read()).toEqual([{ ...device, keyProtected: false }]);
+    expect(fileText()).not.toContain('keyProtected');
+  });
+
+  it('does not write the read-only flag back to the file when a device that was read is written again', () => {
+    store.write([device]);
+    store.write(store.read());
+    expect(fileText()).not.toContain('keyProtected');
+    expect(store.read()).toEqual([{ ...device, keyProtected: true }]);
   });
 
   it('counts a key the keychain can no longer open as no phone paired', () => {
