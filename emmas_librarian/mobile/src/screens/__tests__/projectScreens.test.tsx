@@ -188,6 +188,23 @@ describe('ProjectScreen: diary, one page at a time', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('tells today apart from the page that is open, in the label and in aria-current', async () => {
+    renderLibrary(reader, '/projects/1/diary');
+    await screen.findByLabelText('Página de hoje');
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dia 10 de novembro de 2026, com página' }));
+    await screen.findByLabelText(/Página de 10 de novembro/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
+    const calendar = screen.getByRole('dialog', { name: 'Escolher página do diário' });
+
+    const open = within(calendar).getByRole('button', { name: 'Dia 10 de novembro de 2026, com página, aberto agora' });
+    expect(open).not.toHaveAttribute('aria-current');
+    const today = calendar.querySelector('[aria-current="date"]');
+    expect(today).toHaveTextContent('14');
+    expect(today).toHaveAccessibleName(/^Dia 14 de novembro de 2026(, com página)?$/);
+  });
+
   it('writes on a day without a page, and comes back to today in one tap', async () => {
     renderLibrary(reader, '/projects/1/diary');
     await screen.findByLabelText('Página de hoje');
