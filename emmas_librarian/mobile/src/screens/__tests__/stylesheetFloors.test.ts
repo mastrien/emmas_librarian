@@ -9,11 +9,43 @@ const rule = (selector: string): string => {
   return css.slice(start, css.indexOf('}', start));
 };
 
+const ROOT_PX = 16;
+/** Text smaller than this is hard to read at arm's length (Arca decision 14); the bottom tabs are the one exception. */
+const FLOOR_PX = 13;
+const TAB_PX = 12;
+/** A size relative to the text around it cannot be checked here; each one is named, with the reason it is fine. */
+const RELATIVE_SIZES: { [selector: string]: string } = {
+  '.m-markdown code': 'code inside a paragraph, 0.9em of text that is already 13 px or more',
+};
+
+interface Declared {
+  selector: string;
+  px: number | null;
+  value: string;
+}
+
+function declaredFontSizes(): Declared[] {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selector, body]) => {
+    const value = /font-size:\s*([^;]+);/.exec(body)?.[1].trim();
+    if (!value) return [];
+    const pxFor = (unit: string, factor: number) => (value.endsWith(unit) ? parseFloat(value) * factor : null);
+    return [{ selector: selector.trim(), value, px: pxFor('rem', ROOT_PX) ?? pxFor('px', 1) }];
+  });
+}
+
 describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)', () => {
-  it('has no text under 12 px, and only the bottom tabs are that small', () => {
-    const sizes = [...css.matchAll(/font-size: ([\d.]+)rem/g)].map((found) => Number(found[1]));
-    expect(sizes.filter((size) => size < 0.8125)).toEqual([0.75]);
-    expect(rule('.m-bottomnav__item')).toContain('font-size: 0.75rem');
+  it('has no text under 13 px, and only the bottom tabs are 12 px', () => {
+    const sizes = declaredFontSizes();
+    const tooSmall = sizes.filter(
+      ({ px, selector }) => px !== null && px < (selector === '.m-bottomnav__item' ? TAB_PX : FLOOR_PX),
+    );
+    expect(tooSmall).toEqual([]);
+    expect(sizes.find(({ selector }) => selector === '.m-bottomnav__item')?.px).toBe(TAB_PX);
+  });
+
+  it('knows every size that is not in rem or px, so none slips under the floor', () => {
+    const unchecked = declaredFontSizes().filter(({ px }) => px === null);
+    expect(unchecked.map(({ selector }) => selector).sort()).toEqual(Object.keys(RELATIVE_SIZES).sort());
   });
 
   it('keeps the PDF view bar and the calendar days at 44 px', () => {
@@ -21,8 +53,10 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule('.m-calendar button')).toContain('min-height: 2.75rem');
   });
 
-  it('tells the state of an article apart, not only by the word', () => {
+  it('tells the three states of an article apart, not only by the word', () => {
     expect(rule('.m-badge--new')).toContain('font-weight: 700');
+    expect(rule('.m-badge--new')).toContain('color: var(--text-heading)');
+    expect(rule('.m-badge--read')).toContain('color: var(--text-muted)');
     expect(rule('.m-badge--archived')).toContain('font-style: italic');
   });
 

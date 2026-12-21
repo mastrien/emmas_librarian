@@ -1,5 +1,7 @@
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 import { matchingArticles } from '../ArticlesTab';
 import { webAddress } from '../LinksTab';
 import { anArticle, FakeProjectReader } from './fakes/FakeProjectReader';
@@ -85,6 +87,19 @@ describe('ProjectScreen: articles', () => {
     fireEvent.click(row);
     expect(address()).toBe('/articles/5');
     expect(await screen.findByText('Nada marcado neste artigo.')).toBeInTheDocument();
+  });
+
+  it('gives each state the class the stylesheet has a rule for, with its word visible', async () => {
+    reader.articles.push(anArticle({ id: 7, title: 'Meta-análise', status: 'read' }));
+    renderLibrary(reader, '/projects/1');
+    await screen.findByText('Meta-análise');
+    const css = fs.readFileSync(path.join(__dirname, '../../styles.css'), 'utf8');
+
+    const shown = { Novo: 'm-badge--new', Lido: 'm-badge--read', Arquivado: 'm-badge--archived' };
+    for (const [word, className] of Object.entries(shown)) {
+      expect(screen.getByText(word)).toHaveClass(className);
+      expect(css, `no rule for .${className}`).toContain(`\n.${className} {`);
+    }
   });
 
   it('filters by title or author and says when nothing matches', async () => {
