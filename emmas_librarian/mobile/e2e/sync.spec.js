@@ -262,3 +262,50 @@ test('text typed in the diary and not saved is still there when the app is opene
   await expect(page.getByLabel('Página de hoje')).toHaveValue('Escrito sem salvar');
   await expect(page.getByRole('status').filter({ hasText: 'Rascunho não salvo' })).toBeVisible();
 });
+
+// Seen on a phone after #241: the diary's action bar sat on top of the bottom tabs until the page was scrolled.
+/** What a finger would reach at the middle of each control, and how far the text box runs under the bar. */
+const diaryReach = (page) =>
+  page.evaluate(() => {
+    const controls = [...document.querySelectorAll('.m-bottomnav__item, .m-diary__actions .m-button')];
+    const covered = controls.filter((control) => {
+      const box = control.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return !control.contains(hit);
+    });
+    const text = document.querySelector('.m-page-text').getBoundingClientRect();
+    const bar = document.querySelector('.m-diary__bar').getBoundingClientRect();
+    return { covered: covered.map((control) => control.textContent), overlap: Math.round(text.bottom - bar.top) };
+  });
+
+test('the diary opens with the bar above the tabs, neither covering the other', async ({ page, request }) => {
+  // A phone's status bar and gesture area: without them the text box happens to leave room and nothing overlaps.
+  const phone = await page.context().newCDPSession(page);
+  await phone.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 24 } });
+  await openDiary(page, request);
+
+  const atOpening = await diaryReach(page);
+  expect(atOpening.covered).toEqual([]);
+  expect(atOpening.overlap).toBeLessThanOrEqual(0);
+
+  // A page taller than the screen, so the bar has to stick: it stops above the tabs.
+  const area = page.getByLabel('Página de hoje');
+  await area.evaluate((box) => (box.style.height = '900px'));
+  expect((await diaryReach(page)).covered).toEqual([]);
+  await area.evaluate((box) => (box.style.height = ''));
+
+  // A screen too short for both (phone on its side, small one with the keyboard open): the tabs stop being fixed and
+  // end the page, so the bar does not have to climb over the line being typed (#248 review).
+  await page.setViewportSize({ width: 412, height: 420 });
+  await expect(page.locator('.m-bottomnav')).toHaveCSS('position', 'static');
+  await area.click();
+  await area.pressSequentially('um\ndois\ntrês\nquatro\ncinco\nseis');
+  const lastLineUnderBar = await area.evaluate((box) => {
+    const lineBottom = box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom);
+    return Math.round(lineBottom - document.querySelector('.m-diary__bar').getBoundingClientRect().top);
+  });
+  expect(lastLineUnderBar).toBeLessThanOrEqual(0);
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  expect((await diaryReach(page)).covered).toEqual([]);
+});
