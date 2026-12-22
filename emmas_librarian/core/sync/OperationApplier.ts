@@ -7,6 +7,8 @@ import { syncedTable, type SyncedEntity } from './syncedTables';
 export type ApplyOutcome = { status: 'applied' } | { status: 'skipped'; reason: string };
 
 const skipped = (reason: string): ApplyOutcome => ({ status: 'skipped', reason });
+const missingRow = (operation: SyncOperation): ApplyOutcome =>
+  skipped(`${operation.entity} ${operation.uuid} does not exist on this computer`);
 const APPLIED: ApplyOutcome = { status: 'applied' };
 
 /**
@@ -34,7 +36,7 @@ export class OperationApplier {
   private applyUnchecked(operation: SyncOperation): ApplyOutcome {
     const localId = this.log.localIdOf(operation.entity, operation.uuid);
     if (operation.kind === 'insert') return this.insert(operation, localId);
-    if (localId === undefined) return skipped(`${operation.entity} ${operation.uuid} does not exist on this computer`);
+    if (localId === undefined) return missingRow(operation);
     return operation.kind === 'delete' ? this.remove(operation.entity, localId) : this.update(operation, localId);
   }
 
@@ -60,10 +62,11 @@ export class OperationApplier {
     const assignments = Object.keys(fields)
       .map((column) => `${column} = ?`)
       .join(', ');
-    this.db
+    const written = this.db
       .prepare(`UPDATE ${operation.entity} SET ${assignments} WHERE id = ?`)
       .run(...Object.values(fields), localId);
-    return APPLIED;
+    // A uuid outlives its row: without this the change was reported as applied and written nowhere (#250).
+    return written.changes > 0 ? APPLIED : missingRow(operation);
   }
 
   private remove(entity: SyncedEntity, localId: number): ApplyOutcome {

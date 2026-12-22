@@ -85,7 +85,9 @@ export class HttpProjectReader implements ProjectReader {
 
   constructor(private readonly desktop: DesktopTransport) {
     this.writer = {
-      saveDiaryEntry: (projectId, date, content) => this.send(IpcChannel.DIARY_SAVE, projectId, date, content),
+      saveDiaryEntry: (projectId, date, content, expected) =>
+        // Left out, not sent as undefined: JSON would turn it into null, "the page did not exist".
+        this.send(IpcChannel.DIARY_SAVE, projectId, date, content, ...(expected === undefined ? [] : [expected])),
       addQuickLink: (projectId, title, url) =>
         this.send(IpcChannel.PROJECT_DOCUMENTS_CREATE, projectId, title, url, null, null),
       markDocumentOpened: (documentId) => this.send(IpcChannel.PROJECT_DOCUMENTS_MARK_OPENED, documentId),

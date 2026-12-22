@@ -290,6 +290,19 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     expect(store.read(KEY)).toEqual({ text: 'recusado', base: 'velha' });
   });
 
+  it('saves over the page on screen, not over what it once sent, after a sync brought another', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const save = vi.spyOn(reader.writer!, 'saveDiaryEntry');
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('um');
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    await saveTyped('dois');
+
+    expect(save).toHaveBeenLastCalledWith(1, '2026-11-21', 'dois', 'nova do computador');
+  });
+
   it('stops saying saved when the page goes back to the old text, as when the computer rejects it', async () => {
     const reader = new FakeProjectReader();
     const store = new MemoryDraftStore();

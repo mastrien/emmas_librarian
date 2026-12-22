@@ -1,4 +1,5 @@
 import type { NewArticleInput, NewHighlightInput, ProjectWriter } from '../reader/ProjectReader';
+import { DiaryConflictError } from '../reader/diaryConflict';
 import type { LocalLibrary } from './LocalLibrary';
 import { rowById } from './localRows';
 
@@ -12,11 +13,12 @@ import { rowById } from './localRows';
 export class LocalWriter implements ProjectWriter {
   constructor(private readonly library: LocalLibrary) {}
 
-  async saveDiaryEntry(projectId: number, date: string, content: string): Promise<void> {
+  async saveDiaryEntry(projectId: number, date: string, content: string, expected?: string): Promise<void> {
     const project = rowById(this.library, 'projects', projectId);
     const page = this.library
       .rows('project_diary')
       .find((row) => row.project_id === project.uuid && row.entry_date === date);
+    if (expected !== undefined && (page?.content ?? '') !== expected) throw new DiaryConflictError(date);
     if (page) this.library.update('project_diary', page.uuid, { content });
     else this.library.create('project_diary', { project_id: project.uuid, entry_date: date, content });
   }

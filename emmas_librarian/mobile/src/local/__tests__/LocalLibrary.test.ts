@@ -247,3 +247,34 @@ describe('bookkeeping', () => {
     expect(library.state.cursor).toBe(42);
   });
 });
+
+describe('confirming a diary page (issue #250)', () => {
+  it('drops the other page of that project and day, and no other', () => {
+    const page = (uuid: string, project_id: string, entry_date: string) =>
+      remote({ entity: 'project_diary', uuid, fields: { project_id, entry_date, content: uuid } });
+    seedSyncedProject();
+    library.create('project_diary', { project_id: 'p-1', entry_date: '2026-11-21', content: 'phone' });
+    library.applyRemote([
+      page('same day', 'p-1', '2026-11-21'),
+      page('other day', 'p-1', '2026-11-20'),
+      page('other project', 'p-2', '2026-11-21'),
+    ]);
+
+    library.confirm(library.pendingOperations().map((operation) => operation.opId));
+
+    expect(library.rows('project_diary').map((row) => row.content)).toEqual(['phone', 'other day', 'other project']);
+  });
+
+  it('keeps a page still waiting for its answer when an edit of the other one is accepted', () => {
+    seedSyncedProject();
+    const day = { project_id: 'p-1', entry_date: '2026-11-21' };
+    library.create('project_diary', { ...day, content: 'phone' });
+    library.applyRemote([remote({ entity: 'project_diary', uuid: 'd-1', fields: { ...day, content: 'computer' } })]);
+    library.update('project_diary', 'd-1', { content: 'edited' });
+    const edit = library.pendingOperations().find((operation) => operation.kind === 'update')!;
+
+    library.confirm([edit.opId]);
+
+    expect(library.rows('project_diary').map((row) => row.content)).toEqual(['phone', 'edited']);
+  });
+});

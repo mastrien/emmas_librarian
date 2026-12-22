@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isDiaryConflict } from '../reader/diaryConflict';
 import type { ProjectWriter } from '../reader/ProjectReader';
 import { useReader } from '../session/SessionContext';
 import { draftKey, useDraftStore } from '../session/DraftStore';
@@ -30,7 +31,8 @@ interface PageDraftInput {
  * bar says so. Unsaved text is also kept on the phone (a draft) and comes back when the page is opened again,
  * because Android may drop the app, or a stray tap may leave the page (Arca decision 8). Saving, or writing the page
  * back to what it was, discards the draft. Once the page shows what was saved, the field follows the page again; if
- * some other page arrives instead, the saved text stays, as unsaved, with the warning (issue #244).
+ * some other page arrives instead, the saved text stays, as unsaved, with the warning (issue #244). A save over a
+ * page that changed out of sight is refused by the library: the page is read again and the warning shows (#250).
  *
  * @example const { text, status, pageChanged, unsaved, change, save } = usePageDraft(input);
  */
@@ -51,12 +53,20 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     setTyped(null);
     setBase(null);
   }
-  const latest = useRef({ text, current, saved: null as SentPage | null, base });
+  // `written`: the last text sent, until the page on screen is read again; the page already says that by then.
+  const latest = useRef({
+    text,
+    current,
+    saved: null as SentPage | null,
+    written: null as SentPage | null,
+    base,
+  });
   // Before the effects below, so the copy they make is of the text on screen (a ref is not written during render).
   useEffect(() => {
     latest.current.text = text;
     latest.current.current = current;
     latest.current.base = base;
+    if (latest.current.written?.from !== current) latest.current.written = null;
   }, [text, current, base]);
   const keep = useCallback(() => {
     const { text: now, current: page, saved, base: from } = latest.current;
@@ -88,8 +98,10 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
   const save = async () => {
     setStatus('saving');
     const saving = { text, from: current };
+    const before = latest.current.written;
+    latest.current.written = saving;
     try {
-      await writer.saveDiaryEntry(projectId, date, saving.text);
+      await writer.saveDiaryEntry(projectId, date, saving.text, before?.text ?? current);
       latest.current.saved = saving;
       setSent(saving);
       setBase(saving.text);
@@ -102,8 +114,11 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
         setStatus('idle');
         keep();
       }
-    } catch {
-      setStatus('failed');
+    } catch (error) {
+      const conflict = isDiaryConflict(error);
+      latest.current.written = conflict ? null : before;
+      if (conflict) onSaved();
+      setStatus(conflict ? 'idle' : 'failed');
     }
   };
   // "Saved" stops being true when the page becomes something else than what was sent (or, before it reloads, than
