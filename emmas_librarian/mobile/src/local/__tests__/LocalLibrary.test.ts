@@ -278,3 +278,17 @@ describe('confirming a diary page (issue #250)', () => {
     expect(library.rows('project_diary').map((row) => row.content)).toEqual(['phone', 'edited']);
   });
 });
+
+describe('what was undone (Arca 453)', () => {
+  it('adds up over syncs, also in a copy saved before it was kept, until dismissed', () => {
+    const notice = (id: string) => ({ id, sign: '~' as const, label: id, text: null, why: 'refused' as const });
+    delete library.state.undone;
+
+    library.undo([], [notice('a')]);
+    library.undo([], [notice('b')]);
+    expect(library.state.undone).toMatchObject([{ id: 'a' }, { id: 'b' }]);
+
+    library.dismissUndone();
+    expect(library.state.undone).toEqual([]);
+  });
+});

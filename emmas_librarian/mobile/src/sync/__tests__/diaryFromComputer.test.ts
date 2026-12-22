@@ -138,6 +138,11 @@ describe('a page the computer deleted while the phone was editing it', () => {
 
     expect(report).toMatchObject({ applied: 0, undone: 1 });
     expect(await pagesOn(phone)).toEqual([]);
+    expect(phone.undoneList()).toMatchObject([
+      { text: 'editada no celular', why: decision === 'applied' ? 'unfit' : 'refused' },
+    ]);
+    await phone.unpair();
+    expect(phone.undoneList()).toEqual([]);
   });
 });
 

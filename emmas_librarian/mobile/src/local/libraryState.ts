@@ -23,6 +23,17 @@ export interface OutboxEntry {
   undo: UndoStep;
 }
 
+/** A change the computer did not take, kept until the person has seen it: undoing it erased what they wrote. */
+export interface UndoneChange {
+  id: string;
+  sign: '+' | '~' | '−';
+  label: string;
+  /** What had been written, so it can be copied; null when the change wrote no text. */
+  text: string | null;
+  /** `refused` by the person at the computer, or `unfit`: the row it touches is not there any more. */
+  why: 'refused' | 'unfit';
+}
+
 export type RowsByEntity = { [entity in SyncedEntity]: LocalRow[] };
 
 /** Everything the phone stores about the library; one JSON document, saved after each change. */
@@ -39,6 +50,8 @@ export interface LibraryState {
   outbox: OutboxEntry[];
   /** Decisions already processed, to be told to the computer on the next sync. */
   processed: string[];
+  /** Changes undone that the person has not put away yet; absent in copies saved before it was kept. */
+  undone?: UndoneChange[];
   /** When the last exchange with the computer ended; absent in copies saved before it was kept. */
   lastSyncAt?: string | null;
 }
@@ -59,6 +72,7 @@ export function emptyState(deviceId: string): LibraryState {
     origins: {},
     outbox: [],
     processed: [],
+    undone: [],
     lastSyncAt: null,
   };
 }

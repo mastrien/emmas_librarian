@@ -4,6 +4,7 @@ import { errorText } from '../errorText';
 import { useWorkspace } from '../session/SessionContext';
 import { PairCard } from './PairCard';
 import { PairingCard, PendingCard, StandingCard } from './SyncCards';
+import { UndoneCard } from './UndoneChanges';
 
 /** Pairing while there is none; after it, how things stand, what waits and the pairing itself. */
 const SyncBody: React.FC<{ onScan?: () => Promise<string> }> = ({ onScan }) => {
@@ -19,6 +20,7 @@ const SyncBody: React.FC<{ onScan?: () => Promise<string> }> = ({ onScan }) => {
   return (
     <>
       <StandingCard status={status} problem={problem} onSync={sync} />
+      <UndoneCard changes={workspace.undoneList()} onDismiss={() => workspace.dismissUndone()} />
       <PendingCard changes={workspace.pendingList()} />
       <PairingCard workspace={workspace} code={status.verificationCode} />
     </>
