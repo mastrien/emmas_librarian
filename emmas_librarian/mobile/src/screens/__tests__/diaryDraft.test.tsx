@@ -263,6 +263,33 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^$/);
   });
 
+  it('warns about nothing when the person writes on top of the newer page it is following', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('o que salvei');
+    shown.rerender(editor(reader, store, 'o que salvei'));
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    type('nova do computador, e mais');
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Rascunho não salvo$/);
+  });
+
+  it('keeps as a draft the saved text typed again after the page went back to the old one', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('recusado');
+    shown.rerender(editor(reader, store, 'recusado'));
+    shown.rerender(editor(reader, store, 'velha'));
+
+    type('recusado');
+    pause();
+
+    expect(store.read(KEY)).toEqual({ text: 'recusado', base: 'velha' });
+  });
+
   it('stops saying saved when the page goes back to the old text, as when the computer rejects it', async () => {
     const reader = new FakeProjectReader();
     const store = new MemoryDraftStore();

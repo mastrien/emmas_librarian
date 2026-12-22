@@ -3,7 +3,7 @@ import type { DiaryEntry } from '../../../src/types';
 import { localIsoDate } from '../../../src/utils/localDate';
 import { Await, Empty } from '../components';
 import { Markdown } from '../Markdown';
-import { useReader } from '../session/SessionContext';
+import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { DiaryCalendarSheet } from './DiaryCalendarSheet';
 import { DiaryPageEditor } from './DiaryPageEditor';
@@ -90,7 +90,12 @@ const DiaryBody: React.FC<BodyProps> = ({ entries, projectId, today, reload }) =
  */
 export const DiaryTab: React.FC<{ projectId: number; today?: string }> = ({ projectId, today = localIsoDate() }) => {
   const reader = useReader();
-  const diary = useLoaded(useCallback(() => reader.listDiary(projectId), [reader, projectId]));
+  // A sync can end with the diary open: read again, or saving would put the old page over the computer's (#244).
+  const changes = useWorkspace().workspace?.changeCount();
+  const diary = useLoaded(
+    useCallback(() => reader.listDiary(projectId), [reader, projectId]),
+    changes,
+  );
   const reload = diary.state === 'ready' ? diary.reload : () => undefined;
   return (
     <Await loaded={diary}>

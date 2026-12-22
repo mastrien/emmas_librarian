@@ -83,6 +83,7 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     setBase((from) => from ?? current);
     setStatus('idle');
     setSent(null);
+    latest.current.saved = null;
   };
   const save = async () => {
     setStatus('saving');
