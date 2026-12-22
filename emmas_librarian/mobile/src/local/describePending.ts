@@ -1,8 +1,7 @@
-import type { SyncOperation } from '../../../core/sync/operations';
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
 import { highlightPage } from '../pdf/highlightPage';
 import type { LocalLibrary } from './LocalLibrary';
-import type { LocalRow } from './libraryState';
+import type { LocalRow, OutboxEntry } from './libraryState';
 
 export interface PendingChange {
   id: string;
@@ -40,8 +39,10 @@ function subjectOf(library: LocalLibrary, entity: SyncedEntity, row: LocalRow): 
   return [article ? shortName(article) : null, page ? `p. ${page}` : null].filter(Boolean).join(', ');
 }
 
-function describe(library: LocalLibrary, operation: SyncOperation, before: LocalRow | undefined): PendingChange {
+/** One change of the outbox, in words. */
+export function describeChange(library: LocalLibrary, { operation, undo }: OutboxEntry): PendingChange {
   const { entity, kind, uuid, opId } = operation;
+  const before = undo.action === 'restore' ? undo.row : undefined;
   // The row as that change left it: an update carries only the columns it wrote, a removal carries none.
   const known = before ?? library.find(entity, uuid);
   const row = operation.fields ? ({ ...known, ...operation.fields } as LocalRow) : known;
@@ -62,7 +63,5 @@ function describe(library: LocalLibrary, operation: SyncOperation, before: Local
  * @example describePending(library) // [{ sign: '+', label: 'Página do diário · 21 de novembro', id: '…' }]
  */
 export function describePending(library: LocalLibrary): PendingChange[] {
-  return library.state.outbox.map(({ operation, undo }) =>
-    describe(library, operation, undo.action === 'restore' ? undo.row : undefined),
-  );
+  return library.state.outbox.map((entry) => describeChange(library, entry));
 }

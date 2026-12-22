@@ -11,7 +11,7 @@ import {
 import { LocalLibrary, type LibraryClock } from './LocalLibrary';
 import { describePending, type PendingChange } from './describePending';
 import { LocalProjectReader } from './LocalProjectReader';
-import { emptyState, type LibraryState } from './libraryState';
+import { emptyState, type LibraryState, type UndoneChange } from './libraryState';
 import type { PdfStorage, StateStorage } from './storage';
 import { errorText } from '../errorText';
 
@@ -157,6 +157,17 @@ export class LocalWorkspace {
   /** What waits for the computer's confirmation, in words. */
   public pendingList(): PendingChange[] {
     return describePending(this.library);
+  }
+
+  /** What the computer did not take and this phone undid, until the person puts it away. */
+  public undoneList(): UndoneChange[] {
+    return this.library.state.undone ?? [];
+  }
+
+  /** Forgets the ones on screen, and redraws at once, also while a sync runs. */
+  public dismissUndone(ids: string[]): void {
+    this.library.dismissUndone(ids);
+    this.changed();
   }
 
   /** What unpairing would throw away, to show before asking. */

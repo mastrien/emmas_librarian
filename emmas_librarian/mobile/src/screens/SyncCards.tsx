@@ -2,14 +2,13 @@ import React from 'react';
 import type { PendingChange } from '../local/describePending';
 import type { LocalWorkspace, WorkspaceStatus } from '../local/LocalWorkspace';
 import { agoLabel } from './agoLabel';
+import { ChangeLine } from './ChangeLine';
 import { UnpairPanel } from './UnpairPanel';
 
 const headline = (status: WorkspaceStatus): string => {
   if (status.lastError) return 'A última troca falhou';
   return status.lastSyncAt ? 'Em dia com o computador' : 'Pareado com o computador';
 };
-
-const SIGN_CLASS = { '+': 'add', '~': 'edit', '−': 'remove' } as const;
 
 /** How things stand, and the button that exchanges them. */
 export const StandingCard: React.FC<{ status: WorkspaceStatus; problem: string | null; onSync: () => void }> = ({
@@ -53,15 +52,12 @@ export const PendingCard: React.FC<{ changes: PendingChange[] }> = ({ changes })
       <>
         <ul className="m-changes">
           {changes.map((change) => (
-            <li key={change.id}>
-              <span className={`m-changes__sign m-changes__sign--${SIGN_CLASS[change.sign]}`}>{change.sign}</span>
-              {change.label}
-            </li>
+            <ChangeLine key={change.id} change={change} />
           ))}
         </ul>
         <p className="m-small">
           Nada disso vale até você aplicar no computador. Se for rejeitado, o celular desfaz a alteração na próxima
-          sincronização.
+          sincronização e mostra aqui o que foi desfeito.
         </p>
       </>
     )}

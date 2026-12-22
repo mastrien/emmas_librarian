@@ -7,6 +7,7 @@ import { BottomNav } from './BottomNav';
 import { ProjectCard, type ProjectRow } from './ProjectCard';
 import { ProjectSearchResults } from './ProjectSearchResults';
 import { SyncButton, SyncStatusLine } from './SyncStatusLine';
+import { UndoneNote } from './UndoneChanges';
 
 const NewProject: React.FC<{ onCreate: (name: string) => Promise<unknown> }> = ({ onCreate }) => {
   const [name, setName] = useState('');
@@ -121,6 +122,7 @@ export const ProjectsScreen: React.FC = () => {
     <main className={`m-screen${local ? ' m-screen--nav' : ''}`}>
       <ProjectsHeader />
       <SourceNote />
+      <UndoneNote />
       <Await loaded={projects}>{(list: ProjectRow[]) => <Projects projects={list} searchable={local} />}</Await>
       {reader.writer?.createProject && (
         <NewProject onCreate={(name) => reader.writer!.createProject!(name).then(reload)} />

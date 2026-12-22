@@ -112,6 +112,24 @@ test('a diary page written offline reaches the computer only after the person ap
   ]);
 });
 
+/** How many undone changes the phone has written to its storage: a reload right after a tap can beat the write. */
+const storedUndone = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const opening = indexedDB.open('emma-mobile');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const reading = opening.result.transaction('state').objectStore('state').get('library');
+          reading.onerror = () => reject(reading.error);
+          reading.onsuccess = () => {
+            opening.result.close();
+            resolve(reading.result.undone.length);
+          };
+        };
+      }),
+  );
+
 test('a change the person rejects is undone on the phone', async ({ page, request }) => {
   await pairAndSync(page, request);
   await page.getByRole('link', { name: 'Projetos' }).click();
@@ -129,7 +147,26 @@ test('a change the person rejects is undone on the phone', async ({ page, reques
   await syncNow(page);
   await expect(page.getByText('Nada aguardando o computador.')).toBeVisible();
 
+  // The text that was undone stays readable, also after the app is closed, until the person clears the list.
+  await expect.poll(() => storedUndone(page)).toBe(1);
+  await page.reload();
+  const undone = page.getByRole('region', { name: 'Desfeitas no celular (1)' });
+  await expect(undone).toContainText('Página do diário ·');
+  await expect(undone).toContainText('Recusada no computador.');
+  await expect(undone.getByText('Vai ser rejeitado.')).toHaveCSS('user-select', 'all');
   await page.getByRole('link', { name: 'Voltar' }).click();
+  const note = page.getByRole('link', { name: '1 alteração sua foi desfeita na sincronização. Ver' });
+  expect((await note.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await note.click();
+  await undone.getByRole('button', { name: 'Limpar a lista' }).click();
+  await expect(undone).toBeHidden();
+  await expect.poll(() => storedUndone(page)).toBe(0);
+  await page.reload();
+  await expect(page.getByText('Nada aguardando o computador.')).toBeVisible();
+  await expect(undone).toBeHidden();
+
+  await page.getByRole('link', { name: 'Voltar' }).click();
+  await expect(page.getByText(/foi desfeita/)).toBeHidden();
   await page.getByRole('link', { name: /Revisão sistemática/ }).click();
   await page.getByRole('link', { name: 'Diário' }).click();
   await expect(page.getByLabel('Página de hoje')).toHaveValue('');

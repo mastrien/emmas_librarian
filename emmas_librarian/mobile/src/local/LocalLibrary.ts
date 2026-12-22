@@ -1,7 +1,14 @@
 import type { ChangeKind } from '../../../core/sync/ChangeLog';
 import type { RowFields, SyncOperation } from '../../../core/sync/operations';
 import { syncedTable, type SyncedEntity } from '../../../core/sync/syncedTables';
-import { emptyState, type LibraryState, type LocalRow, type OutboxEntry, type UndoStep } from './libraryState';
+import {
+  emptyState,
+  type LibraryState,
+  type LocalRow,
+  type OutboxEntry,
+  type UndoneChange,
+  type UndoStep,
+} from './libraryState';
 import { findByUuid, originOf } from './rowTree';
 
 /** What the library needs from the outside, so tests can fix the time and the ids. */
@@ -146,11 +153,21 @@ export class LocalLibrary {
     this.onChange();
   }
 
-  /** The computer refused these: put the rows back, newest change first so each step undoes the right state. */
-  public undo(opIds: string[]): void {
+  /**
+   * The computer refused these: put the rows back, newest change first so each step undoes the right state.
+   * `lost` says, once it is undone, what to tell the person; it is saved in the same write (`watchUndone`).
+   */
+  public undo(opIds: string[], lost: () => UndoneChange[] = () => []): void {
     const chosen = this.state.outbox.filter((entry) => opIds.includes(entry.operation.opId)).reverse();
     for (const entry of chosen) this.revert(entry);
+    this.state.undone = [...(this.state.undone ?? []), ...lost()];
     this.settle(opIds);
+  }
+
+  /** The person has seen these; one a running sync added meanwhile stays, for they have not seen it. */
+  public dismissUndone(ids: string[]): void {
+    this.state.undone = (this.state.undone ?? []).filter((change) => !ids.includes(change.id));
+    this.onChange();
   }
 
   /** The decisions already processed, handed over once to be told to the computer. */
