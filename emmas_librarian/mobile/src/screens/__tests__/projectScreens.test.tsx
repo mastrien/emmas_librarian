@@ -190,6 +190,25 @@ describe('ProjectScreen: diary, one page at a time', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('goes to a page of another month from the calendar, and reopens on the month of the page', async () => {
+    reader.diary.push({ id: 99, project_id: 1, entry_date: '2026-09-30', content: 'Li em setembro.' });
+    renderLibrary(reader, '/projects/1/diary');
+    await screen.findByLabelText('Página de hoje');
+    const openCalendar = () => fireEvent.click(screen.getByRole('button', { name: 'Escolher outra página' }));
+    openCalendar();
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(screen.getByRole('heading', { name: 'setembro de 2026' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dia 30 de setembro de 2026, com página' }));
+    expect(await screen.findByLabelText(/Página de 30 de setembro/)).toHaveValue('Li em setembro.');
+
+    openCalendar();
+    expect(screen.getByRole('heading', { name: 'setembro de 2026' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByRole('heading', { name: 'outubro de 2026' })).toBeInTheDocument();
+  });
+
   it('tells today apart from the page that is open, in the label and in aria-current', async () => {
     renderLibrary(reader, '/projects/1/diary');
     await screen.findByLabelText('Página de hoje');

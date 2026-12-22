@@ -180,6 +180,12 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   await page.waitForTimeout(150);
   await page.goBack();
   await expect(page).not.toHaveURL(/\/pdf/);
+  // The link from a mark to its page is as large as a finger (Arca decision 11).
+  const pageLink = await page
+    .getByRole('link', { name: /^Página \d+$/ })
+    .first()
+    .boundingBox();
+  expect(Math.min(pageLink.width, pageLink.height)).toBeGreaterThanOrEqual(44);
   await reachable(page);
 
   await page.goto('/?local=1#/sync');
@@ -235,6 +241,25 @@ test('closing a sheet with its X leaves no extra step: the next back press leave
   await page.goBack();
 
   await expect(page).not.toHaveURL(/#\/projects\/\d+\/diary$/);
+});
+
+test('the month arrows of the calendar stay where they are from one month to the next', async ({ page, request }) => {
+  await openDiary(page, request);
+  await page.getByRole('button', { name: 'Escolher outra página' }).click();
+  const back = page.getByRole('button', { name: 'Mês anterior' });
+  const month = page.getByRole('dialog').getByRole('heading', { level: 3 });
+
+  const tops = new Set();
+  const months = new Set();
+  // A year has months of five and of six weeks.
+  for (let step = 0; step < 12; step += 1) {
+    tops.add(Math.round((await back.boundingBox()).y));
+    months.add(await month.textContent());
+    await back.click();
+  }
+
+  expect(months.size).toBe(12);
+  expect(tops.size).toBe(1);
 });
 
 test('a sheet closes on Escape and keeps the focus inside while it is open', async ({ page, request }) => {
