@@ -29,6 +29,77 @@ export function splitAuthorNames(authors?: string | null): string[] {
   return raw.map((name) => name.trim()).filter(Boolean);
 }
 
+export interface AuthorName {
+  family: string;
+  /** '' for a single name ("Platão") or an institution written as one word. */
+  given: string;
+}
+
+// "J.", "D.A.", "J.-P.", "S-H" or a lone letter. Before a dot a letter may be small, as Scopus writes the "da" of
+// "Carvalho M.C.d.C.", or bring a second one, as in "Ivanov Yu.A.". U+2010 is the hyphen some bases use.
+const SURE_INITIALS =
+  /^\p{Lu}(?:\p{Ll}(?=\.))?(?:(?:\.[-\u2010]?|[-\u2010])(?:\p{Lu}(?:\p{Ll}(?=\.))?|\p{Ll}(?=\.)))*\.?$/u;
+const ONE_INITIAL = /[-\u2010]?(?:\p{Lu}\p{Ll}(?=\.)|\p{L})/gu;
+// "PJ". Three capitals are more often a surname ("RAO").
+const TWO_CAPITALS = /^\p{Lu}{2}\.?$/u;
+const SUFFIX = /^(?:[js]r\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv|2nd|3rd)$/iu;
+// Suffixes people also carry as their only surname: "Maria C. Neto".
+const SURNAME_SUFFIX = /^(?:j[uú]nior|filho|neto|sobrinho)$/iu;
+
+/** "PJ" and "P.J." become "P. J."; "S-H" becomes "S.-H.". */
+const spacedInitials = (tokens: string[]): string =>
+  (tokens.join('').match(ONE_INITIAL) ?? [])
+    .map((initial) => `${initial.replace('\u2010', '-')}.`)
+    .join(' ')
+    .replace(/ -/g, '-');
+
+/** Two capitals are initials after "Webster", but a surname in "WEI LI", where everything is in capitals. */
+const isInitials = (word: string, words: string[]): boolean =>
+  (SURE_INITIALS.test(word) && !/^[js]r\.$/iu.test(word)) ||
+  (TWO_CAPITALS.test(word) && words.some((other) => /\p{Ll}/u.test(other)));
+
+/** Whether the last word follows a surname ("João Silva Júnior", "King ML Jr") instead of being one. */
+function endsInSuffix(words: string[]): boolean {
+  const last = words[words.length - 1];
+  // With two words it is the surname ("Pedro Neto") or initials ("Smith JR").
+  if (words.length < 3 || !SUFFIX.test(last)) return false;
+  // A name that opens with a particle opens with its surname, so "da Silva JR" ends in initials.
+  if (TWO_CAPITALS.test(last) && /^\p{Ll}/u.test(words[0])) return false;
+  return !(SURNAME_SUFFIX.test(last) && isInitials(words[words.length - 2], words));
+}
+
+/**
+ * Family and given names of one author, whichever way the base wrote it: "Souza, Ana", "Ana Souza" (OpenAlex, arXiv)
+ * or "Souza A." (Scopus). An institution of several words cannot be told from a person, and is read as one.
+ *
+ * @example nameParts('Keever J.') // { family: 'Keever', given: 'J.' }
+ */
+export function nameParts(name: string): AuthorName {
+  const comma = name.indexOf(',');
+  if (comma > 0) return { family: name.slice(0, comma).trim(), given: name.slice(comma + 1).trim() };
+  const words = name.replace(/,/g, ' ').trim().split(/\s+/);
+  if (endsInSuffix(words)) {
+    const { family, given } = nameParts(words.slice(0, -1).join(' '));
+    return { family: `${family} ${words[words.length - 1]}`, given };
+  }
+  const lastFull = words.map((word) => isInitials(word, words)).lastIndexOf(false);
+  // "Souza A.": initials after the last full word.
+  if (lastFull >= 0 && lastFull < words.length - 1) {
+    return { family: words.slice(0, lastFull + 1).join(' '), given: spacedInitials(words.slice(lastFull + 1)) };
+  }
+  return { family: words[words.length - 1], given: words.slice(0, -1).join(' ') };
+}
+
+/**
+ * The family name of the first author, or null when there are no authors.
+ *
+ * @example firstSurname('Ana Souza, Bruno Lima') // 'Souza'
+ */
+export function firstSurname(authors?: string | null): string | null {
+  const [first] = splitAuthorNames(authors);
+  return first ? nameParts(first).family || null : null;
+}
+
 /**
  * The first authors and how many more, for one line under a title (boards 153 and 164); 'Autores desconhecidos'
  * when there are none.

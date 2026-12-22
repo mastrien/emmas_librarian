@@ -1,5 +1,5 @@
 import Cite from 'citation-js';
-import { splitAuthorNames } from '../utils/authors';
+import { nameParts, splitAuthorNames } from '../utils/authors';
 import abntCsl from '../assets/csl/abnt.csl?raw';
 import ptBrLocale from '../assets/csl/locales-pt-BR.xml?raw';
 
@@ -15,33 +15,10 @@ export type CitationStyle = 'abnt' | 'apa' | 'vancouver' | 'harvard1' | 'ieee';
 export type CitationOutputFormat = 'text' | 'html' | 'bibtex';
 
 export function parseAuthors(authorsStr: string): any[] {
-  if (!authorsStr) return [];
-
-  const rawAuthors = splitAuthorNames(authorsStr);
-
-  return rawAuthors
-    .map((authorStr) => {
-      authorStr = authorStr.trim();
-      if (!authorStr) return null;
-
-      // If the individual author string has a comma, parse as "Family, Given"
-      if (authorStr.includes(',')) {
-        const parts = authorStr.split(',');
-        if (parts.length === 2) {
-          return { family: parts[0].trim(), given: parts[1].trim() };
-        }
-      }
-
-      // Otherwise, parse as "Given Family"
-      const parts = authorStr.split(/\s+/);
-      if (parts.length > 1) {
-        const family = parts.pop();
-        const given = parts.join(' ');
-        return { family, given };
-      }
-      return { literal: authorStr };
-    })
-    .filter(Boolean);
+  return splitAuthorNames(authorsStr).map((name) => {
+    const { family, given } = nameParts(name);
+    return given ? { family, given } : { literal: family };
+  });
 }
 
 // How each database names a conference paper: "proceedings-article" (OpenAlex, Crossref), "Conference Paper" (Scopus),
