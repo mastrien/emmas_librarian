@@ -5,7 +5,7 @@ import type { DecidedChange } from '../../../core/sync/PendingChangeStore';
 import type { SyncOperation } from '../../../core/sync/operations';
 import type { PdfRequest, PdfResponse, SyncRequest, SyncResponse } from '../../../core/sync/syncProtocol';
 import type { LocalLibrary } from '../local/LocalLibrary';
-import { describeUndone } from '../local/undoneChanges';
+import { watchUndone } from '../local/undoneChanges';
 
 /** The two calls the computer answers, with whatever carries them (HTTPS on the local network). */
 export interface SyncTransport {
@@ -136,13 +136,14 @@ export class PhoneSyncClient {
 
   /** Applied changes are confirmed; refused or skipped ones are undone. Returns how many were undone. */
   private settle(decided: DecidedChange[]): number {
-    const known = new Set(this.library.pendingOperations().map((operation) => operation.opId));
+    const waiting = [...this.library.state.outbox];
+    const known = new Set(waiting.map(({ operation }) => operation.opId));
     const mine = decided.filter((change) => known.has(change.opId));
     this.library.confirm(mine.filter((change) => change.status === 'applied').map((change) => change.opId));
     const refused = mine.filter((change) => change.status !== 'applied');
     this.library.undo(
       refused.map((change) => change.opId),
-      describeUndone(this.library, refused),
+      watchUndone(this.library, refused, waiting),
     );
     return refused.length;
   }

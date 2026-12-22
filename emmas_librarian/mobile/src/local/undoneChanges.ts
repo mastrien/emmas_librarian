@@ -1,40 +1,105 @@
 import type { DecidedChange } from '../../../core/sync/PendingChangeStore';
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
-import { describePending } from './describePending';
+import { describeChange } from './describePending';
 import type { LocalLibrary } from './LocalLibrary';
-import type { OutboxEntry, UndoneChange } from './libraryState';
+import type { LocalRow, OutboxEntry, UndoneChange } from './libraryState';
 
-/** The column with what the person wrote; the title of a project or an article is already in the label. */
-const WRITTEN_COLUMN: { [entity in SyncedEntity]?: string } = {
+/** The column with the text of a row; the title of a project or an article is already in the label. */
+const TEXT_COLUMN: { [entity in SyncedEntity]?: string } = {
   project_diary: 'content',
   annotations: 'content_markdown',
-  highlights: 'comment',
+  highlights: 'content_text',
   project_documents: 'url',
 };
 
-function writtenText({ operation }: OutboxEntry): string | null {
-  const column = WRITTEN_COLUMN[operation.entity];
-  const text = column ? operation.fields?.[column] : null;
+/** Pointers the app keeps between a mark and its note; the person never wrote them. */
+const INTERNAL_COLUMNS = ['annotation_id', 'highlight_id'];
+
+type Fields = OutboxEntry['operation']['fields'] | LocalRow | undefined;
+
+function textIn(entity: SyncedEntity, fields: Fields): string | null {
+  const column = TEXT_COLUMN[entity];
+  const text = column ? fields?.[column] : null;
   return typeof text === 'string' && text.trim() !== '' ? text : null;
 }
 
+const differs = (before: LocalRow, after: LocalRow): boolean =>
+  Object.keys({ ...before, ...after }).some(
+    (column) => !INTERNAL_COLUMNS.includes(column) && before[column] !== after[column],
+  );
+
+/** One row with refused changes: every change of it that was waiting, and how it stood before the undoing. */
+interface WatchedRow {
+  entries: OutboxEntry[];
+  refused: OutboxEntry[];
+  before: LocalRow | undefined;
+  notice: Omit<UndoneChange, 'text'>;
+}
+
+function watchRow(library: LocalLibrary, entries: OutboxEntry[], decided: DecidedChange[]): WatchedRow {
+  const byId = new Map(decided.map((change) => [change.opId, change.status]));
+  const refused = entries.filter(({ operation }) => byId.has(operation.opId));
+  const { entity, uuid } = refused[0].operation;
+  const found = library.find(entity, uuid);
+  const before = found && { ...found };
+  // Losing a row the phone made is what matters to the person, whatever they changed in it afterwards.
+  const made = refused.find(({ operation }) => operation.kind === 'insert');
+  const told =
+    made && before ? { ...made, operation: { ...made.operation, fields: before } } : refused[refused.length - 1];
+  const byThePerson = refused.some(({ operation }) => byId.get(operation.opId) === 'rejected');
+  return {
+    entries,
+    refused,
+    before,
+    notice: { ...describeChange(library, told), why: byThePerson ? 'refused' : 'unfit' },
+  };
+}
+
+/** Whether the person lost something they can see; a change overtaken by a later one that stands did not. */
+function lostSomething({ entries, before }: WatchedRow, after: LocalRow | undefined): boolean {
+  if (before && after) return differs(before, after);
+  if (before || after) return true;
+  // Gone before and after: the computer deleted it with their text in it, unless they deleted it themselves or
+  // were already told, when the page it belonged to was refused.
+  return !entries.some((entry) => entry.rowUndone || entry.operation.kind === 'delete');
+}
+
+/** The last text the person wrote in the row, also in a change that still waits, unless the row still says it. */
+function lostText({ entries }: WatchedRow, after: LocalRow | undefined): string | null {
+  const { entity } = entries[0].operation;
+  const written = entries.map(({ operation }) => textIn(entity, operation.fields)).filter((text) => text !== null);
+  const text = written[written.length - 1] ?? null;
+  return text === textIn(entity, after) ? null : text;
+}
+
 /**
- * What the phone is about to undo, in words and with the text that would be lost with it (Arca 453). Several
- * changes of one row make one line, with its latest text. Call it before undoing: the words come from the rows.
+ * Watches the rows whose changes are about to be undone, and answers afterwards what the person lost, in words and
+ * with their text (Arca 453): one line for each row that really changed, none for a change that made no difference.
+ * `waiting` is the outbox before the accepted changes left it.
  *
- * @example library.undo(refused.map((change) => change.opId), describeUndone(library, refused));
+ * @example library.undo(ids, watchUndone(library, refused, waiting));
  */
-export function describeUndone(library: LocalLibrary, refused: DecidedChange[]): UndoneChange[] {
-  const labels = new Map(describePending(library).map((change) => [change.id, change]));
-  const decisions = new Map(refused.map((change) => [change.opId, change.status]));
-  const byRow = new Map<string, UndoneChange>();
-  for (const entry of library.state.outbox) {
-    const { opId, uuid } = entry.operation;
-    const label = labels.get(opId);
-    const status = decisions.get(opId);
-    if (!label || !status) continue;
-    const text = writtenText(entry) ?? byRow.get(uuid)?.text ?? null;
-    byRow.set(uuid, { ...label, text, why: status === 'rejected' ? 'refused' : 'unfit' });
-  }
-  return [...byRow.values()];
+export function watchUndone(
+  library: LocalLibrary,
+  refused: DecidedChange[],
+  waiting: OutboxEntry[],
+): () => UndoneChange[] {
+  const uuids = new Set(
+    waiting
+      .filter(({ operation }) => refused.some((change) => change.opId === operation.opId))
+      .map(({ operation }) => operation.uuid),
+  );
+  const rows = [...uuids].map((uuid) =>
+    watchRow(
+      library,
+      waiting.filter(({ operation }) => operation.uuid === uuid),
+      refused,
+    ),
+  );
+  return () =>
+    rows.flatMap((row) => {
+      const { entity, uuid } = row.refused[0].operation;
+      const after = library.find(entity, uuid);
+      return lostSomething(row, after) ? [{ ...row.notice, text: lostText(row, after) }] : [];
+    });
 }

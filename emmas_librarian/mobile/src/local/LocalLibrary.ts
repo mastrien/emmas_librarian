@@ -155,12 +155,12 @@ export class LocalLibrary {
 
   /**
    * The computer refused these: put the rows back, newest change first so each step undoes the right state.
-   * `notices` is what to tell the person about it, saved in the same write as the undoing (`describeUndone`).
+   * `lost` says, once it is undone, what to tell the person; it is saved in the same write (`watchUndone`).
    */
-  public undo(opIds: string[], notices: UndoneChange[] = []): void {
-    this.state.undone = [...(this.state.undone ?? []), ...notices];
+  public undo(opIds: string[], lost: () => UndoneChange[] = () => []): void {
     const chosen = this.state.outbox.filter((entry) => opIds.includes(entry.operation.opId)).reverse();
     for (const entry of chosen) this.revert(entry);
+    this.state.undone = [...(this.state.undone ?? []), ...lost()];
     this.settle(opIds);
   }
 
@@ -247,6 +247,7 @@ export class LocalLibrary {
   private revert({ operation, undo: step }: OutboxEntry): void {
     if (step.action === 'remove') {
       this.state.rows[step.entity] = this.state.rows[step.entity].filter((row) => row.uuid !== step.uuid);
+      for (const entry of this.state.outbox) if (entry.operation.uuid === step.uuid) entry.rowUndone = true;
       return;
     }
     const current = this.find(step.entity, step.row.uuid);

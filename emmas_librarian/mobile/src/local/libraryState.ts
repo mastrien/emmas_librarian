@@ -21,6 +21,8 @@ export type UndoStep =
 export interface OutboxEntry {
   operation: SyncOperation;
   undo: UndoStep;
+  /** Its row went away when the computer refused to create it; the person was told then. */
+  rowUndone?: boolean;
 }
 
 /** A change the computer did not take, kept until the person has seen it: undoing it erased what they wrote. */

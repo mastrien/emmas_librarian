@@ -284,8 +284,8 @@ describe('what was undone (Arca 453)', () => {
     const notice = (id: string) => ({ id, sign: '~' as const, label: id, text: null, why: 'refused' as const });
     delete library.state.undone;
 
-    library.undo([], [notice('a')]);
-    library.undo([], [notice('b')]);
+    library.undo([], () => [notice('a')]);
+    library.undo([], () => [notice('b')]);
     expect(library.state.undone).toMatchObject([{ id: 'a' }, { id: 'b' }]);
 
     library.dismissUndone();

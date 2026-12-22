@@ -141,6 +141,9 @@ test('a change the person rejects is undone on the phone', async ({ page, reques
   await note.click();
   await undone.getByRole('button', { name: 'Limpar a lista' }).click();
   await expect(undone).toBeHidden();
+  await page.reload();
+  await expect(page.getByText('Nada aguardando o computador.')).toBeVisible();
+  await expect(undone).toBeHidden();
 
   await page.getByRole('link', { name: 'Voltar' }).click();
   await expect(page.getByText(/foi desfeita/)).toBeHidden();
