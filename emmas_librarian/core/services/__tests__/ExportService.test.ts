@@ -174,7 +174,7 @@ describe('ExportService', () => {
       // Authors formatted (abbreviated): Doe, John -> Doe J.; Smith, Jane J. -> Smith JJ.; Silva AB -> Silva AB.
       expect(row1Cols[0]).toBe('Doe J.; Smith JJ.; Silva AB.');
       // Author full names: Doe, John; Smith, Jane J.; Silva, A B
-      expect(row1Cols[1]).toBe('Doe, John; Smith, Jane J.; Silva, A B');
+      expect(row1Cols[1]).toBe('Doe, John; Smith, Jane J.; Silva, A. B.');
       expect(row1Cols[3]).toBe('A Beautiful Paper on AI');
       expect(row1Cols[4]).toBe('2024');
       expect(row1Cols[5]).toBe('Journal of Future AI');
@@ -265,7 +265,12 @@ describe('ExportService', () => {
       // 4. Author with initials already capitalized
       const resCapInit = runAuthorFormatTest('Mendes E');
       expect(resCapInit.abbreviated).toBe('Mendes E.');
-      expect(resCapInit.full).toBe('Mendes, E');
+      expect(resCapInit.full).toBe('Mendes, E.');
+
+      // 4b. Initials that look like a suffix, and hyphenated ones
+      const resHardInit = runAuthorFormatTest('Smith JR; Kim S-H');
+      expect(resHardInit.abbreviated).toBe('Smith JR.; Kim SH.');
+      expect(resHardInit.full).toBe('Smith, J. R.; Kim, S.-H.');
 
       // 5. Mixed delimiters (comma/semicolon/comma separated lists)
       const resMixed = runAuthorFormatTest('Silva, A.B.; Santos, C. D.');

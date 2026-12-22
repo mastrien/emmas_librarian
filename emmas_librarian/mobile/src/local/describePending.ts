@@ -1,4 +1,5 @@
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
+import { firstSurname } from '../../../src/utils/authors';
 import { highlightPage } from '../pdf/highlightPage';
 import type { LocalLibrary } from './LocalLibrary';
 import type { LocalRow, OutboxEntry } from './libraryState';
@@ -20,9 +21,7 @@ const NOUNS: { [entity in SyncedEntity]: { added: string; changed: string; remov
 
 /** "Oliveira 2022" where the article says who and when, else its title. */
 function shortName(article: LocalRow): string {
-  const surname = String(article.authors ?? '')
-    .split(/[,;]/)[0]
-    .trim();
+  const surname = firstSurname(String(article.authors ?? ''));
   return surname ? [surname, article.year].filter(Boolean).join(' ') : String(article.title);
 }
 

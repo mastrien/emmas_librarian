@@ -1,5 +1,5 @@
 import { Article, ProjectCategory } from '../../src/types';
-import { splitAuthorNames } from '../../src/utils/authors';
+import { nameParts, splitAuthorNames } from '../../src/utils/authors';
 import * as xlsx from 'xlsx';
 import type { ScreeningExportRow } from '../database/ScreeningDecisionRepository';
 
@@ -223,35 +223,7 @@ export class ExportService {
 
     const formatted = names
       .map((name) => {
-        const trimmed = name.trim();
-        if (!trimmed) return '';
-
-        let lastName = '';
-        let firstName = '';
-
-        if (trimmed.includes(',')) {
-          const commaIdx = trimmed.indexOf(',');
-          lastName = trimmed.substring(0, commaIdx).trim();
-          firstName = trimmed.substring(commaIdx + 1).trim();
-        } else {
-          const parts = trimmed.split(/\s+/).filter(Boolean);
-          if (parts.length === 0) return '';
-          if (parts.length === 1) {
-            lastName = parts[0];
-            firstName = '';
-          } else {
-            const lastPart = parts[parts.length - 1];
-            const cleanLast = lastPart.replace(/[^a-zA-Z]/g, '');
-            if (cleanLast.length > 0 && cleanLast.length <= 2 && lastPart === lastPart.toUpperCase()) {
-              lastName = parts.slice(0, parts.length - 1).join(' ');
-              firstName = cleanLast.split('').join(' ');
-            } else {
-              lastName = parts[parts.length - 1];
-              firstName = parts.slice(0, parts.length - 1).join(' ');
-            }
-          }
-        }
-
+        const { family: lastName, given: firstName } = nameParts(name);
         if (abbreviate) {
           const initials = firstName
             .split(/[\s-]+/)

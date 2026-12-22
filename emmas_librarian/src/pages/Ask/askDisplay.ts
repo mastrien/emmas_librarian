@@ -7,14 +7,12 @@ import type {
   AskStep,
   AskUnverified,
 } from '../../types';
+import { firstSurname } from '../../utils/authors';
 
 const LABEL_LENGTH = 28;
 
 const shortTitle = (title: string): string =>
   title.length <= LABEL_LENGTH ? title : `${title.slice(0, LABEL_LENGTH - 1).trimEnd()}…`;
-
-// "Almeida, R.; Tavares, C." and "Almeida R, Tavares C" both start with the surname.
-const firstSurname = (authors: string | null): string | null => authors?.split(/[,;]/)[0].trim().split(' ')[0] || null;
 
 /**
  * How a citation reads on its button.
