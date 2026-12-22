@@ -267,6 +267,11 @@ describe('ExportService', () => {
       expect(resCapInit.abbreviated).toBe('Mendes E.');
       expect(resCapInit.full).toBe('Mendes, E.');
 
+      // 4b. Initials that look like a suffix, and hyphenated ones
+      const resHardInit = runAuthorFormatTest('Smith JR; Kim S-H');
+      expect(resHardInit.abbreviated).toBe('Smith JR.; Kim SH.');
+      expect(resHardInit.full).toBe('Smith, J. R.; Kim, S.-H.');
+
       // 5. Mixed delimiters (comma/semicolon/comma separated lists)
       const resMixed = runAuthorFormatTest('Silva, A.B.; Santos, C. D.');
       expect(resMixed.abbreviated).toBe('Silva A.; Santos CD.');

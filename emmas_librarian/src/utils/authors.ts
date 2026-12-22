@@ -35,23 +35,24 @@ export interface AuthorName {
   given: string;
 }
 
-// "J.", "D.A.", "J.-P." or a lone letter.
-const SURE_INITIALS = /^(?:\p{Lu}\.?|(?:\p{Lu}\.-?){2,})$/u;
+// "J.", "D.A.", "J.-P.", "S-H" or a lone letter.
+const SURE_INITIALS = /^\p{Lu}(?:(?:\.-?|-)\p{Lu})*\.?$/u;
 // "PJ". Three capitals are more often a surname ("RAO").
-const TWO_CAPITALS = /^\p{Lu}{2}$/u;
+const TWO_CAPITALS = /^\p{Lu}{2}\.?$/u;
 const SUFFIX = /^(?:jr\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv)$/iu;
 
+/** "PJ" and "P.J." become "P. J."; "S-H" becomes "S.-H.". */
 const spacedInitials = (tokens: string[]): string =>
-  tokens.map((token) => token.replace(/(\p{Lu})\.?(?=\p{Lu}|$)/gu, '$1. ').trim()).join(' ');
+  tokens
+    .join('')
+    .replace(/\./g, '')
+    .replace(/\p{Lu}/gu, '$&. ')
+    .replace(/ -/g, '-')
+    .trim();
 
-/** Two capitals are initials after "Webster", but a surname in "WEI LI", and neither in "Robert Smith II". */
-function isInitials(word: string, words: string[]): boolean {
-  if (SURE_INITIALS.test(word)) return true;
-  return TWO_CAPITALS.test(word) && !SUFFIX.test(word) && words.some((other) => /\p{Ll}/u.test(other));
-}
-
-/** How many words at the end are the family name: two when the last is "Júnior", "Neto" and the like. */
-const familyLength = (words: string[]): number => (words.length > 2 && SUFFIX.test(words[words.length - 1]) ? 2 : 1);
+/** Two capitals are initials after "Webster", but a surname in "WEI LI", where everything is in capitals. */
+const isInitials = (word: string, words: string[]): boolean =>
+  SURE_INITIALS.test(word) || (TWO_CAPITALS.test(word) && words.some((other) => /\p{Ll}/u.test(other)));
 
 /**
  * Family and given names of one author, whichever way the base wrote it: "Souza, Ana", "Ana Souza" (OpenAlex, arXiv)
@@ -63,13 +64,19 @@ export function nameParts(name: string): AuthorName {
   const comma = name.indexOf(',');
   if (comma > 0) return { family: name.slice(0, comma).trim(), given: name.slice(comma + 1).trim() };
   const words = name.replace(/,/g, ' ').trim().split(/\s+/);
+  const suffix = words[words.length - 1];
+  // "João Silva Júnior", "King ML Jr": the suffix belongs to the surname. With two words it is the surname
+  // ("Pedro Neto") or initials ("Smith JR").
+  if (words.length > 2 && SUFFIX.test(suffix)) {
+    const { family, given } = nameParts(words.slice(0, -1).join(' '));
+    return { family: `${family} ${suffix}`, given };
+  }
   const lastFull = words.map((word) => isInitials(word, words)).lastIndexOf(false);
   // "Souza A.": initials after the last full word.
   if (lastFull >= 0 && lastFull < words.length - 1) {
     return { family: words.slice(0, lastFull + 1).join(' '), given: spacedInitials(words.slice(lastFull + 1)) };
   }
-  const cut = words.length - familyLength(words);
-  return { family: words.slice(cut).join(' '), given: words.slice(0, cut).join(' ') };
+  return { family: words[words.length - 1], given: words.slice(0, -1).join(' ') };
 }
 
 /**

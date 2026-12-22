@@ -39,6 +39,13 @@ describe('nameParts', () => {
     ['Agnolin C.A.', 'Agnolin', 'C. A.'],
     ['Silva J. P.', 'Silva', 'J. P.'],
     ['Dupont J.-P.', 'Dupont', 'J.-P.'],
+    ['Kim S-H', 'Kim', 'S.-H.'],
+    ['Nguyen T-H.', 'Nguyen', 'T.-H.'],
+    ['Agnolin C.A', 'Agnolin', 'C. A.'],
+    // Two capitals that also spell a suffix.
+    ['Smith JR', 'Smith', 'J. R.'],
+    ['King ML Jr', 'King Jr', 'M. L.'],
+    ['Smith J. Jr.', 'Smith Jr.', 'J.'],
     ['van der Berg J.', 'van der Berg', 'J.'],
     // Capitals that are a surname, not initials.
     ['WEI LI', 'LI', 'WEI'],
