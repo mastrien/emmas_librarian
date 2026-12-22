@@ -22,6 +22,7 @@ let service: RemoteAccessService;
 const started: RemoteAccessService[] = [];
 
 const hostOptions = () => ({
+  offered: true,
   commands,
   userData,
   secrets: new FakeSecretStore(),
@@ -118,6 +119,18 @@ describe('RemoteAccessService: off by default', () => {
 
   it('refuses to open a pairing code while off', async () => {
     await expect(service.startPairing()).rejects.toThrow('ERR_REMOTE_NOT_RUNNING');
+  });
+});
+
+describe('RemoteAccessService: in a published build', () => {
+  it('starts no server, even when the library says the access was left on', async () => {
+    settings.setSetting('remote_access_enabled', 'true');
+    const unoffered = new RemoteAccessService({ ...hostOptions(), offered: false });
+    started.push(unoffered);
+
+    expect(await unoffered.startIfEnabled()).toMatchObject({ enabled: false, running: false, port: null });
+    expect(await unoffered.setEnabled(true)).toMatchObject({ enabled: false, running: false, port: null });
+    await expect(unoffered.startSyncPairing()).rejects.toThrow('ERR_REMOTE_NOT_RUNNING');
   });
 });
 
@@ -262,6 +275,7 @@ describe('RemoteAccessService: across runs of the app', () => {
 
   it('reports a failure to start in the status instead of throwing, and stays off', async () => {
     const broken = new RemoteAccessService({
+      offered: true,
       commands,
       userData,
       secrets: new FakeSecretStore(),

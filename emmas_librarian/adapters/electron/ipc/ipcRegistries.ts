@@ -92,6 +92,8 @@ function registerLibraryServices(db: DatabaseAdapter, paths: AppPaths, deps?: Ip
 
 function lanAccessFor(db: DatabaseAdapter, paths: AppPaths, commands: CommandRegistry): RemoteAccessService {
   return new RemoteAccessService({
+    // Not ready to be published; the settings section is left out of the same builds (settingsSections.ts).
+    offered: !app.isPackaged,
     commands,
     userData: paths.userData,
     secrets: new SafeStorageSecretStore(),

@@ -50,6 +50,7 @@ beforeEach(async () => {
   db = new DatabaseAdapter(':memory:');
   secrets = new FakeSecretStore();
   service = new RemoteAccessService({
+    offered: true,
     commands: new CommandRegistry(),
     userData: dir,
     secrets,

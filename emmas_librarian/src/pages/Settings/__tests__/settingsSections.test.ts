@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_SECTIONS, isSettingsSection, keysCount, sectionOf } from '../settingsSections';
+import { SETTINGS_SECTIONS, isSettingsSection, keysCount, sectionOf, settingsSectionsFor } from '../settingsSections';
 
 describe('settingsSections', () => {
   it('lists the six sections of the canvas in order, with the phone access after the backups', () => {
@@ -9,6 +9,17 @@ describe('settingsSections', () => {
       'ai',
       'backup',
       'mobile',
+      'updates',
+      'trash',
+    ]);
+  });
+
+  it('leaves only the phone access out of a published build', () => {
+    expect(settingsSectionsFor({ phoneAccess: false }).map((section) => section.id)).toEqual([
+      'appearance',
+      'keys',
+      'ai',
+      'backup',
       'updates',
       'trash',
     ]);

@@ -3,6 +3,10 @@
 O aplicativo pode servir a biblioteca para dispositivos pareados na mesma rede (issue #32, épica #27). É o lado
 do desktop do cliente mobile (#33, `docs/cliente-mobile.md`), que o próprio servidor entrega em `/`.
 
+> **Fora da versão publicada.** Enquanto o celular está em desenvolvimento, só a execução em desenvolvimento mostra
+> esta seção e liga o servidor. No aplicativo empacotado ele não liga nem com a opção salva (`offered` em
+> `RemoteAccessService`, `settingsSectionsFor` nas Configurações).
+
 ## Como ligar
 
 Configurações › Acesso pelo celular › "Permitir acesso pela rede local". Vem desligado. Ligado, o aplicativo

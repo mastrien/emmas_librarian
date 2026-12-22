@@ -33,7 +33,7 @@
   const NOTES = {
     mac: "Ainda não há versão para Mac. As versões disponíveis são para Windows e Linux.",
     mobile:
-      "No celular, abra um projeto pelo cliente web, ou baixe o instalador no computador.",
+      "Ainda não há versão para celular. Abra esta página no computador para baixar o instalador.",
   };
 
   /** @returns {{system: string, asset: object | null, label: string, note: string}} */
