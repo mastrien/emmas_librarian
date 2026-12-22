@@ -129,3 +129,11 @@ Feita no app redesenhado, em 1440x900, com um projeto de exemplo só de bases ab
 - **Sem o tooltip nativo:** `cap1-cabecalho-menu` não mostra o nome do ícone sobre "Perguntar aos projetos", porque a dica é a nativa do sistema e a captura de página não a registra.
 - **Texto ajustado em 2026-11-21** para bater com o exemplo novo: contagens e nomes (58 artigos, 25 ativos, 13 com PDF, 33 arquivados; categorias, países, artigo de exemplo do leitor, conjunto "Técnicas e métricas"; PRISMA, triagem e ordem prevista; indexação e citações do Perguntar aos projetos; auditoria 9 de 9). Os trechos ligados às cinco capturas do autor de 13/11 ficaram como estavam (busca concluída, explorar citações, baixando e relatório dos PDFs, avaliar sugestões).
 - **Dependem de decisão do autor:** as explicações de score (0,49), confiança (0,86) e da evidência fraca do ERA5 no capítulo 5 descrevem uma execução real do exemplo antigo; foram reescritas como "numa investigação anterior, de outro projeto de exemplo", e a imagem da investigação não as mostra. O trecho "A IA pode ter generalizado a partir de um artigo só" do capítulo 10 foi trocado por uma descrição da resposta nova, porque a resposta ilustrativa não tem esse problema.
+
+## Versão 1.5.0 (2026-12-22)
+
+A biblioteca do exemplo de 58 artigos ficava numa pasta temporária e não existe mais. O `.emmapcarc` do autor é o exemplo antigo, de 96 artigos, e não bate com o texto: não usar em capturas de tela cheia.
+
+- **Recortes novos, em escala 2x:** `cap1-exportar-projeto` e `cap3-criar-categorias` (só a janela) e `cap3-graficos` (cabeçalho e gráficos). O gráfico usa os seis artigos categorizados que aparecem em `cap3-aba-categorias`, com os mesmos valores.
+- **Falta refazer:** `cap3-aba-categorias` e `cap3-modelos` ainda não mostram o seletor "Tabela | Gráficos", o botão "Exportar gráficos…" nem a alça de arrastar.
+- **Fontes:** num worktree com `node_modules` por junction, o Vite recusa os arquivos de fonte e a captura sai com a fonte do sistema. Suba o Vite com `server.fs.strict: false`.
