@@ -37,6 +37,40 @@ export const defaultRecoveryBridge: RecoverySystemBridge = {
   quitApp: () => app.quit(),
 };
 
+type RecoveryAction = 'restore' | 'download' | 'copy' | 'quit';
+
+interface RecoveryPrompt {
+  message: string;
+  detail: string;
+  /** The buttons in order; the first is the default. One is 'quit', which is also what Esc does. */
+  options: { action: RecoveryAction; label: string }[];
+}
+
+const databasePrompt = (version: string, error: string): RecoveryPrompt => ({
+  message: `A atualização para a versão v${version} encontrou uma falha de validação.`,
+  detail: `Erro: ${error}\n\nSeus dados estão protegidos no snapshot pré-atualização. Escolha uma ação:`,
+  options: [
+    { action: 'restore', label: 'Restaurar Dados Anteriores (Recomendado)' },
+    { action: 'download', label: 'Baixar Versão Estável Anterior' },
+    { action: 'copy', label: 'Copiar Relatório de Erro' },
+    { action: 'quit', label: 'Sair' },
+  ],
+});
+
+// The library is fine here, so going back in time is not the first thing to offer.
+const windowPrompt = (version: string, error: string): RecoveryPrompt => ({
+  message: `A versão v${version} abriu a biblioteca, mas a janela não carregou.`,
+  detail:
+    `Erro: ${error}\n\nO problema é no programa, não nos seus dados: a biblioteca passou na verificação. Saia e abra ` +
+    'o app de novo. Se acontecer outra vez, instale a versão anterior.',
+  options: [
+    { action: 'quit', label: 'Sair' },
+    { action: 'download', label: 'Baixar Versão Anterior' },
+    { action: 'copy', label: 'Copiar Relatório de Erro' },
+    { action: 'restore', label: 'Restaurar Dados Anteriores' },
+  ],
+});
+
 /**
  * Provides emergency recovery and rollback options when post-update startup verification fails.
  *
@@ -62,37 +96,36 @@ export class RecoveryService {
     ].join('\n');
   }
 
+  /** The updated version could not open or check the library. */
   public handlePostUpdateFailure(error: string, state?: UpdateStateRecord | null): void {
-    const report = this.buildErrorReport(error, state);
-    const targetVersion = state?.targetVersion || 'recente';
-    const choice = this.promptRecoveryOptions(targetVersion, error);
-
-    this.processUserChoice(choice, report, state);
+    this.offer(databasePrompt(state?.targetVersion || 'recente', error), error, state);
   }
 
-  private promptRecoveryOptions(targetVersion: string, error: string): number {
-    return this.bridge.showMessageBoxSync({
+  /** The library opened and passed the check, but the window of the updated version did not load (#21). */
+  public handleWindowFailure(error: string, state?: UpdateStateRecord | null): void {
+    this.offer(windowPrompt(state?.targetVersion || 'recente', error), error, state);
+  }
+
+  private offer(prompt: RecoveryPrompt, error: string, state?: UpdateStateRecord | null): void {
+    const { message, detail, options } = prompt;
+    const choice = this.bridge.showMessageBoxSync({
       type: 'error',
       title: "Emma's Librarian - Erro de Atualização",
-      message: `A atualização para a versão v${targetVersion} encontrou uma falha de validação.`,
-      detail: `Erro: ${error}\n\nSeus dados estão protegidos no snapshot pré-atualização. Escolha uma ação:`,
-      buttons: [
-        'Restaurar Dados Anteriores (Recomendado)',
-        'Baixar Versão Estável Anterior',
-        'Copiar Relatório de Erro',
-        'Sair',
-      ],
+      message,
+      detail,
+      buttons: options.map(({ label }) => label),
       defaultId: 0,
-      cancelId: 3,
+      cancelId: options.findIndex(({ action }) => action === 'quit'),
     });
+    this.run(options[choice]?.action ?? 'quit', this.buildErrorReport(error, state), state);
   }
 
-  private processUserChoice(choice: number, report: string, state?: UpdateStateRecord | null): void {
-    if (choice === 0) {
+  private run(action: RecoveryAction, report: string, state?: UpdateStateRecord | null): void {
+    if (action === 'restore') {
       this.executeSnapshotRollback(state);
-    } else if (choice === 1) {
+    } else if (action === 'download') {
       this.openReleasesUrl(state?.fromVersion);
-    } else if (choice === 2) {
+    } else if (action === 'copy') {
       this.bridge.writeClipboardText(report);
       this.bridge.quitApp();
     } else {

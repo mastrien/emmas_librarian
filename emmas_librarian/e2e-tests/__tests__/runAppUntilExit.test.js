@@ -30,6 +30,12 @@ describe('runAppUntilExit', () => {
     });
   });
 
+  it('passes extra Chromium switches to the run', async () => {
+    const launcher = new FakeExecFile();
+    await run(launcher, {}, { switches: ['--host-resolver-rules=MAP localhost 127.0.0.1:9'] });
+    expect(launcher.calls[0].args.at(-1)).toBe('--host-resolver-rules=MAP localhost 127.0.0.1:9');
+  });
+
   it('runs a CLI command on the library: `cli` and its arguments after the app, with no automation mark', async () => {
     const launcher = new FakeExecFile();
     await run(launcher, {}, { cliArgs: ['projects:create', 'Tese'] });

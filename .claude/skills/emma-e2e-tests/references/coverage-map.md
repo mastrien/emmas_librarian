@@ -39,6 +39,7 @@ Update this table when you add or extend a spec.
 | `playwright_e2e.test.js` | Manual article, details, mocked search | details show authors, result row |
 | `update_recovery.spec.js` (U-01) | After an update, a library the new version cannot open: recovery box (`E2E_MOCK_RECOVERY_CHOICE=0`) restores the pre-update snapshot | both boxes reported on stdout; state `failed`/`rolledBack`; broken file kept as `pre_restore_*.db.gz`; relaunch shows the old project |
 | `update_recovery.spec.js` (U-02) | Settings → "Restaurar Dados do Snapshot Pré-Atualização" | app exits; replaced library kept (holds the newer project); relaunch shows only the snapshot's project |
+| `update_recovery.spec.js` (U-03) | After an update, the library opens but the window does not load (address mapped to a dead port): box saying the data is fine, then quit | stdout has the window text; state `failed`, no `pre_restore_*`; relaunch works and the state becomes `verified` |
 
 ## Not covered yet (candidates)
 - Mass citation (ABNT/APA list, copy) and the citation modal from the project table.
