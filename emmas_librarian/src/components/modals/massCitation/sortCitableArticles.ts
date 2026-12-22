@@ -1,13 +1,10 @@
-import { parseAuthors } from '../../../services/citationService';
+import { firstSurname } from '../../../utils/authors';
 import type { CitableArticle } from '../../../utils/cslMetadata';
 
 export type CitationSortOrder = 'author' | 'year';
 
 // Bibliographies are ordered by surname, so compare the first author's family name (literal for institutions).
-const firstAuthorSurname = (authors: string) => {
-  const [first] = parseAuthors(authors);
-  return first?.family || first?.literal || '';
-};
+const firstAuthorSurname = (authors: string) => firstSurname(authors) ?? '';
 
 const byAuthor = (a: CitableArticle, b: CitableArticle) =>
   firstAuthorSurname(a.authors).localeCompare(firstAuthorSurname(b.authors), 'pt-BR');

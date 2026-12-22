@@ -29,6 +29,59 @@ export function splitAuthorNames(authors?: string | null): string[] {
   return raw.map((name) => name.trim()).filter(Boolean);
 }
 
+export interface AuthorName {
+  family: string;
+  /** '' for a single name ("Platão") or an institution written as one word. */
+  given: string;
+}
+
+// "J.", "D.A.", "J.-P." or a lone letter.
+const SURE_INITIALS = /^(?:\p{Lu}\.?|(?:\p{Lu}\.-?){2,})$/u;
+// "PJ". Three capitals are more often a surname ("RAO").
+const TWO_CAPITALS = /^\p{Lu}{2}$/u;
+const SUFFIX = /^(?:jr\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv)$/iu;
+
+const spacedInitials = (tokens: string[]): string =>
+  tokens.map((token) => token.replace(/(\p{Lu})\.?(?=\p{Lu}|$)/gu, '$1. ').trim()).join(' ');
+
+/** Two capitals are initials after "Webster", but a surname in "WEI LI", and neither in "Robert Smith II". */
+function isInitials(word: string, words: string[]): boolean {
+  if (SURE_INITIALS.test(word)) return true;
+  return TWO_CAPITALS.test(word) && !SUFFIX.test(word) && words.some((other) => /\p{Ll}/u.test(other));
+}
+
+/** How many words at the end are the family name: two when the last is "Júnior", "Neto" and the like. */
+const familyLength = (words: string[]): number => (words.length > 2 && SUFFIX.test(words[words.length - 1]) ? 2 : 1);
+
+/**
+ * Family and given names of one author, whichever way the base wrote it: "Souza, Ana", "Ana Souza" (OpenAlex, arXiv)
+ * or "Souza A." (Scopus). An institution of several words cannot be told from a person, and is read as one.
+ *
+ * @example nameParts('Keever J.') // { family: 'Keever', given: 'J.' }
+ */
+export function nameParts(name: string): AuthorName {
+  const comma = name.indexOf(',');
+  if (comma > 0) return { family: name.slice(0, comma).trim(), given: name.slice(comma + 1).trim() };
+  const words = name.replace(/,/g, ' ').trim().split(/\s+/);
+  const lastFull = words.map((word) => isInitials(word, words)).lastIndexOf(false);
+  // "Souza A.": initials after the last full word.
+  if (lastFull >= 0 && lastFull < words.length - 1) {
+    return { family: words.slice(0, lastFull + 1).join(' '), given: spacedInitials(words.slice(lastFull + 1)) };
+  }
+  const cut = words.length - familyLength(words);
+  return { family: words.slice(cut).join(' '), given: words.slice(0, cut).join(' ') };
+}
+
+/**
+ * The family name of the first author, or null when there are no authors.
+ *
+ * @example firstSurname('Ana Souza, Bruno Lima') // 'Souza'
+ */
+export function firstSurname(authors?: string | null): string | null {
+  const [first] = splitAuthorNames(authors);
+  return first ? nameParts(first).family || null : null;
+}
+
 /**
  * The first authors and how many more, for one line under a title (boards 153 and 164); 'Autores desconhecidos'
  * when there are none.

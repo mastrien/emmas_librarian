@@ -123,6 +123,18 @@ describe('citationService', () => {
   });
 });
 
+describe('references of authors written family name first without a comma', () => {
+  it.each([
+    ['Keever J.; Parker F.', 'KEEVER, J.; PARKER, F.'],
+    ['Webster PJ', 'WEBSTER, P. J.'],
+    ['João Silva Júnior', 'SILVA JÚNIOR, João.'],
+  ])('puts the surname of %s in capitals, not the initials', (authors, start) => {
+    const text = generateCitation({ id: 1, title: 'Título', authors, year: 2020, journal: 'Revista' }, 'abnt');
+
+    expect(text.startsWith(start)).toBe(true);
+  });
+});
+
 describe('parseAuthors', () => {
   it('extracts family name when author is in "Given Family" format (semicolon list)', () => {
     const result = parseAuthors('João Silva; Maria Souza');

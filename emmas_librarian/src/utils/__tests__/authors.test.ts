@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortAuthorList, splitAuthorNames } from '../authors';
+import { firstSurname, nameParts, shortAuthorList, splitAuthorNames } from '../authors';
 
 describe('splitAuthorNames', () => {
   it.each([
@@ -23,6 +23,49 @@ describe('splitAuthorNames', () => {
     ['null', null, []],
   ])('splits %s', (_label, raw, expected) => {
     expect(splitAuthorNames(raw)).toEqual(expected);
+  });
+});
+
+describe('nameParts', () => {
+  it.each([
+    ['Souza, Ana', 'Souza', 'Ana'],
+    ['Ana Souza', 'Souza', 'Ana'],
+    ['Mary Jane Watson', 'Watson', 'Mary Jane'],
+    ['Cari M. Carpenter', 'Carpenter', 'Cari M.'],
+    // The formats of the bases that put the family name first without a comma.
+    ['Keever J.', 'Keever', 'J.'],
+    ['Almeida R', 'Almeida', 'R.'],
+    ['Webster PJ', 'Webster', 'P. J.'],
+    ['Agnolin C.A.', 'Agnolin', 'C. A.'],
+    ['Silva J. P.', 'Silva', 'J. P.'],
+    ['Dupont J.-P.', 'Dupont', 'J.-P.'],
+    ['van der Berg J.', 'van der Berg', 'J.'],
+    // Capitals that are a surname, not initials.
+    ['WEI LI', 'LI', 'WEI'],
+    ['KEEVER J.', 'KEEVER', 'J.'],
+    ['Robert Smith II', 'Smith II', 'Robert'],
+    ['M. KOTESWARA RAO', 'RAO', 'M. KOTESWARA'],
+    ['A. S. M.', 'M.', 'A. S.'],
+    // "Júnior" is not a surname on its own.
+    ['João Silva Júnior', 'Silva Júnior', 'João'],
+    ['Celso Duarte Carvalho Filho', 'Carvalho Filho', 'Celso Duarte'],
+    ['Pedro Neto', 'Neto', 'Pedro'],
+    ['Platão', 'Platão', ''],
+  ])('reads %s', (name, family, given) => {
+    expect(nameParts(name)).toEqual({ family, given });
+  });
+});
+
+describe('firstSurname', () => {
+  it.each([
+    ['Ana Souza; Bruno Lima', 'Souza'],
+    ['Casper Hansen, Christian Hansen', 'Hansen'],
+    ['Almeida, R.; Tavares, C.', 'Almeida'],
+    ['Szidarovszky, Tamas, Jono, Maho', 'Szidarovszky'],
+    ['', null],
+    [null, null],
+  ])('of %s', (authors, surname) => {
+    expect(firstSurname(authors)).toBe(surname);
   });
 });
 
