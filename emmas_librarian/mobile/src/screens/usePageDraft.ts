@@ -8,6 +8,12 @@ export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 /** Typing is copied to storage this long after the last key, so each letter does not write. */
 export const DRAFT_DELAY_MS = 400;
 
+/** The text of the last save, and what the page said when it was sent. */
+interface SentPage {
+  text: string;
+  from: string;
+}
+
 interface PageDraftInput {
   projectId: number;
   date: string;
@@ -23,7 +29,8 @@ interface PageDraftInput {
  * issue #242). Once they type, their text stays, and if the page then differs from the one they started from, the
  * bar says so. Unsaved text is also kept on the phone (a draft) and comes back when the page is opened again,
  * because Android may drop the app, or a stray tap may leave the page (Arca decision 8). Saving, or writing the page
- * back to what it was, discards the draft.
+ * back to what it was, discards the draft. Once the page shows what was saved, the field follows the page again; if
+ * some other page arrives instead, the saved text stays, as unsaved, with the warning (issue #244).
  *
  * @example const { text, status, pageChanged, unsaved, change, save } = usePageDraft(input);
  */
@@ -39,7 +46,12 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
   const [base, setBase] = useState<string | null>(restored ? kept.base : null);
   const text = typed ?? current;
   const [status, setStatus] = useState<SaveStatus>('idle');
-  const latest = useRef({ text, current, saved: null as string | null, base });
+  const [sent, setSent] = useState<SentPage | null>(null);
+  if (sent && typed === sent.text && current === sent.text) {
+    setTyped(null);
+    setBase(null);
+  }
+  const latest = useRef({ text, current, saved: null as SentPage | null, base });
   // Before the effects below, so the copy they make is of the text on screen (a ref is not written during render).
   useEffect(() => {
     latest.current.text = text;
@@ -48,7 +60,8 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
   }, [text, current, base]);
   const keep = useCallback(() => {
     const { text: now, current: page, saved, base: from } = latest.current;
-    if (now === page || now === saved) store.remove(key);
+    // What was saved needs no copy only while the page is still the one it was written over.
+    if (now === page || (now === saved?.text && page === saved.from)) store.remove(key);
     else store.write(key, { text: now, base: from ?? page });
   }, [store, key]);
   useEffect(() => {
@@ -69,17 +82,19 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
     setTyped(next);
     setBase((from) => from ?? current);
     setStatus('idle');
+    setSent(null);
   };
   const save = async () => {
     setStatus('saving');
-    const sent = text;
+    const saving = { text, from: current };
     try {
-      await writer.saveDiaryEntry(projectId, date, sent);
-      latest.current.saved = sent;
-      setBase(sent);
+      await writer.saveDiaryEntry(projectId, date, saving.text);
+      latest.current.saved = saving;
+      setSent(saving);
+      setBase(saving.text);
       onSaved();
       // Typing went on while the save was under way: what was sent is safe, the rest is still only a draft.
-      if (latest.current.text === sent) {
+      if (latest.current.text === saving.text) {
         store.remove(key);
         setStatus('saved');
       } else {
@@ -90,6 +105,11 @@ export function usePageDraft({ projectId, date, current, writer, onSaved }: Page
       setStatus('failed');
     }
   };
-  const unsaved = text !== current && status !== 'saved';
-  return { text, status, change, save, unsaved, pageChanged: typed !== null && base !== null && base !== current };
+  // "Saved" stops being true when the page becomes something else than what was sent (or, before it reloads, than
+  // what it was).
+  const moved = sent !== null && current !== sent.text && (typed === null || current !== sent.from);
+  const shown: SaveStatus = status === 'saved' && moved ? 'idle' : status;
+  const unsaved = text !== current && shown !== 'saved';
+  const pageChanged = typed !== null && base !== null && base !== current;
+  return { text, status: shown, change, save, unsaved, pageChanged };
 }
