@@ -40,6 +40,8 @@ const SURE_INITIALS = /^\p{Lu}(?:(?:\.-?|-)\p{Lu})*\.?$/u;
 // "PJ". Three capitals are more often a surname ("RAO").
 const TWO_CAPITALS = /^\p{Lu}{2}\.?$/u;
 const SUFFIX = /^(?:jr\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv)$/iu;
+// Suffixes people also carry as their only surname: "Maria C. Neto".
+const SURNAME_SUFFIX = /^(?:j[uú]nior|filho|neto|sobrinho)$/iu;
 
 /** "PJ" and "P.J." become "P. J."; "S-H" becomes "S.-H.". */
 const spacedInitials = (tokens: string[]): string =>
@@ -54,6 +56,16 @@ const spacedInitials = (tokens: string[]): string =>
 const isInitials = (word: string, words: string[]): boolean =>
   SURE_INITIALS.test(word) || (TWO_CAPITALS.test(word) && words.some((other) => /\p{Ll}/u.test(other)));
 
+/** Whether the last word follows a surname ("João Silva Júnior", "King ML Jr") instead of being one. */
+function endsInSuffix(words: string[]): boolean {
+  const last = words[words.length - 1];
+  // With two words it is the surname ("Pedro Neto") or initials ("Smith JR").
+  if (words.length < 3 || !SUFFIX.test(last)) return false;
+  // A name that opens with a particle opens with its surname, so "da Silva JR" ends in initials.
+  if (TWO_CAPITALS.test(last) && /^\p{Ll}/u.test(words[0])) return false;
+  return !(SURNAME_SUFFIX.test(last) && isInitials(words[words.length - 2], words));
+}
+
 /**
  * Family and given names of one author, whichever way the base wrote it: "Souza, Ana", "Ana Souza" (OpenAlex, arXiv)
  * or "Souza A." (Scopus). An institution of several words cannot be told from a person, and is read as one.
@@ -64,12 +76,9 @@ export function nameParts(name: string): AuthorName {
   const comma = name.indexOf(',');
   if (comma > 0) return { family: name.slice(0, comma).trim(), given: name.slice(comma + 1).trim() };
   const words = name.replace(/,/g, ' ').trim().split(/\s+/);
-  const suffix = words[words.length - 1];
-  // "João Silva Júnior", "King ML Jr": the suffix belongs to the surname. With two words it is the surname
-  // ("Pedro Neto") or initials ("Smith JR").
-  if (words.length > 2 && SUFFIX.test(suffix)) {
+  if (endsInSuffix(words)) {
     const { family, given } = nameParts(words.slice(0, -1).join(' '));
-    return { family: `${family} ${suffix}`, given };
+    return { family: `${family} ${words[words.length - 1]}`, given };
   }
   const lastFull = words.map((word) => isInitials(word, words)).lastIndexOf(false);
   // "Souza A.": initials after the last full word.

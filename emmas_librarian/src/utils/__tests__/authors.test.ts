@@ -57,6 +57,12 @@ describe('nameParts', () => {
     ['João Silva Júnior', 'Silva Júnior', 'João'],
     ['Celso Duarte Carvalho Filho', 'Carvalho Filho', 'Celso Duarte'],
     ['Pedro Neto', 'Neto', 'Pedro'],
+    // ... unless what comes before it is an initial: then it is the only surname there is.
+    ['Maria C. Neto', 'Neto', 'Maria C.'],
+    ['Brenno A D Neto', 'Neto', 'Brenno A D'],
+    ['Osmindo R P Júnior', 'Júnior', 'Osmindo R P'],
+    ['L C Sobrinho', 'Sobrinho', 'L C'],
+    ['da Silva JR', 'da Silva', 'J. R.'],
     ['Platão', 'Platão', ''],
   ])('reads %s', (name, family, given) => {
     expect(nameParts(name)).toEqual({ family, given });
