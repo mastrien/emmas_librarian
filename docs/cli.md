@@ -48,6 +48,23 @@ emmas-librarian cli export:csv -- 3 ./artigos.csv
   a linha de uso (`emmas-librarian cli diary:save -- <projectId> <date> <content> <expected>`). Os últimos
   argumentos podem ser opcionais: isso não é indicado.
 
+### Buscar artigos
+
+```bash
+emmas-librarian cli search:translateQuery --args-json='[{"type":"rule","field":"title","operator":"contains","value":"rag"}]'
+emmas-librarian cli search:preview --args-json='[3, {"arxiv":"ti:\"rag\""}, {"common":50,"perBase":{}}, "relevance", "rag"]'
+emmas-librarian cli search:savePreview -- <previewId>
+```
+
+- **Salvar exige o aplicativo aberto na mesma biblioteca.** A prévia fica na memória de quem buscou. Com o aplicativo
+  aberto, é ele; sem ele, cada comando é um processo novo e `search:savePreview` falha com `ERR_PREVIEW_NOT_FOUND`
+  (código 3).
+- O segundo argumento de `search:preview` é `{ <base>: "consulta" }`, só com as bases a consultar. Cada valor também
+  pode ser o objeto que `search:translateQuery` devolve para a base. Se a tradução dela falhou (`isValid: false`), a
+  busca inteira é recusada com o motivo: tire essa base ou escreva a consulta.
+- Um formato errado ou uma base desconhecida é recusado com `ERR_INVALID_SEARCH_QUERY` (código 3), antes de consultar
+  qualquer base.
+
 ## Opções
 
 | Opção | Efeito |

@@ -3,6 +3,7 @@ import type { CitationRequest, CitationSeed } from '../../src/types';
 import { queryTranslator } from '../services/QueryTranslator';
 import type { DatabaseAdapter } from '../database/DatabaseAdapter';
 import type { SearchOrchestrator } from '../services/SearchOrchestrator';
+import { readQueryMap } from '../services/searchQueryMap';
 import { AppError } from '../errors/AppError';
 import type { CommandRegistry } from './CommandRegistry';
 import type { SearchLimits } from '../../src/utils/searchLimits';
@@ -45,6 +46,7 @@ export function registerSearchCommands(
   db: DatabaseAdapter,
   orchestrator: SearchOrchestrator,
 ): void {
+  // Busca artigos nas bases bibliográficas da internet e mostra uma prévia; não salva nada no projeto. Para salvar, use search__savePreview com o previewId devolvido. O queryMap tem uma consulta em texto para cada base a consultar, só com as bases pedidas: { arxiv: 'ti:"rag"' }. As bases são openalex, crossref, scopus, wos, europepmc, arxiv e ieee. A consulta de cada base é o campo query que search__translateQuery devolve para ela. limits é quantos artigos pedir: { common: 50, perBase: {} }. unifiedQuery é a busca em palavras, para o histórico.
   commands.add(
     IpcChannel.SEARCH_PREVIEW,
     (
@@ -54,7 +56,7 @@ export function registerSearchCommands(
       sortBy: QuerySort,
       unifiedQuery: string,
       queryState?: string,
-    ) => orchestrator.preview(projectId, queryMap, limits, sortBy, unifiedQuery, queryState),
+    ) => orchestrator.preview(projectId, readQueryMap(queryMap), limits, sortBy, unifiedQuery, queryState),
   );
   commands.add(IpcChannel.SEARCH_SAVE_PREVIEW, (previewId: string) => orchestrator.savePreview(previewId));
   commands.add(IpcChannel.SEARCH_PEEK_CITATIONS, (seeds: CitationSeed[]) => orchestrator.peekCitations(seeds));

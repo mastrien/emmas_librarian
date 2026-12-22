@@ -9,6 +9,7 @@ import {
   type SearchBaseId,
   type SearchLimits,
 } from '../../src/utils/searchLimits';
+import { AppError } from '../errors/AppError';
 import { PendingSearchStore } from './PendingSearchStore';
 import { doiKey } from '../utils/doi';
 import { OUTSIDE_SEARCH_BASES } from '../../src/utils/outsideSearchEntries';
@@ -182,8 +183,11 @@ export class SearchOrchestrator {
   public savePreview(previewId: string): SavedSearchSummary {
     const search = this.pending.get(previewId);
     if (!search) {
-      throw new Error(
-        `Busca não encontrada para salvar. Offending value: previewId=${previewId}. Expected shape: ID de uma busca feita nesta sessão e ainda não salva nem descartada.`,
+      // The CLI without the app open is one process per command, so the preview of the call before is gone (#204).
+      throw new AppError(
+        'ERR_PREVIEW_NOT_FOUND',
+        'USER_ERROR',
+        `[ERR_PREVIEW_NOT_FOUND] Busca não encontrada para salvar. Offending value: previewId=${previewId}. Expected shape: ID de uma busca feita nesta sessão e ainda não salva nem descartada. Refaça a busca. Pela linha de comando, salvar exige o aplicativo aberto na mesma biblioteca.`,
       );
     }
     // Removed only after it is written, so a failed save can be retried from the same results.
