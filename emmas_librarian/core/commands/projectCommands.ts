@@ -46,6 +46,7 @@ export function registerSearchCommands(
   db: DatabaseAdapter,
   orchestrator: SearchOrchestrator,
 ): void {
+  // Busca artigos nas bases bibliográficas da internet e mostra uma prévia; não salva nada no projeto. Para salvar, use search__savePreview com o previewId devolvido. O queryMap tem uma consulta em texto para cada base a consultar, só com as bases pedidas: { arxiv: 'ti:"rag"' }. As bases são openalex, crossref, scopus, wos, europepmc, arxiv e ieee. A consulta de cada base é o campo query que search__translateQuery devolve para ela. limits é quantos artigos pedir: { common: 50, perBase: {} }. unifiedQuery é a busca em palavras, para o histórico.
   commands.add(
     IpcChannel.SEARCH_PREVIEW,
     (

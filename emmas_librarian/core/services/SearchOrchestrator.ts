@@ -187,7 +187,7 @@ export class SearchOrchestrator {
       throw new AppError(
         'ERR_PREVIEW_NOT_FOUND',
         'USER_ERROR',
-        `[ERR_PREVIEW_NOT_FOUND] Busca não encontrada para salvar. Offending value: previewId=${previewId}. Expected shape: ID de uma busca feita nesta sessão e ainda não salva nem descartada. No terminal, buscar e salvar em dois comandos exige o aplicativo aberto na mesma biblioteca.`,
+        `[ERR_PREVIEW_NOT_FOUND] Busca não encontrada para salvar. Offending value: previewId=${previewId}. Expected shape: ID de uma busca feita nesta sessão e ainda não salva nem descartada. Refaça a busca. Pela linha de comando, salvar exige o aplicativo aberto na mesma biblioteca.`,
       );
     }
     // Removed only after it is written, so a failed save can be retried from the same results.

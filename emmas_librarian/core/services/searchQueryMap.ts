@@ -24,7 +24,11 @@ function readQuery(base: string, value: unknown): string {
   if (!isTranslation(value)) refuse(`Consulta inválida para ${base}`, value, SHAPE);
   // The search page also stops here: searching the other bases alone would look like a complete search.
   if (value.isValid === false) {
-    refuse(`${base} não aceita esta busca: ${value.error}`, value, `outra consulta para ${base}, ou o mapa sem ela`);
+    refuse(
+      `${base} não aceita esta busca: ${value.error ?? 'sem motivo informado'}`,
+      value,
+      `outra consulta para ${base}, ou o mapa sem ela`,
+    );
   }
   return value.query;
 }

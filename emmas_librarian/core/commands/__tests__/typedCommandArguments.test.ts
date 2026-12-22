@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { openTestLibrary, type TestLibrary } from '../../harness/__tests__/support/openTestLibrary';
 
 // Regression for #27: `options` and `questions` had no declared shape, so a model had to guess it.
@@ -10,7 +10,10 @@ describe('commands whose arguments used to be untyped, over real SQLite', () => 
     const project = (await library.commands.run('projects:create', 'Revisão sobre tutoria')) as { id: number };
     projectId = project.id;
   });
-  afterEach(() => library.close());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    library.close();
+  });
 
   it('creates an enum category from a list of { name } options', async () => {
     const id = await library.commands.run('categories:createProject', projectId, 'Metodologia', 'enum', [
@@ -34,17 +37,21 @@ describe('commands whose arguments used to be untyped, over real SQLite', () => 
   });
 
   it('refuses a search query that is not text before asking any base (#204)', async () => {
+    // The library here has the real integrators: nothing may leave the machine if the refusal ever breaks.
+    const fetchBase = vi.fn().mockRejectedValue(new Error('no network in tests'));
+    vi.stubGlobal('fetch', fetchBase);
     const limits = { common: 5, perBase: {} };
     const attempt = library.commands.run('search:preview', projectId, { arxiv: { text: 'x' } }, limits, 'date', 'x');
 
     await expect(attempt).rejects.toMatchObject({ code: 'ERR_INVALID_SEARCH_QUERY', type: 'VALIDATION_ERROR' });
+    expect(fetchBase).not.toHaveBeenCalled();
   });
 
   it('says why a preview of another process cannot be saved (#204)', async () => {
     const attempt = async () => library.commands.run('search:savePreview', 'preview-of-another-run');
 
     await expect(attempt()).rejects.toMatchObject({ code: 'ERR_PREVIEW_NOT_FOUND', type: 'USER_ERROR' });
-    await expect(attempt()).rejects.toThrow('exige o aplicativo aberto');
+    await expect(attempt()).rejects.toThrow('salvar exige o aplicativo aberto');
   });
 
   it('still accepts the JSON text the interface sends', async () => {
