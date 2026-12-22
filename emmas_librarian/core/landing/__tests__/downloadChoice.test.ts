@@ -76,8 +76,8 @@ describe('chooseDownload', () => {
     expect(chooseDownload(ANDROID, ASSETS)).toMatchObject({ system: 'mobile', asset: null });
   });
 
-  it('tells a phone that there is no version for it, instead of pointing to a client nobody can open', () => {
-    expect(chooseDownload(IPHONE, ASSETS).note).toMatch(/Ainda não há versão para celular/);
+  it('tells a phone that its version is in development, instead of pointing to a client nobody can open', () => {
+    expect(chooseDownload(IPHONE, ASSETS).note).toMatch(/A versão para celular está em desenvolvimento/);
   });
 
   it('keeps no file when the release has none for that system', () => {

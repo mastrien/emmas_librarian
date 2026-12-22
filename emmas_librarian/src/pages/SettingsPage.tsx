@@ -10,8 +10,7 @@ import { AiSettings } from './Settings/components/AiSettings';
 import { BackupSettings } from './Settings/components/BackupSettings';
 import { UpdateSettings, describeSnapshotDate } from './Settings/components/UpdateSettings';
 import { TrashSettings } from './Settings/components/TrashSettings';
-import { RemoteAccessSettings } from './Settings/components/RemoteAccessSettings';
-import { PhoneSyncSettings } from './Settings/components/PhoneSyncSettings';
+import { PhoneSettings } from './Settings/components/PhoneSettings';
 import { modelSuggestions, suggestedModelFor } from './Settings/aiModelSuggestions';
 import { TYPING_DELAY_MS, useSettingsAutosave } from './Settings/useSettingsAutosave';
 import { useDialogs } from '../components/common/dialogs/DialogProvider';
@@ -401,12 +400,7 @@ export const SettingsPage: React.FC<{ section?: SettingsSection }> = ({ section:
             />
           )}
 
-          {section === 'mobile' && (
-            <>
-              <RemoteAccessSettings />
-              <PhoneSyncSettings />
-            </>
-          )}
+          {section === 'mobile' && <PhoneSettings />}
 
           {section === 'updates' && (
             <UpdateSettings

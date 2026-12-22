@@ -4,8 +4,8 @@ O aplicativo pode servir a biblioteca para dispositivos pareados na mesma rede (
 do desktop do cliente mobile (#33, `docs/cliente-mobile.md`), que o próprio servidor entrega em `/`.
 
 > **Fora da versão publicada.** Enquanto o celular está em desenvolvimento, só a execução em desenvolvimento mostra
-> esta seção e liga o servidor. No aplicativo empacotado ele não liga nem com a opção salva (`offered` em
-> `RemoteAccessService`, `settingsSectionsFor` nas Configurações).
+> os controles e liga o servidor. No aplicativo empacotado a seção só avisa que a função vem em breve (`PhoneSettings`),
+> e o servidor não liga nem com a opção salva (`offered` em `RemoteAccessService`).
 
 ## Como ligar
 
