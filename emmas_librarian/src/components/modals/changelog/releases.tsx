@@ -8,6 +8,45 @@ export interface ChangelogRelease {
 /** Release notes shown after an update, newest first. Add new releases at the top. */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    title: 'Versão 1.5.0 — Exportações e correções',
+    items: [
+      <>
+        <strong>Exportar o diário:</strong> o botão ao lado do título do Diário salva todas as páginas, ou só as de um
+        período, em Markdown, texto, PDF ou JSON.
+      </>,
+      <>
+        <strong>Exportar o projeto:</strong> o pacote <code>.emmapcarc</code> agora pergunta o que vai no arquivo. Dá
+        para deixar de fora os PDFs de acesso restrito, o diário ou as investigações, por exemplo. A opção também está
+        na Visão geral.
+      </>,
+      <>
+        <strong>Categorias:</strong> arraste para mudar a ordem, e veja um gráfico para cada categoria de sim ou não ou
+        de lista. &quot;Exportar gráficos…&quot; deixa escolher quais vão no arquivo.
+      </>,
+      <>
+        <strong>Cancelar a IA:</strong> resumo, leitura de metadados, investigação, perguntas, sugestão da triagem e
+        indexação de PDFs podem ser interrompidos enquanto rodam.
+      </>,
+      <>
+        <strong>Referências:</strong> o sobrenome sai certo para autores como &quot;Keever J.&quot; e &quot;João Silva
+        Júnior&quot;, que antes saíam com a inicial ou o &quot;Júnior&quot; no lugar do sobrenome. Em ABNT, trabalhos de
+        evento, DOI, endereços e páginas seguem a NBR 6023:2018. Vale gerar de novo as referências que você já copiou.
+      </>,
+      <>
+        <strong>Diário e triagem:</strong> abrir uma página do diário não a modifica mais, e os atalhos A, E e R da
+        lista &quot;Sem decisão&quot; só decidem o artigo que está sob o mouse.
+      </>,
+      <>
+        <strong>Atualizações:</strong> se a janela de uma versão nova não carregar, o programa avisa e oferece a versão
+        anterior, em vez de parecer que não abre.
+      </>,
+      <>
+        <strong>Linha de comando:</strong> o programa também roda comandos da biblioteca pelo terminal, sem abrir a
+        janela. É para quem programa; a documentação está no repositório.
+      </>,
+    ],
+  },
+  {
     title: 'Versão 1.4.0 — Visual novo',
     items: [
       <>
