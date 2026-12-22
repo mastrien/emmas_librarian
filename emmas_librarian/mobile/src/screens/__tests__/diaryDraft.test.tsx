@@ -241,6 +241,100 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/^Rascunho não salvo$/);
   });
 
+  const saveTyped = async (text: string) => {
+    type(text);
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  };
+  const box = () => screen.getByRole('textbox', { name: 'Página de hoje' });
+
+  it('follows a newer page again once the saved one is on screen, and stops saying saved (issue #244)', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('o que salvei');
+    shown.rerender(editor(reader, store, 'o que salvei'));
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo no computador.');
+
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    expect(box()).toHaveValue('nova do computador');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+  });
+
+  it('warns about nothing when the person writes on top of the newer page it is following', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('o que salvei');
+    shown.rerender(editor(reader, store, 'o que salvei'));
+    shown.rerender(editor(reader, store, 'nova do computador'));
+
+    type('nova do computador, e mais');
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Rascunho não salvo$/);
+  });
+
+  it('keeps as a draft the saved text typed again after the page went back to the old one', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('recusado');
+    shown.rerender(editor(reader, store, 'recusado'));
+    shown.rerender(editor(reader, store, 'velha'));
+
+    type('recusado');
+    pause();
+
+    expect(store.read(KEY)).toEqual({ text: 'recusado', base: 'velha' });
+  });
+
+  it('stops saying saved when the page goes back to the old text, as when the computer rejects it', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('recusado');
+    shown.rerender(editor(reader, store, 'recusado'));
+
+    shown.rerender(editor(reader, store, 'velha'));
+
+    expect(box()).toHaveValue('velha');
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+  });
+
+  it('keeps the saved text and warns when another page arrives before the saved one (issue #244)', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('o que salvei');
+
+    shown.rerender(editor(reader, store, 'nova do computador'));
+    expect(box()).toHaveValue('o que salvei');
+    expect(screen.getByRole('status')).toHaveTextContent('a página mudou desde que você escreveu');
+    shown.unmount();
+
+    expect(store.read(KEY)).toEqual({ text: 'o que salvei', base: 'o que salvei' });
+  });
+
+  it('keeps what was typed back to the old text while a second save is under way', async () => {
+    const reader = new FakeProjectReader();
+    const store = new MemoryDraftStore();
+    const shown = render(editor(reader, store, 'velha'));
+    await saveTyped('um');
+    shown.rerender(editor(reader, store, 'um'));
+    let finish: () => void = () => undefined;
+    reader.writer!.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
+    await saveTyped('um dois');
+
+    type('um');
+    await act(async () => finish());
+    shown.rerender(editor(reader, store, 'um dois'));
+
+    expect(box()).toHaveValue('um');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
+  });
+
   it('warns when the page changed elsewhere after the draft was written', () => {
     const store = new MemoryDraftStore();
     store.write(KEY, { text: 'Meu rascunho', base: 'Texto antigo' });

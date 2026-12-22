@@ -31,6 +31,17 @@ describe('HistoryRepository', () => {
     vi.restoreAllMocks();
   });
 
+  describe('Diary page identity', () => {
+    it('updates the same row when a page is saved again, so sync sees an edit and not a second page', () => {
+      repo.saveDiaryEntry(projectId, '2026-11-21', 'primeiro');
+      const id = repo.getDiaryEntry(projectId, '2026-11-21')!.id;
+
+      repo.saveDiaryEntry(projectId, '2026-11-21', 'segundo');
+
+      expect(repo.getDiaryEntry(projectId, '2026-11-21')).toMatchObject({ id, content: 'segundo' });
+    });
+  });
+
   describe('Search History', () => {
     it('should save and get search history', () => {
       const id = repo.saveSearchHistory(
