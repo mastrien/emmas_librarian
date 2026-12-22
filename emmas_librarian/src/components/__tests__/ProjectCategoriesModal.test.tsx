@@ -170,7 +170,7 @@ describe('ProjectCategoriesModal', () => {
     const onClose = vi.fn();
     render(<ProjectCategoriesModal isOpen={true} projectId={1} onClose={onClose} />);
 
-    expect(await screen.findByText('Viram colunas na aba Categorias e perguntas na investigação')).toBeInTheDocument();
+    expect(await screen.findByText('Viram colunas na aba Categorias e campos no leitor')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
 
     expect(onClose).toHaveBeenCalledOnce();

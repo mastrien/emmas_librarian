@@ -152,7 +152,7 @@ export const ProjectCategoriesModal: React.FC<ProjectCategoriesModalProps> = ({ 
     <Modal
       label="Categorias do Projeto"
       title="Categorias"
-      description="Viram colunas na aba Categorias e perguntas na investigação"
+      description="Viram colunas na aba Categorias e campos no leitor"
       onClose={onClose}
       width={CATEGORIES_MODAL_WIDTH}
     >
