@@ -100,6 +100,28 @@ describe('the computer and the phone both writing the same new day before a sync
   });
 });
 
+describe('a page the computer made, gave the phone’s identity and deleted, all between two syncs (#252 review)', () => {
+  it('goes away on the phone, and what the phone writes next on that day stays on both', async () => {
+    const phone = await pairedPhone();
+    await phone.syncNow();
+    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'escrito no celular');
+    await phone.syncNow();
+    diary.saveDiaryEntry(1, DATE, '');
+    desktop.applyAllPending();
+    diary.deleteDiaryEntry(1, DATE);
+
+    await phone.syncNow();
+    expect(await pagesOn(phone)).toEqual([]);
+
+    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'celular de novo');
+    await phone.syncNow();
+    desktop.applyAllPending();
+    await phone.syncNow();
+    expect(await pagesOn(phone)).toEqual(['celular de novo']);
+    expect(diary.getDiaryEntry(1, DATE)?.content).toBe('celular de novo');
+  });
+});
+
 describe('a page the computer deleted while the phone was editing it', () => {
   it.each(['applied', 'refused'])('is told to the phone, and does not come back there, when %s', async (decision) => {
     diary.saveDiaryEntry(1, DATE, 'velha');

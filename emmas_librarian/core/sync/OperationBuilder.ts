@@ -5,8 +5,8 @@ import type { RowExporter } from './RowExporter';
 
 /**
  * Turns the raw change log into the operations to send. Several changes to one row become one operation that
- * carries the row as it is now, and a row created and deleted inside the same batch is never sent (the phone
- * never knew it).
+ * carries the row as it is now. A row created and deleted inside the same batch is still sent as a delete: the phone
+ * may know it, when the computer's diary page took the uuid of the phone's in between (#250), and ignores it if not.
  *
  * Usage:
  *   const ops = new OperationBuilder(log, exporter, deviceId).build(log.readSince(ackedSeq));
@@ -30,7 +30,6 @@ export class OperationBuilder {
   private operationFor(group: CapturedChange[]): SyncOperation | null {
     const first = group[0];
     const last = group[group.length - 1];
-    if (last.kind === 'delete' && first.kind === 'insert') return null;
     const kind: ChangeKind = last.kind === 'delete' ? 'delete' : first.kind === 'insert' ? 'insert' : 'update';
     const localId = this.log.localIdOf(last.entity, last.uuid);
     const fields = kind === 'delete' || localId === undefined ? null : this.exporter.exportRow(last.entity, localId);

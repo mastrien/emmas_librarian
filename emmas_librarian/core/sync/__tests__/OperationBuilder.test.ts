@@ -93,10 +93,10 @@ describe('OperationBuilder', () => {
     expect(builder.build(log.readSince(mark))).toMatchObject([{ kind: 'delete', uuid, fields: null }]);
   });
 
-  it('sends nothing for a row created and deleted inside the same batch', () => {
+  it('sends only the delete of a row created and deleted inside the same batch, which the phone may know', () => {
     const project = addProject('Fleeting');
     db.prepare('DELETE FROM projects WHERE id = ?').run(project);
-    expect(builder.build(log.readSince(0))).toEqual([]);
+    expect(builder.build(log.readSince(0))).toMatchObject([{ entity: 'projects', kind: 'delete', fields: null }]);
   });
 
   it('gives every operation its own opId, so a retry can be recognised', () => {
