@@ -20,7 +20,7 @@ const SyncBody: React.FC<{ onScan?: () => Promise<string> }> = ({ onScan }) => {
   return (
     <>
       <StandingCard status={status} problem={problem} onSync={sync} />
-      <UndoneCard changes={workspace.undoneList()} onDismiss={() => workspace.dismissUndone()} />
+      <UndoneCard changes={workspace.undoneList()} onDismiss={(ids) => workspace.dismissUndone(ids)} />
       <PendingCard changes={workspace.pendingList()} />
       <PairingCard workspace={workspace} code={status.verificationCode} />
     </>

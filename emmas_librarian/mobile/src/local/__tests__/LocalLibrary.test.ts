@@ -288,7 +288,7 @@ describe('what was undone (Arca 453)', () => {
     library.undo([], () => [notice('b')]);
     expect(library.state.undone).toMatchObject([{ id: 'a' }, { id: 'b' }]);
 
-    library.dismissUndone();
-    expect(library.state.undone).toEqual([]);
+    library.dismissUndone(['a']);
+    expect(library.state.undone).toMatchObject([{ id: 'b' }]);
   });
 });

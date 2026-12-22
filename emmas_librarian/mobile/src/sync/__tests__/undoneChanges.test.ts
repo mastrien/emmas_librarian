@@ -46,6 +46,8 @@ async function decide(refused: number[]): Promise<void> {
 
 const told = () => phone.undoneList().map(({ sign, label, text, why }) => [`${sign} ${label}`, text, why]);
 
+const dismissAll = () => phone.dismissUndone(phone.undoneList().map((change) => change.id));
+
 const pages = () => phone.library.rows('project_diary').map((row) => row.content);
 
 describe('a marked passage with a note', () => {
@@ -69,6 +71,20 @@ describe('a marked passage with a note', () => {
 
     expect(told()).toEqual([['+ Anotação nova · Oliveira 2022', 'minha nota', 'refused']]);
     expect(phone.library.rows('highlights')).toHaveLength(1);
+  });
+
+  it('says nothing of the pointer when it is decided after the computer deleted the mark', async () => {
+    const [mark, note] = desktop.store.listPending().map((change) => change.operation.opId);
+    desktop.store.apply([mark, note]);
+    desktop.run('UPDATE annotations SET highlight_id = NULL');
+    desktop.run('DELETE FROM highlights');
+    await phone.syncNow();
+    expect(phone.library.rows('highlights')).toEqual([]);
+
+    await decide([0]);
+
+    expect(phone.status().pendingChanges).toBe(0);
+    expect(told()).toEqual([]);
   });
 
   it('says the mark was refused when only it was, though its pointer merely did not fit', async () => {
@@ -100,7 +116,7 @@ describe('a new diary page', () => {
 
     expect(pages()).toEqual([]);
     expect(told()).toEqual([[`+ ${PAGE}`, 'um dois três', 'refused']]);
-    phone.dismissUndone();
+    dismissAll();
     await phone.syncNow();
     await decide([]);
     expect(phone.status().pendingChanges).toBe(0);
@@ -154,7 +170,7 @@ describe('edits of a page of the computer', () => {
     const other = desktop.store.listPending().find((change) => change.operation.kind === 'insert')!;
     desktop.store.reject([other.operation.opId]);
     await phone.syncNow();
-    phone.dismissUndone();
+    dismissAll();
     diary.deleteDiaryEntry(1, DATE);
     await phone.syncNow();
     expect(pages()).toEqual([]);
@@ -174,11 +190,25 @@ describe('edits of a page of the computer', () => {
     await phone.syncNow();
     expect(told()).toEqual([[`~ ${PAGE}`, 'um dois', 'refused']]);
 
-    phone.dismissUndone();
+    dismissAll();
     await decide([0]);
 
     expect(phone.status().pendingChanges).toBe(0);
     expect(told()).toEqual([]);
+  });
+
+  it('are told again when an older text came back and was lost with the page', async () => {
+    desktop.store.reject([desktop.store.listPending()[1].operation.opId]);
+    await phone.syncNow();
+    expect(pages()).toEqual(['um']);
+    expect(told()).toEqual([[`~ ${PAGE}`, 'um dois', 'refused']]);
+    dismissAll();
+    diary.deleteDiaryEntry(1, DATE);
+    await phone.syncNow();
+
+    await decide([0]);
+
+    expect(told()).toEqual([[`~ ${PAGE}`, 'um', 'refused']]);
   });
 
   it('are told as not fitting when the computer deleted the page meanwhile', async () => {

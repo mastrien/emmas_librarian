@@ -15,6 +15,8 @@ const TEXT_COLUMN: { [entity in SyncedEntity]?: string } = {
 /** Pointers the app keeps between a mark and its note; the person never wrote them. */
 const INTERNAL_COLUMNS = ['annotation_id', 'highlight_id'];
 
+const isVisible = (column: string): boolean => !INTERNAL_COLUMNS.includes(column);
+
 type Fields = OutboxEntry['operation']['fields'] | LocalRow | undefined;
 
 function textIn(entity: SyncedEntity, fields: Fields): string | null {
@@ -24,9 +26,7 @@ function textIn(entity: SyncedEntity, fields: Fields): string | null {
 }
 
 const differs = (before: LocalRow, after: LocalRow): boolean =>
-  Object.keys({ ...before, ...after }).some(
-    (column) => !INTERNAL_COLUMNS.includes(column) && before[column] !== after[column],
-  );
+  Object.keys({ ...before, ...after }).some((column) => isVisible(column) && before[column] !== after[column]);
 
 /** One row with refused changes: every change of it that was waiting, and how it stood before the undoing. */
 interface WatchedRow {
@@ -56,12 +56,13 @@ function watchRow(library: LocalLibrary, entries: OutboxEntry[], decided: Decide
 }
 
 /** Whether the person lost something they can see; a change overtaken by a later one that stands did not. */
-function lostSomething({ entries, before }: WatchedRow, after: LocalRow | undefined): boolean {
+function lostSomething({ entries, refused, before }: WatchedRow, after: LocalRow | undefined): boolean {
   if (before && after) return differs(before, after);
   if (before || after) return true;
   // Gone before and after: the computer deleted it with their text in it, unless they deleted it themselves or
   // were already told, when another change of the same row was decided.
-  return !entries.some((entry) => entry.told || entry.operation.kind === 'delete');
+  if (entries.some((entry) => entry.told || entry.operation.kind === 'delete')) return false;
+  return refused.some(({ operation }) => Object.keys(operation.fields ?? {}).some(isVisible));
 }
 
 /** The last text the person wrote in the row, also in a change that still waits, unless the row still says it. */

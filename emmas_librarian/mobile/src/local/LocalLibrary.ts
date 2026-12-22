@@ -164,9 +164,9 @@ export class LocalLibrary {
     this.settle(opIds);
   }
 
-  /** The person has seen what was undone. */
-  public dismissUndone(): void {
-    this.state.undone = [];
+  /** The person has seen these; one a running sync added meanwhile stays, for they have not seen it. */
+  public dismissUndone(ids: string[]): void {
+    this.state.undone = (this.state.undone ?? []).filter((change) => !ids.includes(change.id));
     this.onChange();
   }
 

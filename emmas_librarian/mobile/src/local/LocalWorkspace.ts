@@ -164,8 +164,10 @@ export class LocalWorkspace {
     return this.library.state.undone ?? [];
   }
 
-  public dismissUndone(): void {
-    this.library.dismissUndone();
+  /** Forgets the ones on screen, and redraws at once, also while a sync runs. */
+  public dismissUndone(ids: string[]): void {
+    this.library.dismissUndone(ids);
+    this.changed();
   }
 
   /** What unpairing would throw away, to show before asking. */

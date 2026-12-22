@@ -12,9 +12,12 @@ const WHY: { [why in UndoneChange['why']]: string } = {
 /**
  * What the computer did not take and the phone undid, with the text the person wrote, until they put it away.
  *
- * @example <UndoneCard changes={workspace.undoneList()} onDismiss={() => workspace.dismissUndone()} />
+ * @example <UndoneCard changes={workspace.undoneList()} onDismiss={(ids) => workspace.dismissUndone(ids)} />
  */
-export const UndoneCard: React.FC<{ changes: UndoneChange[]; onDismiss: () => void }> = ({ changes, onDismiss }) => {
+export const UndoneCard: React.FC<{ changes: UndoneChange[]; onDismiss: (ids: string[]) => void }> = ({
+  changes,
+  onDismiss,
+}) => {
   if (changes.length === 0) return null;
   return (
     <section className="m-card" aria-labelledby="undone-title">
@@ -32,7 +35,7 @@ export const UndoneCard: React.FC<{ changes: UndoneChange[]; onDismiss: () => vo
       {changes.some((change) => change.text) && (
         <p className="m-small">Para aproveitar um texto, toque e segure nele e copie antes de limpar a lista.</p>
       )}
-      <button className="m-button m-button--wide" onClick={onDismiss}>
+      <button className="m-button m-button--wide" onClick={() => onDismiss(changes.map((change) => change.id))}>
         Limpar a lista
       </button>
     </section>
