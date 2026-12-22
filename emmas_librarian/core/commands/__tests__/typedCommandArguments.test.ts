@@ -33,6 +33,20 @@ describe('commands whose arguments used to be untyped, over real SQLite', () => 
     expect(JSON.parse(created.questions)).toEqual(['Qual o método?', 'Qual a amostra?']);
   });
 
+  it('refuses a search query that is not text before asking any base (#204)', async () => {
+    const limits = { common: 5, perBase: {} };
+    const attempt = library.commands.run('search:preview', projectId, { arxiv: { text: 'x' } }, limits, 'date', 'x');
+
+    await expect(attempt).rejects.toMatchObject({ code: 'ERR_INVALID_SEARCH_QUERY', type: 'VALIDATION_ERROR' });
+  });
+
+  it('says why a preview of another process cannot be saved (#204)', async () => {
+    const attempt = async () => library.commands.run('search:savePreview', 'preview-of-another-run');
+
+    await expect(attempt()).rejects.toMatchObject({ code: 'ERR_PREVIEW_NOT_FOUND', type: 'USER_ERROR' });
+    await expect(attempt()).rejects.toThrow('exige o aplicativo aberto');
+  });
+
   it('still accepts the JSON text the interface sends', async () => {
     const created = (await library.commands.run('questionSets:create', {
       project_id: null,

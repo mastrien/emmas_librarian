@@ -3,6 +3,7 @@ import type { CitationRequest, CitationSeed } from '../../src/types';
 import { queryTranslator } from '../services/QueryTranslator';
 import type { DatabaseAdapter } from '../database/DatabaseAdapter';
 import type { SearchOrchestrator } from '../services/SearchOrchestrator';
+import { readQueryMap } from '../services/searchQueryMap';
 import { AppError } from '../errors/AppError';
 import type { CommandRegistry } from './CommandRegistry';
 import type { SearchLimits } from '../../src/utils/searchLimits';
@@ -54,7 +55,7 @@ export function registerSearchCommands(
       sortBy: QuerySort,
       unifiedQuery: string,
       queryState?: string,
-    ) => orchestrator.preview(projectId, queryMap, limits, sortBy, unifiedQuery, queryState),
+    ) => orchestrator.preview(projectId, readQueryMap(queryMap), limits, sortBy, unifiedQuery, queryState),
   );
   commands.add(IpcChannel.SEARCH_SAVE_PREVIEW, (previewId: string) => orchestrator.savePreview(previewId));
   commands.add(IpcChannel.SEARCH_PEEK_CITATIONS, (seeds: CitationSeed[]) => orchestrator.peekCitations(seeds));
