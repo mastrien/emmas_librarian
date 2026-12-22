@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HistoryRepository } from '../../../../core/database/HistoryRepository';
 import { LocalWorkspace } from '../../local/LocalWorkspace';
+import { isDiaryConflict } from '../../reader/diaryConflict';
 import { MemoryWorkspaceStorage } from '../../local/__tests__/fakes/MemoryWorkspaceStorage';
 import { DesktopFixture } from './support/DesktopFixture';
 
@@ -84,5 +85,54 @@ describe('the computer and the phone both writing the same new day before a sync
     await phone.syncNow();
 
     expect(await pagesOn(phone)).toEqual(['escrito no computador']);
+  });
+
+  it('holds one page once the phone’s is accepted, so deleting it on the computer leaves none', async () => {
+    const phone = await bothWrite();
+    desktop.applyAllPending();
+    await phone.syncNow();
+    expect(await pagesOn(phone)).toEqual(['escrito no celular']);
+
+    diary.deleteDiaryEntry(1, DATE);
+    await phone.syncNow();
+
+    expect(await pagesOn(phone)).toEqual([]);
+  });
+});
+
+describe('a page the computer deleted while the phone was editing it', () => {
+  it.each(['applied', 'refused'])('is told to the phone, and does not come back there, when %s', async (decision) => {
+    diary.saveDiaryEntry(1, DATE, 'velha');
+    const phone = await pairedPhone();
+    await phone.syncNow();
+    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'editada no celular');
+    await phone.syncNow();
+    diary.deleteDiaryEntry(1, DATE);
+    await phone.syncNow();
+
+    if (decision === 'applied') desktop.applyAllPending();
+    else desktop.store.reject(desktop.store.listPending().map((change) => change.operation.opId));
+    const report = await phone.syncNow();
+
+    expect(report).toMatchObject({ applied: 0, undone: 1 });
+    expect(await pagesOn(phone)).toEqual([]);
+  });
+});
+
+describe('saving on the phone over a page it has not seen', () => {
+  it('is refused, and leaves the page of the computer', async () => {
+    diary.saveDiaryEntry(1, DATE, 'velha');
+    const phone = await pairedPhone();
+    await phone.syncNow();
+    diary.saveDiaryEntry(1, DATE, 'nova do computador');
+    await phone.syncNow();
+
+    const refused = await phone.reader
+      .writer!.saveDiaryEntry(1, DATE, 'velha e do celular', 'velha')
+      .catch((error: unknown) => error);
+
+    expect(isDiaryConflict(refused)).toBe(true);
+    expect(await pagesOn(phone)).toEqual(['nova do computador']);
+    expect(phone.status().pendingChanges).toBe(0);
   });
 });

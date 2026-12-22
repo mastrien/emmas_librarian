@@ -12,12 +12,14 @@ import { ProjectSyncService } from '../../../../core/database/ProjectSyncService
 import { seedFullProject } from '../../../../core/database/__tests__/support/fullProjectFixture';
 import { buildLibraryCommands } from '../../../../core/commands/libraryCommands';
 import type { CommandRegistry } from '../../../../core/commands/CommandRegistry';
+import { shellFailureFrom } from '../../../../core/errors/shellFailureFrom';
 import { appPathsIn } from '../../../../core/ports/AppPaths';
 import { FakeAppRuntime } from '../../../../core/ports/__tests__/fakes/FakeAppRuntime';
 import { authorizeRemoteCommand } from '../../../../core/remote/remoteAccessPolicy';
 import { ArchiveProjectReader } from '../ArchiveProjectReader';
 import { bytesSource } from '../zipFile';
 import { DesktopError, HttpProjectReader, type DesktopTransport } from '../HttpProjectReader';
+import { isDiaryConflict } from '../diaryConflict';
 import type { ProjectReader } from '../ProjectReader';
 
 /** The desktop without the network: runs what a paired device may run, and refuses the rest as the server does. */
@@ -28,13 +30,18 @@ class PairedDeviceTransport implements DesktopTransport {
 
   async run(channel: string, given: unknown[] = []): Promise<unknown> {
     this.ran.push(channel);
-    const { command, args } = authorizeRemoteCommand(this.commands, { kind: 'device', deviceId: 'd1' }, channel, given);
+    const { command, args } = authorizeRemoteCommand(
+      this.commands,
+      { kind: 'device', deviceId: 'd1' },
+      channel,
+      JSON.parse(JSON.stringify(given)) as unknown[],
+    );
     try {
       // Through JSON, like the wire: what does not survive it would not reach the phone either.
       return JSON.parse(JSON.stringify((await command.run(...(args as never[]))) ?? null));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new DesktopError(/^\[(ERR_[A-Z_]+)\]/.exec(message)?.[1] ?? 'ERR_INTERNAL', message, 400);
+      const { code, message } = shellFailureFrom(error);
+      throw new DesktopError(code, message, 400);
     }
   }
 
@@ -44,8 +51,8 @@ class PairedDeviceTransport implements DesktopTransport {
     try {
       return new Uint8Array((await command.run(...(args as never[]))) as Buffer);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new DesktopError(/^\[(ERR_[A-Z_]+)\]/.exec(message)?.[1] ?? 'ERR_INTERNAL', message, 400);
+      const { code, message } = shellFailureFrom(error);
+      throw new DesktopError(code, message, 400);
     }
   }
 }
@@ -193,6 +200,22 @@ describe('HttpProjectReader writes, on the real library', () => {
     await overHttp.writer.saveDiaryEntry(projectId, '2026-11-14', 'Do celular.');
 
     expect(db.getDiaryEntry(projectId, '2026-11-14')?.content).toBe('Do celular.');
+  });
+
+  it('refuses to save over a page that changed on the desktop since it was read, in a way the screens recognize', async () => {
+    db.saveDiaryEntry(projectId, '2026-11-15', 'do computador');
+
+    const refused = await overHttp.writer
+      .saveDiaryEntry(projectId, '2026-11-15', 'Do celular.', 'o que o celular viu')
+      .catch((error: unknown) => error);
+
+    expect(isDiaryConflict(refused)).toBe(true);
+    expect(db.getDiaryEntry(projectId, '2026-11-15')?.content).toBe('do computador');
+    await overHttp.writer.saveDiaryEntry(projectId, '2026-11-15', 'Do celular.', 'do computador');
+    expect(db.getDiaryEntry(projectId, '2026-11-15')?.content).toBe('Do celular.');
+
+    await overHttp.writer.saveDiaryEntry(projectId, '2026-11-15', 'Sem conferir.');
+    expect(db.getDiaryEntry(projectId, '2026-11-15')?.content).toBe('Sem conferir.');
   });
 
   it('adds a quick access link and marks it opened', async () => {

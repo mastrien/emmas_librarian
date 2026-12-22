@@ -120,6 +120,27 @@ export class LocalLibrary {
 
   /** The computer applied these: nothing to undo, nothing more to send. */
   public confirm(opIds: string[]): void {
+    for (const { operation } of this.state.outbox) {
+      if (opIds.includes(operation.opId)) this.dropPagesReplacedBy(operation);
+    }
+    this.settle(opIds);
+  }
+
+  /**
+   * When both devices wrote the same new day, the phone holds two pages. Accepting the phone's makes the computer
+   * call its own page by the phone's uuid, and nothing would ever say the other uuid is gone (#250). Only for a new
+   * page: an accepted edit says nothing about another page of that day still waiting for its own answer.
+   */
+  private dropPagesReplacedBy(operation: SyncOperation): void {
+    if (operation.kind !== 'insert') return;
+    const accepted = this.find('project_diary', operation.uuid);
+    if (!accepted) return;
+    this.state.rows.project_diary = this.state.rows.project_diary.filter(
+      (row) => row === accepted || row.project_id !== accepted.project_id || row.entry_date !== accepted.entry_date,
+    );
+  }
+
+  private settle(opIds: string[]): void {
     this.state.outbox = this.state.outbox.filter((entry) => !opIds.includes(entry.operation.opId));
     this.state.processed.push(...opIds);
     this.onChange();
@@ -129,7 +150,7 @@ export class LocalLibrary {
   public undo(opIds: string[]): void {
     const chosen = this.state.outbox.filter((entry) => opIds.includes(entry.operation.opId)).reverse();
     for (const entry of chosen) this.revert(entry);
-    this.confirm(opIds);
+    this.settle(opIds);
   }
 
   /** The decisions already processed, handed over once to be told to the computer. */
@@ -212,6 +233,8 @@ export class LocalLibrary {
       return;
     }
     const current = this.find(step.entity, step.row.uuid);
+    // An edit of a row that is gone since (the computer deleted it) has nothing to go back to.
+    if (!current && operation.kind === 'update') return;
     if (!current) this.state.rows[step.entity].push({ ...step.row });
     else if (operation.kind === 'update') revertColumns(current, step.row, operation.fields ?? {});
     else Object.assign(current, step.row);

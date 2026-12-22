@@ -14,7 +14,11 @@ import type {
  * Only a library reached through the desktop has one; a file opened on the phone is read-only.
  */
 export interface ProjectWriter {
-  saveDiaryEntry(projectId: number, date: string, content: string): Promise<void>;
+  /**
+   * `expected` is what the page said when it was last seen here ('' for a page that did not exist).
+   * @throws an error `isDiaryConflict` recognizes, when the page says something else by now; nothing is written
+   */
+  saveDiaryEntry(projectId: number, date: string, content: string, expected?: string): Promise<void>;
   addQuickLink(projectId: number, title: string, url: string): Promise<void>;
   markDocumentOpened(documentId: number): Promise<void>;
   /** `value` is the text of a text category, or the chosen option ids joined by commas; null clears it. */
