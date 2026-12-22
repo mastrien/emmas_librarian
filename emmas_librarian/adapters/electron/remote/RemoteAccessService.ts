@@ -27,6 +27,8 @@ export interface RemoteAccessSettings {
 }
 
 export interface RemoteAccessHost {
+  /** False in a published build while the phone access is in development: the server never starts, whatever was saved. */
+  offered: boolean;
   commands: CommandRegistry;
   userData: string;
   secrets: SecretStore;
@@ -94,7 +96,7 @@ export class RemoteAccessService {
   }
 
   private isEnabled(): boolean {
-    return this.host.settings.getSetting(ENABLED_KEY) === 'true';
+    return this.host.offered && this.host.settings.getSetting(ENABLED_KEY) === 'true';
   }
 
   status(): RemoteAccessStatus {

@@ -92,6 +92,8 @@ function registerLibraryServices(db: DatabaseAdapter, paths: AppPaths, deps?: Ip
 
 function lanAccessFor(db: DatabaseAdapter, paths: AppPaths, commands: CommandRegistry): RemoteAccessService {
   return new RemoteAccessService({
+    // Not ready to be published; the settings section only announces it in the same builds (PhoneSettings.tsx).
+    offered: !app.isPackaged,
     commands,
     userData: paths.userData,
     secrets: new SafeStorageSecretStore(),

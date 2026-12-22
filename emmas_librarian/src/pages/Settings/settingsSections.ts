@@ -15,7 +15,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
   { id: 'ai', label: 'Inteligência artificial', subtitle: 'Quem responde cada tarefa e com quais chaves' },
   { id: 'backup', label: 'Backup e segurança', subtitle: 'Cópias da biblioteca e como restaurá-las' },
   // Not on the canvas of board 170: added with the LAN server (#32).
-  { id: 'mobile', label: 'Acesso pelo celular', subtitle: 'Ler a biblioteca no celular pela rede local' },
+  { id: 'mobile', label: 'Acesso pelo celular', subtitle: 'Usar a biblioteca também no celular' },
   { id: 'updates', label: 'Atualizações', subtitle: 'A versão instalada e as novas' },
   { id: 'trash', label: 'Lixeira', subtitle: 'O que foi apagado e ainda pode voltar' },
 ];
