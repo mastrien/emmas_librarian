@@ -100,11 +100,14 @@ export class HistoryRepository {
         `A página de ${entryDate} foi alterada em outro lugar desde que foi aberta.`,
       );
     }
+    // Not INSERT OR REPLACE: that drops the old row without firing its delete trigger and makes a new one, so a paired
+    // phone received a second page for the same day and what it then wrote was lost (#249 review).
     this.db
       .prepare(
         `
-      INSERT OR REPLACE INTO project_diary (project_id, entry_date, content)
+      INSERT INTO project_diary (project_id, entry_date, content)
       VALUES (?, ?, ?)
+      ON CONFLICT(project_id, entry_date) DO UPDATE SET content = excluded.content
     `,
       )
       .run(projectId, entryDate, content);
