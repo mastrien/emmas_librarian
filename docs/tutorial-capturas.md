@@ -135,5 +135,6 @@ Feita no app redesenhado, em 1440x900, com um projeto de exemplo só de bases ab
 A biblioteca do exemplo de 58 artigos ficava numa pasta temporária e não existe mais. O `.emmapcarc` do autor é o exemplo antigo, de 96 artigos, e não bate com o texto: não usar em capturas de tela cheia.
 
 - **Recortes novos, em escala 2x:** `cap1-exportar-projeto` e `cap3-criar-categorias` (só a janela) e `cap3-graficos` (cabeçalho e gráficos). O gráfico usa os seis artigos categorizados que aparecem em `cap3-aba-categorias`, com os mesmos valores.
-- **Falta refazer:** `cap3-aba-categorias` e `cap3-modelos` ainda não mostram o seletor "Tabela | Gráficos", o botão "Exportar gráficos…" nem a alça de arrastar.
+- **Falta refazer:** `cap3-aba-categorias` e `cap3-modelos` ainda não mostram o seletor "Tabela | Gráficos", o botão "Exportar gráficos…" nem a alça de arrastar. `cap3-modelos` também mostra o subtítulo antigo da janela Categorias.
+- **Capítulo 11:** `cap11-diario` e `cap11-versoes` (1440x900) usam um projeto descartável com trechos da página do autor de 27 de maio, sem a parte que cita pessoas. Não tirar essas capturas da biblioteca real.
 - **Fontes:** num worktree com `node_modules` por junction, o Vite recusa os arquivos de fonte e a captura sai com a fonte do sistema. Suba o Vite com `server.fs.strict: false`.
