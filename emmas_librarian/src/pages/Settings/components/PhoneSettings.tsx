@@ -5,11 +5,16 @@ import { RemoteAccessSettings } from './RemoteAccessSettings';
 import { SettingsCard } from './SettingsCard';
 
 const PhoneComingSoon: React.FC = () => (
-  <SettingsCard title="Em breve" icon={<Smartphone size={24} />}>
-    <p className="settings-subsection-text">
-      O aplicativo para celular está em desenvolvimento e vai entrar em breve. Com ele, você vai poder ler a biblioteca
-      e escrever no diário pelo celular, em sincronia com este computador.
-    </p>
+  <SettingsCard title="Acesso pelo celular">
+    {/* In the body: the page draws the section's name itself and leaves the card's title to screen readers. */}
+    <div className="settings-empty">
+      <Smartphone size={28} aria-hidden="true" />
+      <h3>Em breve</h3>
+      <p>
+        O aplicativo para celular está em desenvolvimento e vai entrar em breve. Com ele, você vai poder ler a
+        biblioteca e escrever no diário pelo celular, em sincronia com este computador.
+      </p>
+    </div>
   </SettingsCard>
 );
 
