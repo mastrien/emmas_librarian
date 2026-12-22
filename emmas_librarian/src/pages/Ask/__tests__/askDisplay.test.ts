@@ -40,6 +40,7 @@ describe('citationLabel', () => {
   it('uses the surname, not the first name, of authors written given name first (#206)', () => {
     expect(citationLabel(citation({ authors: 'Ana Souza; Bruno Lima' }))).toBe('Souza 2021, p. 4');
     expect(citationLabel(citation({ authors: 'Casper Hansen, Christian Hansen' }))).toBe('Hansen 2021, p. 4');
+    expect(citationLabel(citation({ authors: 'Carvalho M.C.d.C.' }))).toBe('Carvalho 2021, p. 4');
   });
 
   it('goes without the year', () => {

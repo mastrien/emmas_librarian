@@ -35,26 +35,28 @@ export interface AuthorName {
   given: string;
 }
 
-// "J.", "D.A.", "J.-P.", "S-H" or a lone letter.
-const SURE_INITIALS = /^\p{Lu}(?:(?:\.-?|-)\p{Lu})*\.?$/u;
+// "J.", "D.A.", "J.-P.", "S-H" or a lone letter. Before a dot a letter may be small, as Scopus writes the "da" of
+// "Carvalho M.C.d.C.", or bring a second one, as in "Ivanov Yu.A.". U+2010 is the hyphen some bases use.
+const SURE_INITIALS =
+  /^\p{Lu}(?:\p{Ll}(?=\.))?(?:(?:\.[-\u2010]?|[-\u2010])(?:\p{Lu}(?:\p{Ll}(?=\.))?|\p{Ll}(?=\.)))*\.?$/u;
+const ONE_INITIAL = /[-\u2010]?(?:\p{Lu}\p{Ll}(?=\.)|\p{L})/gu;
 // "PJ". Three capitals are more often a surname ("RAO").
 const TWO_CAPITALS = /^\p{Lu}{2}\.?$/u;
-const SUFFIX = /^(?:jr\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv)$/iu;
+const SUFFIX = /^(?:[js]r\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv|2nd|3rd)$/iu;
 // Suffixes people also carry as their only surname: "Maria C. Neto".
 const SURNAME_SUFFIX = /^(?:j[uú]nior|filho|neto|sobrinho)$/iu;
 
 /** "PJ" and "P.J." become "P. J."; "S-H" becomes "S.-H.". */
 const spacedInitials = (tokens: string[]): string =>
-  tokens
-    .join('')
-    .replace(/\./g, '')
-    .replace(/\p{Lu}/gu, '$&. ')
-    .replace(/ -/g, '-')
-    .trim();
+  (tokens.join('').match(ONE_INITIAL) ?? [])
+    .map((initial) => `${initial.replace('\u2010', '-')}.`)
+    .join(' ')
+    .replace(/ -/g, '-');
 
 /** Two capitals are initials after "Webster", but a surname in "WEI LI", where everything is in capitals. */
 const isInitials = (word: string, words: string[]): boolean =>
-  SURE_INITIALS.test(word) || (TWO_CAPITALS.test(word) && words.some((other) => /\p{Ll}/u.test(other)));
+  (SURE_INITIALS.test(word) && !/^[js]r\.$/iu.test(word)) ||
+  (TWO_CAPITALS.test(word) && words.some((other) => /\p{Ll}/u.test(other)));
 
 /** Whether the last word follows a surname ("João Silva Júnior", "King ML Jr") instead of being one. */
 function endsInSuffix(words: string[]): boolean {

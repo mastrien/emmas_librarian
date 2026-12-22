@@ -42,10 +42,20 @@ describe('nameParts', () => {
     ['Kim S-H', 'Kim', 'S.-H.'],
     ['Nguyen T-H.', 'Nguyen', 'T.-H.'],
     ['Agnolin C.A', 'Agnolin', 'C. A.'],
+    ['Kim S\u2010H', 'Kim', 'S.-H.'],
+    // Scopus keeps the "da" of "da Costa" as a small letter among the initials.
+    ['Carvalho M.C.d.C.', 'Carvalho', 'M. C. d. C.'],
+    ['Ivanov Yu.A.', 'Ivanov', 'Yu. A.'],
+    ['Dupont Ch.', 'Dupont', 'Ch.'],
     // Two capitals that also spell a suffix.
     ['Smith JR', 'Smith', 'J. R.'],
     ['King ML Jr', 'King Jr', 'M. L.'],
     ['Smith J. Jr.', 'Smith Jr.', 'J.'],
+    ['Smith J. Sr.', 'Smith Sr.', 'J.'],
+    ['Smith JA 3rd', 'Smith 3rd', 'J. A.'],
+    ['Smith Jr.', 'Jr.', 'Smith'],
+    // "Souza Lima JR" could be J. R. too; a first name, a surname and "Júnior" is the commoner reading.
+    ['João Silva JR', 'Silva JR', 'João'],
     ['van der Berg J.', 'van der Berg', 'J.'],
     // Capitals that are a surname, not initials.
     ['WEI LI', 'LI', 'WEI'],

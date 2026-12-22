@@ -127,6 +127,7 @@ describe('references of authors written family name first without a comma', () =
   it.each([
     ['Keever J.; Parker F.', 'KEEVER, J.; PARKER, F.'],
     ['Webster PJ', 'WEBSTER, P. J.'],
+    ['Carvalho M.C.d.C.', 'CARVALHO, M. C. d. C.'],
     ['João Silva Júnior', 'SILVA JÚNIOR, João.'],
   ])('puts the surname of %s in capitals, not the initials', (authors, start) => {
     const text = generateCitation({ id: 1, title: 'Título', authors, year: 2020, journal: 'Revista' }, 'abnt');
