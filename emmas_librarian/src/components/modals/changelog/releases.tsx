@@ -20,8 +20,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         na Visão geral.
       </>,
       <>
-        <strong>Categorias:</strong> arraste para mudar a ordem, e veja um gráfico para cada categoria de sim ou não ou
-        de lista. &quot;Exportar gráficos…&quot; deixa escolher quais vão no arquivo.
+        <strong>Categorias:</strong> em &quot;Gerenciar categorias&quot;, arraste para mudar a ordem. Em
+        &quot;Gráficos&quot;, veja um gráfico para cada categoria de sim ou não ou de lista. &quot;Exportar
+        gráficos…&quot; deixa escolher quais vão no arquivo.
       </>,
       <>
         <strong>Cancelar a IA:</strong> resumo, leitura de metadados, investigação, perguntas, sugestão da triagem e
@@ -33,8 +34,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         evento, DOI, endereços e páginas seguem a NBR 6023:2018. Vale gerar de novo as referências que você já copiou.
       </>,
       <>
-        <strong>Diário e triagem:</strong> abrir uma página do diário não a modifica mais, e os atalhos A, E e R da
-        lista &quot;Sem decisão&quot; só decidem o artigo que está sob o mouse.
+        <strong>Diário, triagem e leitor:</strong> abrir uma página do diário não a modifica mais, e os atalhos A, E e R
+        da lista &quot;Sem decisão&quot; só decidem o artigo que está sob o mouse. No leitor de PDF, Esc volta para a
+        tela anterior.
       </>,
       <>
         <strong>Atualizações:</strong> se a janela de uma versão nova não carregar, o programa avisa e oferece a versão
