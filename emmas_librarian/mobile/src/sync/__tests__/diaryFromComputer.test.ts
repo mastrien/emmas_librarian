@@ -52,20 +52,37 @@ describe('a diary page the computer edits', () => {
 
     expect(diary.getDiaryEntry(1, DATE)?.content).toBe('nova do computador e do celular');
   });
+});
 
-  it('shows only the newest page when a computer not yet updated sends it as a new one', async () => {
-    diary.saveDiaryEntry(1, DATE, 'velha');
+describe('the computer and the phone both writing the same new day before a sync', () => {
+  async function bothWrite(): Promise<LocalWorkspace> {
     const phone = await pairedPhone();
     await phone.syncNow();
+    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'escrito no celular');
+    diary.saveDiaryEntry(1, DATE, 'escrito no computador');
+    await phone.syncNow();
+    return phone;
+  }
 
-    // What the desktop did before this fix: the row goes away unrecorded and another one takes its place.
-    desktop.run(
-      'INSERT OR REPLACE INTO project_diary (project_id, entry_date, content) VALUES (1, ?, ?)',
-      DATE,
-      'nova',
-    );
+  it('keeps showing the phone’s page while it waits, and after it is accepted what comes next arrives', async () => {
+    const phone = await bothWrite();
+    expect((await pagesOn(phone))[0]).toBe('escrito no celular');
+
+    desktop.applyAllPending();
+    await phone.syncNow();
+    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'celular de novo');
+    await phone.syncNow();
+    desktop.applyAllPending();
+
+    expect(diary.getDiaryEntry(1, DATE)?.content).toBe('celular de novo');
+  });
+
+  it('shows the computer’s page once the phone’s is refused', async () => {
+    const phone = await bothWrite();
+
+    desktop.store.reject(desktop.store.listPending().map((change) => change.operation.opId));
     await phone.syncNow();
 
-    expect(await pagesOn(phone)).toEqual(['nova']);
+    expect(await pagesOn(phone)).toEqual(['escrito no computador']);
   });
 });

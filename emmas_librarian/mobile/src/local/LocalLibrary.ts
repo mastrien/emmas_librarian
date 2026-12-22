@@ -47,9 +47,7 @@ export class LocalLibrary {
     public readonly state: LibraryState,
     private readonly clock: LibraryClock,
     private readonly onChange: () => void = () => undefined,
-  ) {
-    this.dropReplacedDiaryPages();
-  }
+  ) {}
 
   public static empty(deviceId: string, clock: LibraryClock): LocalLibrary {
     return new LocalLibrary(emptyState(deviceId), clock);
@@ -147,26 +145,12 @@ export class LocalLibrary {
   /** Applies changes that came from the computer. They are never queued back. */
   public applyRemote(operations: SyncOperation[]): void {
     for (const operation of operations) this.applyOne(operation);
-    this.dropReplacedDiaryPages();
     this.onChange();
   }
 
   public setCursor(cursor: number): void {
     this.state.cursor = cursor;
     this.onChange();
-  }
-
-  /**
-   * A project has one diary page per day. A computer from before #249 sent an edited page as a new one and never
-   * said the old one was gone, and a phone may still hold both: the last to arrive (the highest id) is the page.
-   */
-  private dropReplacedDiaryPages(): void {
-    const newest = new Map<string, number>();
-    const dayOf = (row: LocalRow) => `${String(row.project_id)} ${String(row.entry_date)}`;
-    for (const row of this.state.rows.project_diary) {
-      newest.set(dayOf(row), Math.max(row.id, newest.get(dayOf(row)) ?? 0));
-    }
-    this.state.rows.project_diary = this.state.rows.project_diary.filter((row) => newest.get(dayOf(row)) === row.id);
   }
 
   private applyOne(operation: SyncOperation): void {
