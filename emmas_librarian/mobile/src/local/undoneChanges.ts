@@ -60,8 +60,8 @@ function lostSomething({ entries, before }: WatchedRow, after: LocalRow | undefi
   if (before && after) return differs(before, after);
   if (before || after) return true;
   // Gone before and after: the computer deleted it with their text in it, unless they deleted it themselves or
-  // were already told, when the page it belonged to was refused.
-  return !entries.some((entry) => entry.rowUndone || entry.operation.kind === 'delete');
+  // were already told, when another change of the same row was decided.
+  return !entries.some((entry) => entry.told || entry.operation.kind === 'delete');
 }
 
 /** The last text the person wrote in the row, also in a change that still waits, unless the row still says it. */
@@ -100,6 +100,9 @@ export function watchUndone(
     rows.flatMap((row) => {
       const { entity, uuid } = row.refused[0].operation;
       const after = library.find(entity, uuid);
-      return lostSomething(row, after) ? [{ ...row.notice, text: lostText(row, after) }] : [];
+      if (!lostSomething(row, after)) return [];
+      const notice = { ...row.notice, text: lostText(row, after) };
+      if (!after) for (const entry of row.entries) entry.told = true;
+      return [notice];
     });
 }

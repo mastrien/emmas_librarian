@@ -164,6 +164,23 @@ describe('edits of a page of the computer', () => {
     expect(told()).toEqual([[`~ ${PAGE}`, 'um dois', 'unfit']]);
   });
 
+  it.each([
+    ['older', 0],
+    ['newer', 1],
+  ])('are told once, with the latest text, when the page is gone and the %s is refused first', async (_, first) => {
+    diary.deleteDiaryEntry(1, DATE);
+    await phone.syncNow();
+    desktop.store.reject([desktop.store.listPending()[first].operation.opId]);
+    await phone.syncNow();
+    expect(told()).toEqual([[`~ ${PAGE}`, 'um dois', 'refused']]);
+
+    phone.dismissUndone();
+    await decide([0]);
+
+    expect(phone.status().pendingChanges).toBe(0);
+    expect(told()).toEqual([]);
+  });
+
   it('are told as not fitting when the computer deleted the page meanwhile', async () => {
     diary.deleteDiaryEntry(1, DATE);
 

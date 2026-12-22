@@ -247,7 +247,6 @@ export class LocalLibrary {
   private revert({ operation, undo: step }: OutboxEntry): void {
     if (step.action === 'remove') {
       this.state.rows[step.entity] = this.state.rows[step.entity].filter((row) => row.uuid !== step.uuid);
-      for (const entry of this.state.outbox) if (entry.operation.uuid === step.uuid) entry.rowUndone = true;
       return;
     }
     const current = this.find(step.entity, step.row.uuid);
