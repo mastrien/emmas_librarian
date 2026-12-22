@@ -148,11 +148,12 @@ test.describe('Recovery after an update', () => {
 
       expect({ code: run.code, signal: run.signal }).toEqual({ code: 0, signal: null });
       expect(run.stdout).toContain('O problema é no programa, não nos seus dados');
-      expect(readState(ws)).toMatchObject({ status: 'failed' });
+      expect(readState(ws)).toMatchObject({ status: 'failed', windowPending: true });
       expect(preRestoreCopies(ws)).toEqual([]);
 
       await expectProjects(ws, { present: 'Antes da Atualização', absent: 'nunca existiu' });
       expect(readState(ws)).toMatchObject({ status: 'verified' });
+      expect(readState(ws)).not.toHaveProperty('windowPending');
     } finally {
       ws.cleanup();
     }

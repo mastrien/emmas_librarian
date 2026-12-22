@@ -6,6 +6,8 @@ import { openWindowAfterUpdate, type UpdatedWindowDeps } from '../updatedWindow'
 /** A window's page driven by the test: it emits the events Electron would and says whether it drew anything. */
 class FakePage implements WatchedPage {
   public hasContent = true;
+  /** A page stuck in a loop never answers. */
+  public frozen = false;
   private readonly listeners = new Map<string, ((...args: unknown[]) => void)[]>();
 
   public on(event: string, listener: (...args: unknown[]) => void): void {
@@ -16,8 +18,8 @@ class FakePage implements WatchedPage {
     this.listeners.get(event)?.forEach((listener) => listener({}, ...args));
   }
 
-  public async executeJavaScript(): Promise<unknown> {
-    return this.hasContent;
+  public executeJavaScript(): Promise<unknown> {
+    return this.frozen ? new Promise(() => undefined) : Promise.resolve(this.hasContent);
   }
 }
 
@@ -31,14 +33,22 @@ class FakeRecovery {
 
 class FakeStateFile {
   public saved: UpdateStateRecord[] = [];
+  public diskFull = false;
 
   public saveUpdateState(state: UpdateStateRecord): void {
-    this.saved.push(state);
+    if (this.diskFull) throw new Error('ENOSPC');
+    // Through JSON, as the file is: a cleared field is gone.
+    this.saved.push(JSON.parse(JSON.stringify(state)));
+  }
+
+  public last(): UpdateStateRecord | undefined {
+    return this.saved.at(-1);
   }
 }
 
 const verified: UpdateStateRecord = { status: 'verified', fromVersion: '1.4.0', targetVersion: '1.5.0' };
-const windowFailed: UpdateStateRecord = { ...verified, status: 'failed', error: '[ERR_UPDATE_WINDOW] blank' };
+const pending: UpdateStateRecord = { ...verified, windowPending: true };
+const windowFailed: UpdateStateRecord = { ...pending, status: 'failed', error: '[ERR_UPDATE_WINDOW] blank' };
 const CRASH = { reason: 'crashed', exitCode: 5 };
 
 describe('openWindowAfterUpdate', () => {
@@ -74,11 +84,14 @@ describe('openWindowAfterUpdate', () => {
 
     expect(recovery.failures).toHaveLength(1);
     expect(recovery.failures[0].error).toContain(reason);
-    expect(file.saved).toEqual([{ ...verified, status: 'failed', error: recovery.failures[0].error }]);
+    expect(file.last()).toEqual({ ...pending, status: 'failed', error: recovery.failures[0].error });
   });
 
-  it('offers them when the page loads but stays blank', async () => {
-    page.hasContent = false;
+  it.each([
+    ['stays blank', { hasContent: false }],
+    ['is stuck and never answers', { frozen: true }],
+  ])('offers them when the page loads but %s', async (_name, condition) => {
+    Object.assign(page, condition);
     openUpdated();
 
     page.emit('did-finish-load');
@@ -120,13 +133,31 @@ describe('openWindowAfterUpdate', () => {
     expect(recovery.failures).toEqual([]);
   });
 
-  it('says nothing when the person closes the window before it finishes', () => {
+  it('says nothing when the person closes a blank window early, and keeps watching on the next start', async () => {
+    page.hasContent = false;
+    openUpdated();
+    page.emit('did-finish-load');
+    await vi.advanceTimersByTimeAsync(10_000);
+    page.emit('destroyed');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(recovery.failures).toEqual([]);
+
+    page = new FakePage();
+    page.hasContent = false;
+    openUpdated(file.last(), false);
+    page.emit('did-finish-load');
+    await vi.advanceTimersByTimeAsync(31_000);
+
+    expect(recovery.failures).toHaveLength(1);
+  });
+
+  it('offers them even when the state cannot be written', () => {
+    file.diskFull = true;
     openUpdated();
 
-    page.emit('destroyed');
-    page.emit('render-process-gone', { reason: 'killed', exitCode: 1 });
+    page.emit('render-process-gone', CRASH);
 
-    expect(recovery.failures).toEqual([]);
+    expect(recovery.failures).toHaveLength(1);
   });
 
   it('leaves a window that worked alone, even if it crashes later', async () => {
@@ -137,7 +168,7 @@ describe('openWindowAfterUpdate', () => {
     page.emit('render-process-gone', CRASH);
 
     expect(recovery.failures).toEqual([]);
-    expect(file.saved).toEqual([]);
+    expect(file.last()).toEqual(verified);
   });
 
   it('keeps watching on the next start after a window failure, and verifies the update once the window works', async () => {
@@ -146,19 +177,28 @@ describe('openWindowAfterUpdate', () => {
     page.emit('did-finish-load');
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(file.saved).toEqual([{ ...windowFailed, status: 'verified', error: undefined }]);
+    expect(file.last()).toEqual(verified);
+  });
+
+  it('keeps watching after the data was put back, and leaves that recorded when the window works', async () => {
+    openUpdated({ ...windowFailed, rolledBack: true }, false);
+
+    page.emit('did-finish-load');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(file.last()).toEqual({ ...verified, status: 'failed', error: windowFailed.error, rolledBack: true });
   });
 
   it.each([
     ['there was no update', null],
     ['the update was verified in an earlier start', verified],
-    ['the data was already put back', { ...windowFailed, rolledBack: true }],
   ])('does not offer them when %s', (_name, state) => {
     openWindowAfterUpdate({ needed: false, passed: true, state }, () => page, deps);
 
     page.emit('render-process-gone', CRASH);
 
     expect(recovery.failures).toEqual([]);
+    expect(file.saved).toEqual([]);
   });
 
   it('lets a failure to create the window reach the caller when no update is involved', () => {

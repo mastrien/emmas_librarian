@@ -20,9 +20,12 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
 
 async function drewSomething(page: WatchedPage): Promise<boolean> {
   for (let waited = 0; waited < BLANK_AFTER_MS; waited += POLL_MS) {
+    const tick = wait(POLL_MS).then(() => false);
     // The page may be going away while it is asked; the events say so better than this rejection.
-    if (await page.executeJavaScript(HAS_CONTENT).catch(() => false)) return true;
-    await wait(POLL_MS);
+    const answer = page.executeJavaScript(HAS_CONTENT).catch(() => false);
+    // A page stuck in a loop never answers, so no question outlives its turn.
+    if (await Promise.race([answer, tick])) return true;
+    await tick;
   }
   return false;
 }

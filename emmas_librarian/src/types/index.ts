@@ -764,6 +764,8 @@ export interface UpdateStateRecord {
   /** When the installer was started (right before the app quit for it); a reopen soon after is the #22 case. */
   installStartedAt?: number;
   error?: string;
+  /** The updated version has not shown a working window yet, so the next start must keep watching for one (#21). */
+  windowPending?: boolean;
   rolledBack?: boolean;
   /** Copy of the library taken right before a rollback replaced it. */
   preRestoreBackupPath?: string;
