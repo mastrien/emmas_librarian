@@ -132,4 +132,29 @@ test.describe('Recovery after an update', () => {
       ws.cleanup();
     }
   });
+
+  test('U-03 a version whose window does not load says so, instead of looking like an app that never opens (#21)', async () => {
+    const ws = workspace();
+    try {
+      const version = await createLibraryWithProject(ws, 'Antes da Atualização');
+      const snapshotPath = takePreUpdateSnapshot(ws);
+      recordUpdate(ws, { status: 'pending_verification', targetVersion: version, snapshotPath });
+
+      // The page's address leads nowhere, as a damaged installation's would. Choice 0 = "Sair".
+      const run = await runAppUntilExit(
+        { E2E_MOCK_RECOVERY_CHOICE: '0' },
+        { userDataDir: ws.dataDir, switches: ['--host-resolver-rules=MAP localhost 127.0.0.1:9'] },
+      );
+
+      expect({ code: run.code, signal: run.signal }).toEqual({ code: 0, signal: null });
+      expect(run.stdout).toContain('O problema é no programa, não nos seus dados');
+      expect(readState(ws)).toMatchObject({ status: 'failed' });
+      expect(preRestoreCopies(ws)).toEqual([]);
+
+      await expectProjects(ws, { present: 'Antes da Atualização', absent: 'nunca existiu' });
+      expect(readState(ws)).toMatchObject({ status: 'verified' });
+    } finally {
+      ws.cleanup();
+    }
+  });
 });

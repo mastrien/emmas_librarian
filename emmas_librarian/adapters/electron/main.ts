@@ -5,6 +5,8 @@ import { autoUpdater } from 'electron-updater';
 import { setupIpcRegistries } from './ipc/ipcRegistries';
 import { UpdateHealthChecker } from './services/UpdateHealthChecker';
 import { RecoveryService } from './services/RecoveryService';
+import { openWindowAfterUpdate } from './updatedWindow';
+import type { WatchedPage } from './firstWindowWatch';
 import { UpdateSafetyService } from './services/UpdateSafetyService';
 import { offerRecoveryAfterFailedStartup } from './startupRecovery';
 import { appPathsIn } from '../../core/ports/AppPaths';
@@ -127,11 +129,12 @@ function setupSessionCSP(): void {
   });
 }
 
-function createWindow() {
+function createWindow(): BrowserWindow {
   const mainWindow = createBrowserWindow();
   loadWindowContent(mainWindow);
   setupWindowListeners(mainWindow);
   setupSessionCSP();
+  return mainWindow;
 }
 
 // Handle unhandled exceptions in the main process
@@ -256,7 +259,11 @@ function startDesktopApp(): void {
           return;
         }
 
-        createWindow();
+        openWindowAfterUpdate(healthResult, () => createWindow().webContents as unknown as WatchedPage, {
+          safety: safetyService,
+          recovery: new RecoveryService(safetyService),
+          logError: (message) => log.error(message),
+        });
 
         // Check for updates (opt-in metadata query, does not auto-download)
         if (!isDev) {

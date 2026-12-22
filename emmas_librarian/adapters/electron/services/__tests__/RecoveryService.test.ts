@@ -127,6 +127,38 @@ describe('RecoveryService', () => {
     expect(bridge.quitAppCalled).toBe(true);
   });
 
+  describe('when the window did not load', () => {
+    const state: UpdateStateRecord = { status: 'failed', fromVersion: '1.4.0', targetVersion: '1.5.0' };
+
+    it('says the data is fine and does not make going back in time the default', () => {
+      bridge.choiceToReturn = 0;
+
+      recovery.handleWindowFailure('blank', state);
+
+      const [box] = bridge.messageBoxesShown;
+      expect(box.message).toBe('A versão v1.5.0 abriu a biblioteca, mas a janela não carregou.');
+      expect(box.detail).toContain('a biblioteca passou na verificação');
+      expect(box.buttons?.[box.defaultId!]).toBe('Sair');
+      expect(box.buttons?.[box.cancelId!]).toBe('Sair');
+      expect(safety.restoreCalled).toBe(false);
+      expect(bridge.quitAppCalled).toBe(true);
+    });
+
+    it.each([
+      ['Baixar Versão Anterior', () => expect(bridge.openedUrls[0]).toContain('/releases/tag/v1.4.0')],
+      ['Copiar Relatório de Erro', () => expect(bridge.clipboardText).toContain('Error Detail: blank')],
+      ['Restaurar Dados Anteriores', () => expect(safety.restoreCalled).toBe(true)],
+    ])('does what "%s" says', (label, expectDone) => {
+      bridge.choiceToReturn = 0;
+      recovery.handleWindowFailure('blank', state);
+      bridge.choiceToReturn = bridge.messageBoxesShown[0].buttons!.indexOf(label);
+
+      recovery.handleWindowFailure('blank', state);
+
+      expectDone();
+    });
+  });
+
   it('does not mention a saved copy when there was no library to save', () => {
     bridge.choiceToReturn = 0;
     safety.libraryExisted = false;
