@@ -288,10 +288,16 @@ test('the diary opens with the bar above the tabs, neither covering the other', 
   expect(atOpening.covered).toEqual([]);
   expect(atOpening.overlap).toBeLessThanOrEqual(0);
 
+  // A page taller than the screen, so the bar has to stick: it stops above the tabs.
+  const area = page.getByLabel('Página de hoje');
+  await area.evaluate((box) => (box.style.height = '900px'));
+  expect((await diaryReach(page)).covered).toEqual([]);
+  await area.evaluate((box) => (box.style.height = ''));
+
   // A screen too short for both (phone on its side, small one with the keyboard open): the tabs stop being fixed and
   // end the page, so the bar does not have to climb over the line being typed (#248 review).
   await page.setViewportSize({ width: 412, height: 420 });
-  const area = page.getByLabel('Página de hoje');
+  await expect(page.locator('.m-bottomnav')).toHaveCSS('position', 'static');
   await area.click();
   await area.pressSequentially('um\ndois\ntrês\nquatro\ncinco\nseis');
   const lastLineUnderBar = await area.evaluate((box) => {
