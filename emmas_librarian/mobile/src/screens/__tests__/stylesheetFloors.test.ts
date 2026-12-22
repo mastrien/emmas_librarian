@@ -66,6 +66,8 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule('.m-viewbar button')).toContain('min-height: 2.75rem');
     expect(rule('.m-viewbar button')).toContain('min-width: 2.75rem');
     expect(rule('.m-calendar button')).toContain('min-height: 2.75rem');
+    expect(rule('.m-highlight__page')).toContain('min-width: 2.75rem');
+    expect(rule('.m-highlight__page')).toContain('min-height: 2.75rem');
     expect(rule('.m-calendar')).toContain('gap: 0.35rem 0.125rem');
   });
 

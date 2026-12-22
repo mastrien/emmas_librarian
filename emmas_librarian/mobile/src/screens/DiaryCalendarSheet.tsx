@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Sheet } from '../Sheet';
-import { formatDiaryDay, monthGrid } from './diaryPages';
+import { formatDiaryDay, monthGrid, neighbourMonth } from './diaryPages';
 
 interface DiaryCalendarSheetProps {
-  /** The date on screen: its month is the one shown. */
+  /** The date on screen: the calendar opens on its month. */
   current: string;
   today: string;
   /** Dates that have a page; they are marked with a dot. */
@@ -15,15 +15,27 @@ interface DiaryCalendarSheetProps {
 }
 
 /**
- * The month of the diary as a sheet over the screen: tap a day to go to its page, or "Ir para hoje".
+ * A month of the diary as a sheet over the screen, with arrows to the months around it: tap a day to go to its page,
+ * or "Ir para hoje".
  *
  * @example <DiaryCalendarSheet current="2026-11-21" today="2026-11-21" datesWithPage={dates} canWriteAnyDay onPick={go} onClose={close} />
  */
 export const DiaryCalendarSheet: React.FC<DiaryCalendarSheetProps> = (props) => {
-  const grid = monthGrid(props.current);
+  const [month, setMonth] = useState(props.current);
+  const grid = monthGrid(month);
   return (
     <Sheet title="Escolher página do diário" onClose={props.onClose}>
-      <h3 className="m-calendar__month">{grid.title}</h3>
+      <div className="m-pager">
+        <button aria-label="Mês anterior" onClick={() => setMonth(neighbourMonth(month, -1))}>
+          ‹
+        </button>
+        <h3 className="m-calendar__month" aria-live="polite">
+          {grid.title}
+        </h3>
+        <button aria-label="Próximo mês" onClick={() => setMonth(neighbourMonth(month, 1))}>
+          ›
+        </button>
+      </div>
       <div className="m-calendar">
         {Array.from({ length: grid.leadingBlanks }, (_unused, index) => (
           <span key={`blank-${index}`} />

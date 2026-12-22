@@ -47,6 +47,17 @@ export function monthGrid(isoDate: string): MonthGrid {
   };
 }
 
+/**
+ * The first day of the month before or after the one a date is in.
+ *
+ * @example neighbourMonth('2026-01-31', -1) // '2025-12-01'
+ */
+export function neighbourMonth(isoDate: string, step: -1 | 1): string {
+  const [year, month] = isoDate.split('-').map(Number);
+  const months = year * 12 + (month - 1) + step;
+  return `${Math.floor(months / 12)}-${String((months % 12) + 1).padStart(2, '0')}-01`;
+}
+
 /** A date in words for the screen ("21 de novembro de 2026"). */
 export const formatDiaryDay = (isoDate: string): string =>
   new Date(`${isoDate}T12:00:00`).toLocaleDateString('pt-BR', { dateStyle: 'long' });
