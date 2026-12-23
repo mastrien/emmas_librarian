@@ -10,7 +10,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * The opening screen while the phone's library is read from storage, then the app on it.
  *
- * @example <LocalBoot local={environment.local} />
+ * @example <LocalBoot local={environment} />
  */
 export const LocalBoot: React.FC<{ local: LocalAppEnvironment }> = ({ local }) => {
   const [workspace, setWorkspace] = useState<LocalWorkspace | null>(null);

@@ -112,7 +112,7 @@ describe('marking a passage', () => {
   });
 
   it('draws the marks that already exist over their page', async () => {
-    await reader.writer?.addHighlight?.(1, {
+    await reader.writer.addHighlight(1, {
       color: 'yellow',
       positionData: {
         boundingRect: { pageNumber: 1 },
@@ -133,7 +133,7 @@ describe('marking a passage', () => {
   });
 
   it('says so when the mark could not be saved, and keeps the bar', async () => {
-    reader.writer!.addHighlight = async () => {
+    reader.writer.addHighlight = async () => {
       throw new Error('disk full');
     };
     renderPdf(new TextPdf());

@@ -15,7 +15,7 @@ const renderEditor = (reader: FakeProjectReader, waiting = false) =>
         projectId={1}
         date="2026-11-21"
         current="Li  hoje."
-        writer={reader.writer!}
+        writer={reader.writer}
         isToday
         waiting={waiting}
         onSaved={() => undefined}

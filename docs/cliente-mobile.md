@@ -76,8 +76,9 @@ Para instalar:
 1. Computador e celular na mesma rede Wi-Fi. O firewall do Windows pode pedir para liberar as portas do aplicativo:
    permita em redes privadas.
 2. No desktop, em Configurações › Acesso pelo celular, ligue "Permitir sincronização pela rede local" e clique em
-   "Parear um celular para sincronizar" para mostrar o QR.
-3. No app, vá em Ajustes, toque para parear e leia o QR (aceite a permissão da câmera).
+   "Parear um celular para sincronizar" para mostrar o QR. Use a versão de desenvolvimento: a publicada só mostra
+   "Em breve".
+3. No app, em Projetos, abra Sincronização (o botão no alto da tela) e leia o QR (aceite a permissão da câmera).
 4. Sincronize e confira que a biblioteca do computador aparece no celular.
 5. Crie algo no celular (uma página do diário ou um destaque), sincronize de novo e, no desktop, aplique a mudança
    na lista de mudanças do celular.

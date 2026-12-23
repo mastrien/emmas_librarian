@@ -15,7 +15,7 @@ const editor = (reader: FakeProjectReader, store: MemoryDraftStore, current = 'L
         projectId={1}
         date="2026-11-21"
         current={current}
-        writer={reader.writer!}
+        writer={reader.writer}
         isToday
         onSaved={() => undefined}
       />
@@ -148,7 +148,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     const store = new MemoryDraftStore();
     const reader = new FakeProjectReader();
     let finish: () => void = () => undefined;
-    reader.writer!.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
+    reader.writer.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
     render(editor(reader, store));
     type('AB');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -292,7 +292,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
   it('saves over the page on screen, not over what it once sent, after a sync brought another', async () => {
     const reader = new FakeProjectReader();
     const store = new MemoryDraftStore();
-    const save = vi.spyOn(reader.writer!, 'saveDiaryEntry');
+    const save = vi.spyOn(reader.writer, 'saveDiaryEntry');
     const shown = render(editor(reader, store, 'velha'));
     await saveTyped('um');
     shown.rerender(editor(reader, store, 'nova do computador'));
@@ -336,7 +336,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     await saveTyped('um');
     shown.rerender(editor(reader, store, 'um'));
     let finish: () => void = () => undefined;
-    reader.writer!.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
+    reader.writer.saveDiaryEntry = () => new Promise<void>((resolve) => (finish = resolve));
     await saveTyped('um dois');
 
     type('um');

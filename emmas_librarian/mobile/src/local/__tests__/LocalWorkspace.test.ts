@@ -39,7 +39,7 @@ describe('LocalWorkspace', () => {
   it('starts empty and unpaired, and can already hold projects of its own', async () => {
     const workspace = await LocalWorkspace.open(environment());
     expect(workspace.isPaired()).toBe(false);
-    await workspace.reader.writer?.createProject?.('Ideas');
+    await workspace.reader.writer.createProject('Ideas');
     expect(await workspace.reader.listProjects()).toMatchObject([{ name: 'Ideas', origin: 'own' }]);
   });
 
@@ -125,7 +125,7 @@ describe('LocalWorkspace', () => {
     const workspace = await pairedWorkspace();
     await workspace.syncNow();
     await workspace.reader.writer.saveDiaryEntry(1, '2026-11-21', 'unsent');
-    await workspace.reader.writer?.createProject?.('Mine');
+    await workspace.reader.writer.createProject('Mine');
     expect(workspace.lossesOnUnpair()).toEqual({ pendingChanges: 1, ownProjects: 1 });
 
     await workspace.unpair();
@@ -145,8 +145,8 @@ describe('LocalWorkspace', () => {
 
   it('keeps a PDF the person picked on the phone for an article of a project made here', async () => {
     const workspace = await LocalWorkspace.open(environment());
-    const project = (await workspace.reader.writer?.createProject?.('Mine')) as number;
-    const article = (await workspace.reader.writer?.addArticle?.(project, { title: 'Local' })) as number;
+    const project = await workspace.reader.writer.createProject('Mine');
+    const article = await workspace.reader.writer.addArticle(project, { title: 'Local' });
 
     await workspace.attachPdf(article, new Uint8Array([37, 80]));
 

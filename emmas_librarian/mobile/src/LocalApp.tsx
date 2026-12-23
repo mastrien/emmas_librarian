@@ -8,8 +8,8 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { SyncScreen } from './screens/SyncScreen';
 
 /**
- * The app on the phone with its own library: its projects, the sync and Ajustes. Unpairing is in
- * Ajustes, and it asks first.
+ * The app on the phone with its own library: its projects, the sync (pairing and unpairing are
+ * there) and Ajustes, for how it looks.
  *
  * @example <LocalApp workspace={workspace} onScan={scanQrCode} />
  */
