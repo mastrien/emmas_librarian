@@ -16,7 +16,7 @@ describe('Await', () => {
     render(<Await loaded={{ state: 'failed', message: 'Token ausente', reload }}>{() => <p>pronto</p>}</Await>);
 
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('Não consegui abrir. Verifique a conexão com o computador e tente de novo.');
+    expect(alert).toHaveTextContent('Não consegui abrir. Tente de novo.');
     expect(alert.querySelector('details')).not.toHaveAttribute('open');
     expect(alert.querySelector('details')).toHaveTextContent('Token ausente');
 

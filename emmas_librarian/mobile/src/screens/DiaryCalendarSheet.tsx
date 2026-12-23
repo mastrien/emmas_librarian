@@ -8,17 +8,15 @@ interface DiaryCalendarSheetProps {
   today: string;
   /** Dates that have a page; they are marked with a dot. */
   datesWithPage: string[];
-  /** Where writing is possible a day without a page can be opened too, to write it. */
-  canWriteAnyDay: boolean;
   onPick: (date: string) => void;
   onClose: () => void;
 }
 
 /**
- * A month of the diary as a sheet over the screen, with arrows to the months around it: tap a day to go to its page,
- * or "Ir para hoje".
+ * A month of the diary as a sheet over the screen, with arrows to the months around it: tap a day to go to its page
+ * (a day without one opens blank, to be written), or "Ir para hoje".
  *
- * @example <DiaryCalendarSheet current="2026-11-21" today="2026-11-21" datesWithPage={dates} canWriteAnyDay onPick={go} onClose={close} />
+ * @example <DiaryCalendarSheet current="2026-11-21" today="2026-11-21" datesWithPage={dates} onPick={go} onClose={close} />
  */
 export const DiaryCalendarSheet: React.FC<DiaryCalendarSheetProps> = (props) => {
   const [month, setMonth] = useState(props.current);
@@ -65,7 +63,6 @@ const DayButton: React.FC<DiaryCalendarSheetProps & { day: string }> = (props) =
     <button
       aria-label={dayLabel(props.day, has, props.day === props.current)}
       aria-current={props.day === props.today ? 'date' : undefined}
-      disabled={!has && !props.canWriteAnyDay}
       className={classes}
       onClick={() => props.onPick(props.day)}
     >

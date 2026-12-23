@@ -10,8 +10,7 @@ import type {
 } from '../../../src/types';
 
 /**
- * The few changes a phone may make (#33): the diary, quick access links and an article's categories.
- * Only a library reached through the desktop has one; a file opened on the phone is read-only.
+ * The changes a phone may make in its own library; the computer decides on them at the next sync.
  */
 export interface ProjectWriter {
   /**
@@ -21,12 +20,14 @@ export interface ProjectWriter {
   saveDiaryEntry(projectId: number, date: string, content: string, expected?: string): Promise<void>;
   addQuickLink(projectId: number, title: string, url: string): Promise<void>;
   markDocumentOpened(documentId: number): Promise<void>;
-  /** `value` is the text of a text category, or the chosen option ids joined by commas; null clears it. */
-  setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void>;
-  /** Only the phone's own library: a project and an article that exist only here, and a marked passage. */
-  createProject?(name: string): Promise<number>;
-  addArticle?(projectId: number, input: NewArticleInput): Promise<number>;
-  addHighlight?(articleId: number, input: NewHighlightInput): Promise<void>;
+  /**
+   * `value` is the text of a text category, or the chosen option ids joined by commas; null clears it.
+   * Absent until categories are part of the sync (docs/sincronizacao-celular.md); the screens then show them as text.
+   */
+  setArticleCategory?(articleId: number, categoryId: number, value: string | null): Promise<void>;
+  createProject(name: string): Promise<number>;
+  addArticle(projectId: number, input: NewArticleInput): Promise<number>;
+  addHighlight(articleId: number, input: NewHighlightInput): Promise<void>;
 }
 
 export interface NewArticleInput {
@@ -51,7 +52,7 @@ export interface ProjectStanding {
   pendingChanges: number;
 }
 
-/** What a project's card counts; only the phone's own library fills it in. */
+/** What a project's card counts. */
 export interface ProjectCounts {
   articles: number;
   offlinePdfs: number;
@@ -59,33 +60,29 @@ export interface ProjectCounts {
 }
 
 /**
- * What the mobile screens read, whatever is behind it: the desktop over the local network
- * (HttpProjectReader) or a .emmapcarc opened on the phone (ArchiveProjectReader). The screens never
- * know which one they have.
+ * What the phone's screens read: its own library (LocalProjectReader), or a fake in their tests.
  *
  * Usage:
  *   const projects = await reader.listProjects();
  *   const pdf = await reader.readPdf(articleId); // null when the article has no PDF here
  */
 export interface ProjectReader {
-  readonly source: 'desktop' | 'file' | 'local';
-  /** Tells this library from another of the same kind (drafts are kept per library); absent when the page's origin does. */
-  readonly libraryId?: string;
-  /** Null where nothing can be written. */
-  readonly writer: ProjectWriter | null;
+  /** Tells this library from the one before an unpairing: unsaved drafts are kept per library. */
+  readonly libraryId: string;
+  readonly writer: ProjectWriter;
   listProjects(): Promise<Project[]>;
-  /** Where a project came from and its waiting changes; only the phone's own library knows. */
-  standingOf?(projectId: number): ProjectStanding;
+  /** Where a project came from and its waiting changes. */
+  standingOf(projectId: number): ProjectStanding;
   listArticles(projectId: number): Promise<Article[]>;
   getArticle(articleId: number): Promise<Article | null>;
   listHighlights(articleId: number): Promise<Highlight[]>;
   listAnnotations(articleId: number): Promise<Annotation[]>;
   readPdf(articleId: number): Promise<Uint8Array | null>;
-  /** Bytes of the PDF kept on the phone, or null when there is none; only the phone's own library knows. */
-  pdfSize?(articleId: number): Promise<number | null>;
+  /** Bytes of the PDF kept on the phone, or null when there is none. */
+  pdfSize(articleId: number): Promise<number | null>;
   listDiary(projectId: number): Promise<DiaryEntry[]>;
   /** Dates whose diary page was written here and still waits for the computer. */
-  pendingDiaryDates?(projectId: number): string[];
+  pendingDiaryDates(projectId: number): string[];
   listDocuments(projectId: number): Promise<ProjectDocument[]>;
   listCategories(projectId: number): Promise<ProjectCategory[]>;
   listArticleCategories(articleId: number): Promise<ArticleCategory[]>;

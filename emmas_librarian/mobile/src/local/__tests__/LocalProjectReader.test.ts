@@ -102,7 +102,7 @@ describe('writing', () => {
   });
 
   it('marks a passage with a note, in an order the computer can apply', async () => {
-    await reader.writer?.addHighlight?.(1, {
+    await reader.writer.addHighlight(1, {
       color: '#facc15',
       positionData: { boundingRect: { pageNumber: 6 } },
       contentText: 'Anxiety dropped',
@@ -125,19 +125,19 @@ describe('writing', () => {
   });
 
   it('marks a passage without a note as one change', async () => {
-    await reader.writer?.addHighlight?.(1, { color: '#4ade80', positionData: {}, contentText: 'x' });
+    await reader.writer.addHighlight(1, { color: '#4ade80', positionData: {}, contentText: 'x' });
     expect(library.pendingOperations()).toHaveLength(1);
   });
 
   it('creates a project and an article that stay on the phone', async () => {
-    const project = (await reader.writer?.createProject?.('Ideas')) as number;
-    await reader.writer?.addArticle?.(project, { title: 'Only here', year: 2025 });
+    const project = await reader.writer.createProject('Ideas');
+    await reader.writer.addArticle(project, { title: 'Only here', year: 2025 });
     expect(await reader.listArticles(project)).toMatchObject([{ title: 'Only here', year: 2025 }]);
     expect(reader.standingOf(project)).toEqual({ origin: 'own', pendingChanges: 0 });
   });
 
-  it('says plainly that categories cannot be changed on the phone yet', async () => {
-    await expect(reader.writer.setArticleCategory(1, 1, 'x')).rejects.toThrow('Categories do not sync');
+  it('offers no way to change categories, which do not sync yet', () => {
+    expect(reader.writer.setArticleCategory).toBeUndefined();
   });
 
   it('lists the notes of an article, hiding the ones in the trash', async () => {

@@ -77,6 +77,6 @@ export const DraftStoreProvider: React.FC<{ store: DraftStore; children: React.R
   <DraftStoreContext.Provider value={store}>{children}</DraftStoreContext.Provider>
 );
 
-/** One draft per library, project and page, so the phone's own library and a paired computer never mix. */
-export const draftKey = (source: string, projectId: number, date: string): string =>
-  `emma.diaryDraft:${source}:${projectId}:${date}`;
+/** One draft per library, project and page: unpairing starts a new library, and drafts of the old one never show in it. */
+export const draftKey = (libraryId: string, projectId: number, date: string): string =>
+  `emma.diaryDraft:${libraryId}:${projectId}:${date}`;

@@ -21,14 +21,7 @@ import { toBase64Url, utf8 } from '../../../../core/sync/crypto/bytes';
 import { LocalLibrary } from '../../local/LocalLibrary';
 import { PhoneSyncClient } from '../PhoneSyncClient';
 import { HttpSyncTransport, SyncRefusedError } from '../HttpSyncTransport';
-import {
-  identityOf,
-  pairPhone,
-  parseScannedOffer,
-  baseUrlOf,
-  type IdentityStorage,
-  type PairedDesktop,
-} from '../phonePairing';
+import { identityOf, pairPhone, parseScannedOffer, type IdentityStorage, type PairedDesktop } from '../phonePairing';
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, '../../../../core/database/schema.sql'), 'utf8');
 const crypto = new WebCryptoProvider(globalThis.crypto);
@@ -98,14 +91,14 @@ afterEach(() => db.close());
 
 async function scannedText(extra: object = {}): Promise<string> {
   const offer = await hub.createOffer();
-  return `https://192.168.0.10:47810/#sync=${toBase64Url(utf8(JSON.stringify({ ...offer, address: '192.168.0.10', port: 47810, ...extra })))}`;
+  return `http://192.168.0.10:47811/#sync=${toBase64Url(utf8(JSON.stringify({ ...offer, address: '192.168.0.10', syncPort: 47811, ...extra })))}`;
 }
 
 describe('parseScannedOffer', () => {
   it('reads the offer out of the QR address, or out of the bare code', async () => {
     const text = await scannedText();
     const bare = text.split('#sync=')[1];
-    expect(parseScannedOffer(text)).toMatchObject({ address: '192.168.0.10', port: 47810 });
+    expect(parseScannedOffer(text)).toMatchObject({ address: '192.168.0.10', syncPort: 47811 });
     expect(parseScannedOffer(bare).address).toBe('192.168.0.10');
   });
 
@@ -114,18 +107,20 @@ describe('parseScannedOffer', () => {
     expect(() => parseScannedOffer('')).toThrow('That is not a pairing code');
   });
 
-  it('uses the plain sync port when the offer has one, else the HTTPS port', async () => {
-    expect(baseUrlOf(parseScannedOffer(await scannedText({ syncPort: 47811 })))).toBe('http://192.168.0.10:47811');
-    expect(baseUrlOf(parseScannedOffer(await scannedText()))).toBe('https://192.168.0.10:47810');
+  it('refuses an offer without the port to sync with', async () => {
+    await expect(scannedText({ syncPort: undefined }).then(parseScannedOffer)).rejects.toThrow(
+      'That is not a pairing code',
+    );
   });
 });
 
 describe('pairing over the gateway, then syncing', () => {
   it('pairs, keeps the identity, and the same identity syncs afterwards', async () => {
-    const offer = parseScannedOffer(await scannedText({ syncPort: 47811 }));
+    const offer = parseScannedOffer(await scannedText());
     const desktop = await pairPhone(crypto, offer, 'Pixel of Ana', storage, fetchIntoGateway);
 
     expect(storage.saved).toEqual(desktop);
+    expect(desktop.baseUrl).toBe('http://192.168.0.10:47811');
     expect(desktop.verificationCode).toMatch(/^([0-9A-F]{4} · ){3}[0-9A-F]{4}$/);
 
     db.prepare("INSERT INTO projects (name) VALUES ('From the computer')").run();

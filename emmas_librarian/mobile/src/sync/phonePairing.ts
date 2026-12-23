@@ -9,10 +9,8 @@ const SYNC_PREFIX = '#sync=';
 /** What the QR code of "Parear um celular" carries, once decoded. */
 export interface ScannedOffer extends PairingOffer {
   address: string;
-  /** The HTTPS port of the desktop's server (the one that serves the web copy of the app), or the sync port without it. */
-  port: number;
-  /** The plain-HTTP port that carries only sealed sync messages; the app uses it so no certificate is involved. */
-  syncPort?: number;
+  /** The plain-HTTP port of the computer; it carries only sealed sync messages, so no certificate is involved. */
+  syncPort: number;
 }
 
 /** What the phone keeps about the computer it paired with, to sync again without scanning. */
@@ -34,7 +32,7 @@ export interface IdentityStorage {
 /**
  * Reads what the QR code (or its pasted text) says.
  *
- * @example parseScannedOffer('https://192.168.0.10:47810/#sync=eyJ2…') // { address: '192.168.0.10', … }
+ * @example parseScannedOffer('http://192.168.0.10:47811/#sync=eyJ2…') // { address: '192.168.0.10', … }
  * @throws Error with the offending text when it is not a pairing offer
  */
 export function parseScannedOffer(text: string): ScannedOffer {
@@ -47,7 +45,7 @@ export function parseScannedOffer(text: string): ScannedOffer {
       typeof offer.secret === 'string' &&
       typeof offer.expiresAt === 'number' &&
       typeof offer.address === 'string' &&
-      typeof offer.port === 'number';
+      typeof offer.syncPort === 'number';
     if (valid) return offer as ScannedOffer;
   } catch {
     // falls through to the error below
@@ -55,15 +53,6 @@ export function parseScannedOffer(text: string): ScannedOffer {
   throw new Error(
     `That is not a pairing code from Emma's Librarian: ${JSON.stringify(text.slice(0, 80))}. Read the QR code of "Parear um celular".`,
   );
-}
-
-/**
- * Where to reach the computer: the plain port when it offers one, else the HTTPS port. A page served over HTTPS
- * (the web copy) may not call plain HTTP, so it asks for `secureOnly`.
- */
-export function baseUrlOf(offer: ScannedOffer, secureOnly = false): string {
-  if (offer.syncPort && !secureOnly) return `http://${offer.address}:${offer.syncPort}`;
-  return `https://${offer.address}:${offer.port}`;
 }
 
 /**
@@ -79,10 +68,9 @@ export async function pairPhone(
   storage: IdentityStorage,
   send: typeof fetch = (...args) => fetch(...args),
   now: () => number = Date.now,
-  secureOnly = false,
 ): Promise<PairedDesktop> {
   const { answer, device } = await answerPairingOffer(crypto, offer, deviceName, now());
-  const baseUrl = baseUrlOf(offer, secureOnly);
+  const baseUrl = `http://${offer.address}:${offer.syncPort}`;
   await new HttpSyncTransport(baseUrl, send).pair(answer);
   const desktop: PairedDesktop = {
     deviceId: device.deviceId,

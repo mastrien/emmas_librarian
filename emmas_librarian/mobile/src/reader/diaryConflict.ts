@@ -1,7 +1,7 @@
-/** The code the desktop answers when a diary page is not what the writer last saw (`HistoryRepository`). */
+/** The same code the desktop uses for this refusal in its own diary (`HistoryRepository`). */
 const DIARY_CONFLICT = 'ERR_DIARY_CONFLICT';
 
-/** The same refusal, for a page of the phone's own library. */
+/** A diary page of the phone's library is not what the writer last saw: a sync changed it meanwhile. */
 export class DiaryConflictError extends Error {
   readonly code = DIARY_CONFLICT;
 
@@ -12,7 +12,7 @@ export class DiaryConflictError extends Error {
 }
 
 /**
- * Whether a save was refused because the page changed meanwhile, on the phone or on the desktop.
+ * Whether a save was refused because the page changed meanwhile.
  *
  * @example try { await writer.saveDiaryEntry(1, date, text, seen); } catch (error) { if (isDiaryConflict(error)) reload(); }
  */

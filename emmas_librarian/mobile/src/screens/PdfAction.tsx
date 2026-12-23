@@ -25,7 +25,6 @@ const PRIMARY = 'm-button m-button--primary m-button--wide';
 
 // Without the file: take it from the computer, or pick one when there is no computer to ask.
 const MissingPdf: React.FC<{ pdf: ArticlePdf }> = ({ pdf }) => {
-  if (!pdf.local) return <p className="m-row__detail">Este artigo não tem PDF.</p>;
   return (
     <>
       {pdf.download && (
@@ -49,7 +48,7 @@ const MissingPdf: React.FC<{ pdf: ArticlePdf }> = ({ pdf }) => {
  * @example <PdfAction article={article} pdf={useArticlePdf(article)} />
  */
 export const PdfAction: React.FC<{ article: Article; pdf: ArticlePdf }> = ({ article, pdf }) => {
-  if (pdf.local && !pdf.known) return null;
+  if (!pdf.known) return null;
   return (
     <>
       {pdf.ready ? (

@@ -15,7 +15,7 @@ function openDiary() {
   reader.diary = [page('velha')];
   const workspace = new FakeWorkspaceSignal();
   render(
-    <SessionProvider reader={reader} leave={() => undefined} workspace={workspace as unknown as LocalWorkspace}>
+    <SessionProvider reader={reader} workspace={workspace as unknown as LocalWorkspace}>
       <DiaryTab projectId={1} today={TODAY} />
     </SessionProvider>,
   );

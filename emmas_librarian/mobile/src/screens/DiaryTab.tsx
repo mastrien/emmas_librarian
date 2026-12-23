@@ -1,14 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import type { DiaryEntry } from '../../../src/types';
 import { localIsoDate } from '../../../src/utils/localDate';
-import { Await, Empty } from '../components';
-import { Markdown } from '../Markdown';
+import { Await } from '../components';
 import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { DiaryCalendarSheet } from './DiaryCalendarSheet';
 import { DiaryPageEditor } from './DiaryPageEditor';
 import { DiaryPager } from './DiaryPager';
-import { diaryLabel, neighbour, openingDate, pageDates } from './diaryPages';
+import { diaryLabel, neighbour, pageDates } from './diaryPages';
 
 interface BodyProps {
   entries: DiaryEntry[];
@@ -18,7 +17,7 @@ interface BodyProps {
 }
 
 /** Which page is on screen and whether the calendar is open; `go` changes the page and closes the calendar. */
-function useDiaryNavigation(entries: DiaryEntry[], today: string, writable: boolean) {
+function useDiaryNavigation(entries: DiaryEntry[], today: string) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const go = (next: string) => {
@@ -26,8 +25,8 @@ function useDiaryNavigation(entries: DiaryEntry[], today: string, writable: bool
     setSheetOpen(false);
   };
   return {
-    date: chosen ?? openingDate(entries, today, writable),
-    dates: pageDates(entries, today, writable),
+    date: chosen ?? today,
+    dates: pageDates(entries, today),
     sheetOpen,
     setSheetOpen,
     go,
@@ -36,9 +35,7 @@ function useDiaryNavigation(entries: DiaryEntry[], today: string, writable: bool
 
 const DiaryBody: React.FC<BodyProps> = ({ entries, projectId, today, reload }) => {
   const reader = useReader();
-  const writer = reader.writer;
-  const { date, dates, sheetOpen, setSheetOpen, go } = useDiaryNavigation(entries, today, writer !== null);
-  if (!date) return <Empty>Nenhuma página no diário.</Empty>;
+  const { date, dates, sheetOpen, setSheetOpen, go } = useDiaryNavigation(entries, today);
 
   const content = entries.find((entry) => entry.entry_date === date)?.content ?? '';
   return (
@@ -50,30 +47,22 @@ const DiaryBody: React.FC<BodyProps> = ({ entries, projectId, today, reload }) =
         onGo={go}
         onOpenCalendar={() => setSheetOpen(true)}
       />
-      {writer ? (
-        // Keyed by the page only: a reload after saving keeps the text and the "saved" note on screen.
-        <DiaryPageEditor
-          key={date}
-          projectId={projectId}
-          date={date}
-          current={content}
-          writer={writer}
-          isToday={date === today}
-          savedNote={reader.source === 'local' ? 'Salvo no celular.' : 'Salvo no computador.'}
-          waiting={reader.pendingDiaryDates?.(projectId).includes(date)}
-          onSaved={reload}
-        />
-      ) : (
-        <article className="m-card">
-          <Markdown text={content} />
-        </article>
-      )}
+      {/* Keyed by the page only: a reload after saving keeps the text and the "saved" note on screen. */}
+      <DiaryPageEditor
+        key={date}
+        projectId={projectId}
+        date={date}
+        current={content}
+        writer={reader.writer}
+        isToday={date === today}
+        waiting={reader.pendingDiaryDates(projectId).includes(date)}
+        onSaved={reload}
+      />
       {sheetOpen && (
         <DiaryCalendarSheet
           current={date}
           today={today}
           datesWithPage={dates}
-          canWriteAnyDay={writer !== null}
           onPick={go}
           onClose={() => setSheetOpen(false)}
         />
@@ -84,7 +73,7 @@ const DiaryBody: React.FC<BodyProps> = ({ entries, projectId, today, reload }) =
 
 /**
  * The diary of a project, one page at a time: arrows for the page before and after, and the date opens a calendar
- * to jump. Where writing is possible the page is an editor, and today's page is always there to write.
+ * to jump. Today's page is always there to write.
  *
  * @example <DiaryTab projectId={3} />
  */

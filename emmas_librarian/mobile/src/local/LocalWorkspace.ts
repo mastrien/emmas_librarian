@@ -26,8 +26,6 @@ export interface WorkspaceEnvironment {
   send: typeof fetch;
   clock: LibraryClock;
   deviceName: string;
-  /** True where the page is served over HTTPS (the web copy): it may not call the plain-HTTP sync port. */
-  secureOnly?: boolean;
 }
 
 export interface WorkspaceStatus {
@@ -102,15 +100,7 @@ export class LocalWorkspace {
   /** @throws Error with the reason in words for the screen, when the code is wrong, expired or already used */
   public async pair(scannedText: string): Promise<PairedDesktop> {
     const offer = parseScannedOffer(scannedText);
-    this.desktop = await pairPhone(
-      this.env.crypto,
-      offer,
-      this.env.deviceName,
-      this.env.identity,
-      this.env.send,
-      Date.now,
-      this.env.secureOnly,
-    );
+    this.desktop = await pairPhone(this.env.crypto, offer, this.env.deviceName, this.env.identity, this.env.send);
     this.library.state.deviceId = this.desktop.deviceId;
     this.changed();
     return this.desktop;

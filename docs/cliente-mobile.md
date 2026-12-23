@@ -1,70 +1,47 @@
-# Cliente mobile (PWA)
+# Aplicativo do celular
 
 Telas para celular sobre o mesmo núcleo do aplicativo (issue #33, épica #27). O código fica em
-`emmas_librarian/mobile/` e o build (`npm run build:mobile`) gera `dist-mobile/`.
+`emmas_librarian/mobile/`, o build (`npm run build:mobile`) gera `dist-mobile/`, e o Capacitor o empacota para Android.
 
-## Três modos, as mesmas telas
+O aplicativo guarda uma **biblioteca própria no aparelho**, sincronizada com o computador
+(`docs/sincronizacao-celular.md`). Ele lê e escreve sem o computador por perto.
 
-O aplicativo do celular (Capacitor, Android) e a cópia web com `?local=1` usam uma **biblioteca própria no aparelho**,
-sincronizada com o computador (`docs/sincronizacao-celular.md`): lê e escreve sem o computador por perto, marca trechos em
-PDFs baixados, cria projetos só do celular, e segue a aparência do desktop (modo, tom, cor de destaque, Lexend, Source
-Serif 4, JetBrains Mono). Os dois modos abaixo continuam como estavam.
-
-## Dois lugares, o mesmo app
-
-| Onde | Para quê | Como chega |
-|---|---|---|
-| Servido pelo desktop (`https://<ip>:47810/`) | Controle remoto: lê a biblioteca ao vivo e faz as poucas escritas permitidas | QR code de Configurações › Acesso pelo celular |
-| Publicado na web (GitHub Pages, em `/app/`; **ainda não publicado**, entra com a release do mobile) | Abrir um `.emmapcarc` guardado no celular, sem o computador | Endereço do site; pode ser instalado como app |
-
-Por que dois: o desktop usa certificado autoassinado, e navegador não instala service worker (uso offline) em
-site assim; já uma página publicada na web não consegue falar com o desktop. A cópia da web só abre arquivos.
-A cópia do desktop faz as duas coisas, mas só enquanto o computador estiver ligado.
+> O acesso pelo navegador do celular (biblioteca do computador ao vivo) e a abertura de um `.emmapcarc` no celular foram
+> removidos em dezembro de 2026 e nunca estiveram em uma versão publicada. Não há versão para iPhone.
 
 ## O que dá para fazer
 
-- **Projetos e artigos:** lista com filtro por título ou autor, situação e marca de PDF; página do artigo com
-  metadados, resumo e link do DOI.
-- **PDF:** somente leitura (pdf.js), uma página abaixo da outra, desenhadas conforme chegam perto da tela.
-- **Marcações e anotações:** em lista na página do artigo, com a cor do marca-texto, a nota ligada e um link
-  para a página do PDF. O marca-texto não é desenhado sobre a página.
-- **Diário:** páginas da mais nova para a mais antiga, com o Markdown formatado (assim como as anotações). Conectado ao desktop, dá para escrever a página de hoje.
-- **Acesso rápido:** links abrem no navegador. Conectado ao desktop, dá para adicionar um link.
-- **Categorias:** valores do artigo. Conectado ao desktop, dá para mudar (texto, uma opção ou várias).
-
-Arquivo aberto no celular é sempre somente leitura.
+- **Projetos e artigos:** lista com busca por título ou autor, situação do artigo; página do artigo com metadados,
+  resumo e link do DOI. Dá para criar projetos que ficam só no celular.
+- **PDF:** baixado do computador ou escolhido no aparelho. Leitura com zoom, uma página por vez ou em rolagem, e
+  marcação de trechos com nota.
+- **Diário:** uma página por vez, com calendário. Qualquer dia pode ser escrito.
+- **Acesso rápido:** links abrem no navegador, e dá para adicionar um.
+- **Categorias:** ainda não sincronizam, então não aparecem no celular. A tela que as mostra e edita já existe
+  (`CategoryFields.tsx`) e espera por `ProjectWriter.setArticleCategory`.
 
 ## Como é feito
 
-- `ProjectReader` (`mobile/src/reader/`) é a única coisa que as telas conhecem. Duas implementações:
-  `HttpProjectReader` (comandos do servidor da LAN) e `ArchiveProjectReader` (o `.emmapcarc`, com `fflate`).
-  Um teste de contrato exporta um projeto real pelo núcleo e confere que as duas respondem igual, usando só os
-  comandos que um dispositivo pareado pode rodar.
-- O `.emmapcarc` não é carregado inteiro: ao abrir, só o índice do zip e o `project.json` são lidos do
-  arquivo; cada PDF é lido e descompactado quando aberto (`mobile/src/reader/zipFile.ts`).
-- Pareamento: a página lê o código de `#pair=<código>`, troca por um token em `POST /api/pair` e guarda o token no
-  `localStorage` daquele endereço. "Desconectar" apaga o token do celular; revogar é no desktop, e o celular
-  revogado volta sozinho para a tela inicial, com o aviso.
-- O desktop serve `dist-mobile/` com uma Content-Security-Policy que só permite scripts e conexões do próprio
-  servidor.
-- Tipos e utilitários vêm de `src/types`, `src/utils` e `core/database/backup/projectFileFormat.ts`.
+- `ProjectReader` e `ProjectWriter` (`mobile/src/reader/`) são o que as telas conhecem. No aplicativo quem responde é
+  `LocalProjectReader`, sobre o IndexedDB do aparelho; nos testes das telas, `FakeProjectReader`.
+- `LocalWorkspace` junta a biblioteca, os PDFs, o pareamento e a sincronização. As telas falam com ele, nunca com o
+  armazenamento ou a rede.
+- A aparência segue a do desktop: modo, tom, cor de destaque e as fontes Lexend, Source Serif 4 e JetBrains Mono.
+- Tipos e utilitários vêm de `src/types` e `src/utils`, e a sincronização, de `core/sync`.
 
 ## Desenvolvimento
-
-```bash
-npm run build:mobile
-```
 
 ```bash
 npx vite --config vite.mobile.config.mts
 ```
 
-O segundo sobe o cliente com recarga automática; sem o desktop por trás ele se comporta como a cópia da web
-(só abre arquivos). Para testar o modo controle remoto, gere o build e use o endereço do QR code.
+Abre o aplicativo no navegador, com recarga automática e a biblioteca no próprio navegador. Serve para trabalhar nas
+telas: para sincronizar com o desktop é preciso o aplicativo no aparelho, porque a porta de sincronização só aceita
+páginas do WebView. `npm run test:mobile-e2e` roda o cliente no Chromium contra uma sincronização de verdade.
 
 ## Gerar o APK de teste
 
-O app Android é o mesmo build do cliente (`dist-mobile/`) dentro do WebView do Capacitor. A pasta `android/` é gerada
+O app Android é o build de `mobile/` (`dist-mobile/`) dentro do WebView do Capacitor. A pasta `android/` é gerada
 (`npx cap add android`) e fica no `.gitignore`; o que a torna reproduzível é a configuração em `capacitor.config.ts`
 e o passo `npm run android:prepare`, que ajusta o manifest gerado.
 
@@ -98,8 +75,10 @@ Para instalar:
 
 1. Computador e celular na mesma rede Wi-Fi. O firewall do Windows pode pedir para liberar as portas do aplicativo:
    permita em redes privadas.
-2. No desktop, em Configurações, ligue "Acesso pelo celular" e abra "Parear um celular" para mostrar o QR.
-3. No app, vá em Ajustes, toque para parear e leia o QR (aceite a permissão da câmera).
+2. No desktop, em Configurações › Acesso pelo celular, ligue "Permitir sincronização pela rede local" e clique em
+   "Parear um celular para sincronizar" para mostrar o QR. Use a versão de desenvolvimento: a publicada só mostra
+   "Em breve".
+3. No app, em Projetos, abra Sincronização (o botão no alto da tela) e leia o QR (aceite a permissão da câmera).
 4. Sincronize e confira que a biblioteca do computador aparece no celular.
 5. Crie algo no celular (uma página do diário ou um destaque), sincronize de novo e, no desktop, aplique a mudança
    na lista de mudanças do celular.
@@ -107,8 +86,5 @@ Para instalar:
 
 ## Limitações conhecidas
 
-- Não testado em celular de verdade: os testes rodam em jsdom e, no E2E, numa janela do Electron com largura de
-  celular. Safari do iOS e Chrome do Android ficam por conferir, em especial o aviso de certificado e o pdf.js.
-- Um `.emmapcarc` de mais de 4 GB (zip64) não é aberto.
-- Recarregar a página com um arquivo aberto volta à tela inicial (o arquivo não é guardado).
-- A cópia da web depende do deploy do GitHub Pages, que só roda a partir da `main`.
+- Testado em um único aparelho Android. O leitor de QR sem Google Play Services ainda não foi conferido.
+- Marcação só em PDF com texto selecionável: um PDF escaneado abre, mas não dá para marcar.

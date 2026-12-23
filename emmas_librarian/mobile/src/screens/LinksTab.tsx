@@ -91,26 +91,23 @@ const AddLink: React.FC<{ projectId: number; writer: ProjectWriter; onAdded: () 
 };
 
 /**
- * The quick access documents of a project. Links open in the browser; where writing is possible, a
- * link can be added (files stay on the desktop).
+ * The quick access documents of a project. Links open in the browser; a link can be added
+ * (files stay on the desktop).
  *
  * @example <LinksTab projectId={3} />
  */
 export const LinksTab: React.FC<{ projectId: number }> = ({ projectId }) => {
   const reader = useReader();
-  const { writer } = reader;
   const documents = useLoaded(useCallback(() => reader.listDocuments(projectId), [reader, projectId]));
   return (
     <Await loaded={documents}>
       {(list) => (
         <>
-          {writer && (
-            <AddLink
-              projectId={projectId}
-              writer={writer}
-              onAdded={documents.state === 'ready' ? documents.reload : () => undefined}
-            />
-          )}
+          <AddLink
+            projectId={projectId}
+            writer={reader.writer}
+            onAdded={documents.state === 'ready' ? documents.reload : () => undefined}
+          />
           {list.length === 0 ? (
             <Empty>Nenhum documento de acesso rápido.</Empty>
           ) : (
@@ -119,7 +116,7 @@ export const LinksTab: React.FC<{ projectId: number }> = ({ projectId }) => {
                 <LinkRow
                   key={document.id}
                   document={document}
-                  onOpen={() => void writer?.markDocumentOpened(document.id)}
+                  onOpen={() => void reader.writer.markDocumentOpened(document.id)}
                 />
               ))}
             </ul>

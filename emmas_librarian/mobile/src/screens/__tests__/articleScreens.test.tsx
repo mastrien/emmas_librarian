@@ -56,10 +56,10 @@ describe('ArticleScreen', () => {
         journal: 'Revista X',
         doi: '10.1/abc',
         abstract: 'Resumo do artigo.',
-        local_file_path: '/pdfs/a.pdf',
       }),
       anArticle({ id: 6, title: 'Sem arquivo' }),
     );
+    reader.pdfs.set(5, new Uint8Array([37, 80, 68, 70]));
   });
 
   it('shows the metadata, the abstract and the DOI link, and leads to the PDF and back to the project', async () => {
@@ -69,16 +69,24 @@ describe('ArticleScreen', () => {
     expect(screen.getByText('Silva, A. · 2021 · Revista X')).toBeInTheDocument();
     expect(screen.getByText('Resumo do artigo.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'doi:10.1/abc' })).toHaveAttribute('href', 'https://doi.org/10.1/abc');
-    expect(screen.getByRole('link', { name: 'Ler PDF' })).toHaveAttribute('href', '/articles/5/pdf');
+    expect(await screen.findByRole('link', { name: 'Ler PDF' })).toHaveAttribute('href', '/articles/5/pdf');
     expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/projects/1');
   });
 
   it('says an article has no PDF, and nothing marked', async () => {
     renderLibrary(reader, '/articles/6');
 
-    expect(await screen.findByText('Este artigo não tem PDF.')).toBeInTheDocument();
+    expect(await screen.findByText('Este artigo não tem PDF no celular.')).toBeInTheDocument();
     expect(screen.getByText('Nada marcado neste artigo.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Categorias' })).not.toBeInTheDocument();
+  });
+
+  it('does not say the PDF is missing while the phone is still looking for it', async () => {
+    reader.pdfSize = () => new Promise(() => undefined);
+    renderLibrary(reader, '/articles/5');
+    await screen.findByText('Resumo do artigo.');
+
+    expect(screen.queryByText('Este artigo não tem PDF no celular.')).not.toBeInTheDocument();
   });
 
   it('says an article was not found', async () => {
@@ -168,14 +176,9 @@ describe('ArticleScreen', () => {
       await waitFor(() => expect(reader.written).toEqual(['setArticleCategory(5, 12, citar na introdução)']));
     });
 
-    it('shows the values as text in a file, with nothing to change', async () => {
-      const file = new FakeProjectReader(false);
-      Object.assign(file, {
-        articles: reader.articles,
-        categories: reader.categories,
-        articleCategories: reader.articleCategories,
-      });
-      renderLibrary(file, '/articles/5');
+    it('shows the values as text while the library cannot save them', async () => {
+      delete reader.writer.setArticleCategory;
+      renderLibrary(reader, '/articles/5');
 
       expect(await screen.findByText('Survey')).toBeInTheDocument();
       expect(screen.getByText('reler')).toBeInTheDocument();
@@ -217,7 +220,7 @@ describe('PdfScreen', () => {
   beforeEach(() => {
     window.localStorage.clear();
     reader = new FakeProjectReader();
-    reader.articles.push(anArticle({ id: 5, title: 'A', local_file_path: '/a.pdf' }));
+    reader.articles.push(anArticle({ id: 5, title: 'A' }));
     reader.pdfs.set(5, new Uint8Array([37, 80, 68, 70]));
     pdf = new FakePdf(3);
     opened = [];

@@ -33,8 +33,8 @@ beforeEach(async () => {
   library = LocalLibrary.empty('phone', { now: () => '2026-11-21T09:00:00.000Z', newUuid: () => `u${(n += 1)}` });
   const pdfs = new MemoryPdfStorage();
   reader = new LocalProjectReader(library, pdfs);
-  const project = await reader.writer?.createProject?.('Ideas');
-  await reader.writer?.addArticle?.(project as number, { title: 'Only here' });
+  const project = await reader.writer.createProject('Ideas');
+  await reader.writer.addArticle(project, { title: 'Only here' });
   await pdfs.put(library.rows('articles')[0].uuid, new Uint8Array([1]));
   selection = null;
 });
@@ -46,7 +46,7 @@ const open =
 
 function renderPdf(pdf: PdfPages) {
   return render(
-    <SessionProvider reader={reader} leave={() => undefined}>
+    <SessionProvider reader={reader}>
       <MemoryRouter initialEntries={['/articles/1/pdf']}>
         <Routes>
           <Route
@@ -112,7 +112,7 @@ describe('marking a passage', () => {
   });
 
   it('draws the marks that already exist over their page', async () => {
-    await reader.writer?.addHighlight?.(1, {
+    await reader.writer.addHighlight(1, {
       color: 'yellow',
       positionData: {
         boundingRect: { pageNumber: 1 },
@@ -133,7 +133,7 @@ describe('marking a passage', () => {
   });
 
   it('says so when the mark could not be saved, and keeps the bar', async () => {
-    reader.writer!.addHighlight = async () => {
+    reader.writer.addHighlight = async () => {
       throw new Error('disk full');
     };
     renderPdf(new TextPdf());

@@ -10,13 +10,12 @@ const article = (id: number, title: string, doi?: string) => ({ id, project_id: 
 
 const renderEditor = (reader: FakeProjectReader, waiting = false) =>
   render(
-    <SessionProvider reader={reader} leave={() => undefined}>
+    <SessionProvider reader={reader}>
       <DiaryPageEditor
         projectId={1}
         date="2026-11-21"
         current="Li  hoje."
-        writer={reader.writer!}
-        savedNote="Salvo no celular."
+        writer={reader.writer}
         isToday
         waiting={waiting}
         onSaved={() => undefined}

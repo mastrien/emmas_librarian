@@ -47,7 +47,7 @@ describe('a diary page the computer edits', () => {
     await phone.syncNow();
     expect(await pagesOn(phone)).toEqual(['nova do computador']);
 
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'nova do computador e do celular');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'nova do computador e do celular');
     await phone.syncNow();
     desktop.applyAllPending();
 
@@ -59,7 +59,7 @@ describe('the computer and the phone both writing the same new day before a sync
   async function bothWrite(): Promise<LocalWorkspace> {
     const phone = await pairedPhone();
     await phone.syncNow();
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'escrito no celular');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'escrito no celular');
     diary.saveDiaryEntry(1, DATE, 'escrito no computador');
     await phone.syncNow();
     return phone;
@@ -71,7 +71,7 @@ describe('the computer and the phone both writing the same new day before a sync
 
     desktop.applyAllPending();
     await phone.syncNow();
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'celular de novo');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'celular de novo');
     await phone.syncNow();
     desktop.applyAllPending();
 
@@ -104,7 +104,7 @@ describe('a page the computer made, gave the phone’s identity and deleted, all
   it('goes away on the phone, and what the phone writes next on that day stays on both', async () => {
     const phone = await pairedPhone();
     await phone.syncNow();
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'escrito no celular');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'escrito no celular');
     await phone.syncNow();
     diary.saveDiaryEntry(1, DATE, '');
     desktop.applyAllPending();
@@ -113,7 +113,7 @@ describe('a page the computer made, gave the phone’s identity and deleted, all
     await phone.syncNow();
     expect(await pagesOn(phone)).toEqual([]);
 
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'celular de novo');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'celular de novo');
     await phone.syncNow();
     desktop.applyAllPending();
     await phone.syncNow();
@@ -127,7 +127,7 @@ describe('a page the computer deleted while the phone was editing it', () => {
     diary.saveDiaryEntry(1, DATE, 'velha');
     const phone = await pairedPhone();
     await phone.syncNow();
-    await phone.reader.writer!.saveDiaryEntry(1, DATE, 'editada no celular');
+    await phone.reader.writer.saveDiaryEntry(1, DATE, 'editada no celular');
     await phone.syncNow();
     diary.deleteDiaryEntry(1, DATE);
     await phone.syncNow();
@@ -154,8 +154,8 @@ describe('saving on the phone over a page it has not seen', () => {
     diary.saveDiaryEntry(1, DATE, 'nova do computador');
     await phone.syncNow();
 
-    const refused = await phone.reader
-      .writer!.saveDiaryEntry(1, DATE, 'velha e do celular', 'velha')
+    const refused = await phone.reader.writer
+      .saveDiaryEntry(1, DATE, 'velha e do celular', 'velha')
       .catch((error: unknown) => error);
 
     expect(isDiaryConflict(refused)).toBe(true);

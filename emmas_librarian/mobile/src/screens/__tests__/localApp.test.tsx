@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { App, type AppEnvironment } from '../../App';
+import { App, type LocalAppEnvironment } from '../../App';
 import { LocalWorkspace } from '../../local/LocalWorkspace';
 import { MemoryWorkspaceStorage } from '../../local/__tests__/fakes/MemoryWorkspaceStorage';
 import { LookProvider } from '../../look/LookContext';
@@ -21,27 +21,20 @@ let desktop: DesktopFixture;
 let storage: MemoryWorkspaceStorage;
 let counter = 0;
 
-const appFor = (scan?: () => Promise<string>): AppEnvironment => ({
-  tokens: { read: () => null, write: () => undefined, clear: () => undefined },
-  initialHash: '',
-  userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120',
-  send: fetch,
-  clearHash: () => undefined,
-  local: {
-    minimumSplashMs: 0,
-    scan,
-    open: () =>
-      LocalWorkspace.open({
-        state: storage,
-        pdfs: storage.pdfs,
-        identity: storage,
-        wipe: () => storage.wipe(),
-        crypto: desktop.crypto,
-        send: desktop.send,
-        clock: { now: () => '2026-11-21T09:00:00.000Z', newUuid: () => `p-${(counter += 1)}` },
-        deviceName: 'Pixel of Ana',
-      }),
-  },
+const appFor = (scan?: () => Promise<string>): LocalAppEnvironment => ({
+  minimumSplashMs: 0,
+  scan,
+  open: () =>
+    LocalWorkspace.open({
+      state: storage,
+      pdfs: storage.pdfs,
+      identity: storage,
+      wipe: () => storage.wipe(),
+      crypto: desktop.crypto,
+      send: desktop.send,
+      clock: { now: () => '2026-11-21T09:00:00.000Z', newUuid: () => `p-${(counter += 1)}` },
+      deviceName: 'Pixel of Ana',
+    }),
 });
 
 const renderApp = (scan?: () => Promise<string>) =>
@@ -122,6 +115,7 @@ describe('pairing and syncing', () => {
 
     const row = await screen.findByRole('link', { name: /Revisão sistemática/ });
     expect(within(row).getByText('Sincronizado')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Pareie com o computador' })).not.toBeInTheDocument();
   });
 
   it('says why a code was refused and keeps the form', async () => {

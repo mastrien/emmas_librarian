@@ -26,16 +26,14 @@ function parsePosition(value: unknown): unknown {
 }
 
 /**
- * The phone's own copy of the library, read with no computer around (plan 2026-11-21). The same screens read it
- * as they read the live desktop or a project file; what is new is that it can also be written.
+ * The phone's own copy of the library, read with no computer around (plan 2026-11-21). What is
+ * written here waits in the outbox for the computer.
  *
  * Usage:
  *   const reader = new LocalProjectReader(library, pdfs);
  *   const projects = await reader.listProjects(); // each carries `origin` and `pendingChanges`
  */
 export class LocalProjectReader implements ProjectReader {
-  readonly source = 'local';
-
   /** Unpairing starts a new library with new project numbers; the id changes with it, so old drafts never match. */
   get libraryId(): string {
     return this.library.state.deviceId;

@@ -3,12 +3,11 @@ import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/jetbrains-mono';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { App, type AppEnvironment } from './App';
+import { App } from './App';
 import { installAndroidBack } from './androidBack';
-import { browserLocalEnvironment, wantsLocalLibrary } from './local/browserWorkspace';
+import { browserLocalEnvironment } from './local/browserWorkspace';
 import { LookProvider } from './look/LookContext';
 import { StorageDraftStore, DraftStoreProvider } from './session/DraftStore';
-import { browserTokenStore } from './session/pairing';
 import { loadLook } from './theme';
 import { mlkitQrScanner } from './sync/mlkitQrScanner';
 import { readPairingCode } from './sync/readPairingCode';
@@ -26,25 +25,14 @@ if (isNativeApp()) {
   import('@capacitor/app').then(({ App: AndroidApp }) => installAndroidBack(AndroidApp, window.history));
 }
 
-const environment: AppEnvironment = {
-  tokens: browserTokenStore(window.localStorage),
-  initialHash: window.location.hash,
+const environment = browserLocalEnvironment({
+  indexedDB: window.indexedDB,
+  crypto: window.crypto,
+  fetch: (...args) => fetch(...args),
   userAgent: navigator.userAgent,
-  send: (...args) => fetch(...args),
-  clearHash: () => window.history.replaceState(null, '', `${window.location.pathname}#/`),
-  local: wantsLocalLibrary(window.location.search, window.localStorage, isNativeApp())
-    ? browserLocalEnvironment({
-        indexedDB: window.indexedDB,
-        crypto: window.crypto,
-        fetch: (...args) => fetch(...args),
-        userAgent: navigator.userAgent,
-        protocol: window.location.protocol,
-        native: isNativeApp(),
-        newUuid: () => window.crypto.randomUUID(),
-        scan: isNativeApp() ? scanPairingCode : undefined,
-      })
-    : undefined,
-};
+  newUuid: () => window.crypto.randomUUID(),
+  scan: isNativeApp() ? scanPairingCode : undefined,
+});
 
 const look = loadLook(window.localStorage, window.matchMedia('(prefers-color-scheme: dark)').matches);
 
@@ -57,9 +45,3 @@ createRoot(document.getElementById('root')!).render(
     </LookProvider>
   </React.StrictMode>,
 );
-
-// Offline use needs a service worker, which browsers only install from a certificate they trust: it
-// works on the copy published on the web and is refused, harmlessly, on the copy the desktop serves.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch(() => undefined);
-}

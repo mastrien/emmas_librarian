@@ -29,7 +29,7 @@ export function openMobileDatabase(factory: IDBFactory): Promise<IDBDatabase> {
 }
 
 /**
- * The library's state and its PDFs in the browser's IndexedDB, which both the PWA and the Capacitor WebView have.
+ * The library's state and its PDFs in the IndexedDB of the Capacitor WebView.
  * Data lives only on this phone; clearing the app's storage forgets it, and the next sync brings it back.
  *
  * Usage:

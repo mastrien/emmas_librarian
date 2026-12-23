@@ -204,7 +204,7 @@ export const PhoneSyncSettings: React.FC = () => {
           />
           <div>
             <p className="settings-subsection-text">
-              No aplicativo do celular, em Ajustes, leia o código. Ele vale uma vez só, até as{' '}
+              No aplicativo do celular, em Projetos › Sincronização, leia o código. Ele vale uma vez só, até as{' '}
               {new Date(invite.expiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
             </p>
             <p className="settings-subsection-text">

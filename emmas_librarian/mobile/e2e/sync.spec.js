@@ -8,16 +8,16 @@ test.beforeEach(({ request }) => control(request, 'POST', 'reset'));
 const control = (request, method, route, data) =>
   request.fetch(`/__test/${route}`, { method, data }).then((response) => response.json());
 
-/** Opens the phone's own library (the app mode) and goes to Sincronização. */
+/** Opens the app and goes to Sincronização. */
 async function openSync(page) {
-  await page.goto('/?local=1');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Sincronização' }).click();
   await expect(page.getByRole('heading', { name: 'Sincronização' })).toBeVisible();
 }
 
-/** Opens the phone's own library and goes to Ajustes. */
+/** Opens the app and goes to Ajustes. */
 async function openAjustes(page) {
-  await page.goto('/?local=1');
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Projetos' })).toBeVisible({ timeout: 15000 });
   await page.getByRole('link', { name: 'Ajustes' }).click();
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
@@ -46,7 +46,7 @@ async function pairAndSync(page, request) {
 }
 
 test('the opening screen shows the name and logo, then the projects', async ({ page }) => {
-  await page.goto('/?local=1');
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: "Emma's Librarian" })).toBeVisible();
   await expect(page.getByAltText("Logo do Emma's Librarian")).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Projetos' })).toBeVisible({ timeout: 15000 });
@@ -86,7 +86,7 @@ test('a diary page written offline reaches the computer only after the person ap
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Salvo no celular.')).toBeVisible();
   // Closing and reopening the app: the page is on the phone, still waiting for the computer.
-  await page.goto('/?local=1#/sync');
+  await page.goto('/#/sync');
   await syncNow(page);
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(/Aguardando confirmação no computador \(1\)/)).toBeVisible();
@@ -225,7 +225,7 @@ test('downloads the PDF, reads it offline, and marks a passage that the computer
   expect(Math.min(pageLink.width, pageLink.height)).toBeGreaterThanOrEqual(44);
   await reachable(page);
 
-  await page.goto('/?local=1#/sync');
+  await page.goto('/#/sync');
   await syncNow(page);
   await expect(page.getByText(/Marcação nova ·/)).toBeVisible();
   const pending = await control(request, 'GET', 'pending');
