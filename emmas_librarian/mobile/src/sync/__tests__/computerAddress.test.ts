@@ -18,12 +18,18 @@ describe('baseUrlFrom', () => {
     expect(baseUrlFrom(typed, CURRENT)).toBe(expected);
   });
 
-  it.each(['', '192.168.0', '192.168.0.300', '192.168.0.12:0', '192.168.0.12:70000', 'exemplo.com', '1.2.3.4/x'])(
-    'refuses "%s", showing what was typed and an example',
-    (typed) => {
-      expect(() => baseUrlFrom(typed, CURRENT)).toThrow(
-        `"${typed}" não é um endereço. Digite como aparece no computador, por exemplo 192.168.0.10:47811.`,
-      );
-    },
-  );
+  it.each([
+    '',
+    '192.168.0',
+    '192.168.0.300',
+    '192.168.0.010',
+    '192.168.0.12:0',
+    '192.168.0.12:70000',
+    'exemplo.com',
+    '1.2.3.4/x',
+  ])('refuses "%s", showing what was typed and an example', (typed) => {
+    expect(() => baseUrlFrom(typed, CURRENT)).toThrow(
+      `"${typed}" não é um endereço. Digite como aparece no computador, por exemplo 192.168.0.10:47811.`,
+    );
+  });
 });

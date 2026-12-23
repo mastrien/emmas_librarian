@@ -21,7 +21,11 @@ export const addressOf = (baseUrl: string): string => baseUrl.replace('http://',
  */
 export function baseUrlFrom(typed: string, current: string): string {
   const [, ip, port = addressOf(current).split(':')[1]] = ADDRESS.exec(typed.trim()) ?? [];
-  const valid = ip?.split('.').every((part) => Number(part) <= 255) && Number(port) >= 1 && Number(port) <= 65535;
+  // A leading zero makes the browser read the number as octal: 192.168.0.010 would go to 192.168.0.8.
+  const valid =
+    ip?.split('.').every((part) => Number(part) <= 255 && !/^0\d/.test(part)) &&
+    Number(port) >= 1 &&
+    Number(port) <= 65535;
   if (!valid) throw invalidAddress(typed);
   return `http://${ip}:${port}`;
 }

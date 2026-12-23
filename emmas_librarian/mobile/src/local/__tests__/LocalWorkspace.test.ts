@@ -24,8 +24,11 @@ const network = {
   computerAt: '192.168.0.10:47811' as string | null,
   /** While set, calls wait for it before they reach (or miss) the computer. */
   hold: null as Promise<void> | null,
-  send: (async (url: string | URL | Request, init?: RequestInit) => {
+  /** While set, what every address answers instead of the computer. */
+  answer: null as Response | null,
+  send: (async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
     await network.hold;
+    if (network.answer) return network.answer;
     if (new URL(String(url)).host !== network.computerAt) throw new TypeError('Host unreachable');
     return desktop.send(url, init);
   }) as typeof fetch,
@@ -38,6 +41,7 @@ beforeEach(() => {
   storage = new MemoryWorkspaceStorage();
   counter = 0;
   network.computerAt = '192.168.0.10:47811';
+  network.answer = null;
 });
 
 afterEach(() => desktop.close());
@@ -257,6 +261,44 @@ describe('LocalWorkspace when the computer changes address (Arca 459)', () => {
 
     expect(workspace.isPaired()).toBe(false);
     expect(await storage.loadIdentity()).toBeNull();
+  });
+
+  it('stays unpaired when the attempt works while the phone is still being wiped', async () => {
+    let finishWipe = (): void => undefined;
+    const wiping = new Promise<void>((resolve) => (finishWipe = resolve));
+    const slowWipe = () => storage.wipe().then(() => wiping);
+    await pairedWorkspace();
+    const workspace = await LocalWorkspace.open({ ...environment(), wipe: slowWipe });
+    network.computerAt = '192.168.0.12:47811';
+
+    const move = workspace.moveTo('192.168.0.12');
+    const unpaired = workspace.unpair();
+    await move;
+    finishWipe();
+    await unpaired;
+
+    expect(workspace.isPaired()).toBe(false);
+    expect(await storage.loadIdentity()).toBeNull();
+  });
+
+  it('stays paired when the phone could not be wiped, so the person can try again', async () => {
+    await pairedWorkspace();
+    const wipe = async () => {
+      throw new Error('disk error');
+    };
+    const workspace = await LocalWorkspace.open({ ...environment(), wipe });
+
+    await expect(workspace.unpair()).rejects.toThrow('disk error');
+
+    expect(workspace.isPaired()).toBe(true);
+  });
+
+  it('passes on the reason of a computer that asks to wait', async () => {
+    const workspace = await pairedWorkspace();
+    const error = { code: 'ERR_REMOTE_THROTTLED', message: 'espere um minuto' };
+    network.answer = new Response(JSON.stringify({ ok: false, error }), { status: 429 });
+
+    await expect(workspace.moveTo('192.168.0.12')).rejects.toThrow('espere um minuto');
   });
 
   it('downloads a PDF from the address it has while another one is tried', async () => {

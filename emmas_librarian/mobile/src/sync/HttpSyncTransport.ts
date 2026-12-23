@@ -19,6 +19,11 @@ export class SyncRefusedError extends Error {
     super(message);
     this.name = 'SyncRefusedError';
   }
+
+  /** False for a computer that is only busy (429) or failed (5xx): its own reason is what helps then. */
+  public refusesThisPhone(): boolean {
+    return this.status !== 429 && this.status < 500;
+  }
 }
 
 /** Nothing answered at the address: the computer is off, the app is closed, or the network gave it another number. */

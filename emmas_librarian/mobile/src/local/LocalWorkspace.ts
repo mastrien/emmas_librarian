@@ -142,7 +142,9 @@ export class LocalWorkspace {
     const before = this.desktopOrThrow();
     const moved = { ...before, baseUrl: baseUrlFrom(typed, before.baseUrl) };
     const report = await this.exchangeWith(moved).catch((error: unknown) => {
-      throw error instanceof SyncRefusedError ? new NotThePairedComputerError(moved.baseUrl, error) : error;
+      throw error instanceof SyncRefusedError && error.refusesThisPhone()
+        ? new NotThePairedComputerError(moved.baseUrl, error)
+        : error;
     });
     if (this.desktop !== before) return report;
     this.desktop = moved;
@@ -208,8 +210,13 @@ export class LocalWorkspace {
 
   /** Forgets the pairing and the copy of the library (plan 2026-11-21); projects made here are lost too. */
   public async unpair(): Promise<void> {
-    await this.env.wipe();
+    const forgotten = this.desktop;
+    // Before the wipe, not after: a `moveTo` ending while it runs would save the pairing again (#265 review).
     this.desktop = null;
+    await this.env.wipe().catch((failure: unknown) => {
+      this.desktop = forgotten; // still on this phone, so the person can try again
+      throw failure;
+    });
     this.lastFailure = null;
     const fresh = emptyState(this.env.clock.newUuid());
     Object.assign(this.library.state, fresh);
