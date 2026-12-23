@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import type { GatewayResponse } from '../../../core/remote/RemoteGateway';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -14,8 +13,13 @@ const CONTENT_TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
+export interface SitePage {
+  contentType: string;
+  body: Buffer;
+}
+
 /** Answers a GET for a path with a file of the site, or null when the site has no such file. */
-export type StaticSite = (pathname: string) => GatewayResponse | null;
+export type StaticSite = (pathname: string) => SitePage | null;
 
 // A malformed escape ("%E0%A4%A") makes decodeURIComponent throw; nothing is served at such a path (#189 review).
 function decodedRelative(pathname: string): string | null {
@@ -27,12 +31,12 @@ function decodedRelative(pathname: string): string | null {
 }
 
 /**
- * Serves the files of one folder (the built mobile client) and nothing outside it: a path that climbs
+ * Serves the files of one folder (the built phone app) to the browser tests, and nothing outside it: a path that climbs
  * out with "..", an unknown file type and a missing file are all "not here".
  *
  * Usage:
  *   const site = staticSiteIn('/opt/app/dist-mobile');
- *   site('/assets/index.js'); // { status: 200, contentType: 'text/javascript; charset=utf-8', body }
+ *   site('/assets/index.js'); // { contentType: 'text/javascript; charset=utf-8', body }
  */
 export function staticSiteIn(rootDir: string): StaticSite {
   const root = path.resolve(rootDir);
@@ -43,16 +47,6 @@ export function staticSiteIn(rootDir: string): StaticSite {
     const contentType = CONTENT_TYPES[path.extname(file).toLowerCase()];
     if (!contentType || !file.startsWith(root + path.sep) || !fs.existsSync(file)) return null;
     if (!fs.statSync(file).isFile()) return null;
-    return { status: 200, contentType, body: fs.readFileSync(file) };
+    return { contentType, body: fs.readFileSync(file) };
   };
-}
-
-/**
- * The first of the folders that holds a built site (an index.html), or null.
- *
- * Usage:
- *   const dir = firstSiteDir([path.join(app.getAppPath(), 'dist-mobile'), path.join(process.cwd(), 'dist-mobile')]);
- */
-export function firstSiteDir(candidates: string[]): string | null {
-  return candidates.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? null;
 }

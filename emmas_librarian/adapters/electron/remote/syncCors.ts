@@ -7,7 +7,7 @@ import type { IncomingMessage } from 'http';
  */
 export const WEBVIEW_ORIGIN = 'https://localhost';
 
-/** Only the plain-HTTP sync port opts in; the HTTPS gateway and /api/commands/* never get CORS headers. */
+/** Only the sync port opts in; the CLI's local channel and /api/commands/* never get CORS headers. */
 export interface SyncCorsOptions {
   allowedOrigins: readonly string[];
 }

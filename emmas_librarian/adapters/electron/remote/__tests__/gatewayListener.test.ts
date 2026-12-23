@@ -10,29 +10,16 @@ let server: http.Server | null = null;
 
 afterEach(() => server?.close());
 
-async function pageHeaders(): Promise<Headers> {
-  const gateway = new RemoteGateway({ commands: new CommandRegistry(), authenticate: () => null });
-  const site = (pathname: string) =>
-    pathname === '/' ? { status: 200, contentType: 'text/html; charset=utf-8', body: '<title>x</title>' } : null;
-  server = http.createServer(gatewayListener(gateway, { site }));
-  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-  return (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`)).headers;
-}
+describe('every answer', () => {
+  it('is never cached: it may carry library data', async () => {
+    const gateway = new RemoteGateway({ commands: new CommandRegistry(), authenticate: () => null });
+    server = http.createServer(gatewayListener(gateway));
+    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
 
-describe('the pages the LAN server serves', () => {
-  it('may run only their own scripts and talk only to this server', async () => {
-    const policy = (await pageHeaders()).get('content-security-policy') ?? '';
-    expect(policy).toContain("default-src 'self'");
-    expect(policy).toContain("object-src 'none'");
-    expect(policy).toContain("frame-ancestors 'none'");
-  });
+    const ping = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ping`);
 
-  it('may load the fonts a PDF carries as data: URLs, which pdf.js needs to draw its text', async () => {
-    expect((await pageHeaders()).get('content-security-policy')).toContain("font-src 'self' data:");
-  });
-
-  it('is never cached', async () => {
-    expect((await pageHeaders()).get('cache-control')).toBe('no-store');
+    expect(ping.status).toBe(200);
+    expect(ping.headers.get('cache-control')).toBe('no-store');
   });
 });
 

@@ -11,8 +11,7 @@ export const DEFAULT_SYNC_PORT = 47811;
 /**
  * The plain-HTTP server that answers only the sync calls of the phone app. Everything on it is sealed by the secure
  * channel (or is a pairing proof that reveals nothing), so it needs no certificate; that is what lets the phone app
- * reach it, since a WebView does not accept a self-signed one. It serves no page and no command, and it does not
- * depend on the HTTPS server of the browser access.
+ * reach it, since a WebView does not accept a self-signed one. It serves no page and no command.
  *
  * Usage:
  *   const listener = new PhoneSyncListener(settings, '0.0.0.0');

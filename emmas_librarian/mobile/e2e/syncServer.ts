@@ -10,11 +10,11 @@ import os from 'os';
 import path from 'path';
 import { gatewayListener } from '../../adapters/electron/remote/gatewayListener';
 import { PhoneSyncAccess } from '../../adapters/electron/remote/PhoneSyncAccess';
-import { staticSiteIn } from '../../adapters/electron/remote/staticSite';
 import { CommandRegistry } from '../../core/commands/CommandRegistry';
 import { DatabaseAdapter } from '../../core/database/DatabaseAdapter';
 import { PlainTextSecretStore } from '../../core/ports/SecretStore';
 import { RemoteGateway } from '../../core/remote/RemoteGateway';
+import { staticSiteIn } from './staticSite';
 
 const PORT = Number(process.env.PORT ?? 4180);
 const SYNC_PORT = Number(process.env.SYNC_PORT ?? 4181);
@@ -42,8 +42,7 @@ function newDesktop() {
   return {
     db,
     phoneSync,
-    listener: gatewayListener(gateway, { site: staticSiteIn(path.join(__dirname, '../../dist-mobile')) }),
-    // The same listener the app starts on its plain-HTTP port: no pages, CORS only for the page's own origin.
+    // The same listener the app starts: no pages, CORS only for the page's own origin.
     syncListener: gatewayListener(gateway, { syncCors: { allowedOrigins: [`http://localhost:${PORT}`] } }),
   };
 }
@@ -78,7 +77,7 @@ const controls: { [route: string]: Handler } = {
     desktop.db.saveDiaryEntry(project.id, '2026-11-20', 'Escrito no computador.', null);
     return { projectId: project.id, articleId: article };
   },
-  'GET /__test/offer': async () => (await desktop.phoneSync.offerUrl('localhost', PORT, SYNC_PORT)).url,
+  'GET /__test/offer': async () => (await desktop.phoneSync.offerUrl('localhost', SYNC_PORT)).url,
   'GET /__test/pending': () => desktop.phoneSync.listPending(),
   'POST /__test/apply': () => desktop.phoneSync.apply(desktop.phoneSync.listPending().map((change) => change.opId)),
   'POST /__test/reject': () => desktop.phoneSync.reject(desktop.phoneSync.listPending().map((change) => change.opId)),
@@ -92,25 +91,18 @@ const controls: { [route: string]: Handler } = {
   }),
 };
 
-/**
- * The Android app's files come from Capacitor's own server, which sends no Content-Security-Policy; the desktop's page
- * policy (default-src 'self') would block the cross-origin sync calls this server exists to exercise.
- */
-function withoutPagePolicy(res: http.ServerResponse): http.ServerResponse {
-  const writeHead = res.writeHead.bind(res) as (
-    status: number,
-    headers?: http.OutgoingHttpHeaders,
-  ) => http.ServerResponse;
-  res.writeHead = ((status: number, headers: http.OutgoingHttpHeaders = {}) => {
-    const { 'Content-Security-Policy': _policy, ...rest } = headers;
-    return writeHead(status, rest);
-  }) as typeof res.writeHead;
-  return res;
+const site = staticSiteIn(path.join(__dirname, '../../dist-mobile'));
+
+/** The files of the app, as Capacitor's own server hands them to the WebView: with no Content-Security-Policy. */
+function servePage(req: http.IncomingMessage, res: http.ServerResponse): void {
+  const page = site(new URL(req.url ?? '/', 'http://localhost').pathname);
+  if (!page) return void res.writeHead(404).end();
+  res.writeHead(200, { 'Content-Type': page.contentType }).end(page.body);
 }
 
 const server = http.createServer(async (req, res) => {
   const handler = controls[`${req.method} ${req.url?.split('?')[0]}`];
-  if (!handler) return desktop.listener(req, withoutPagePolicy(res));
+  if (!handler) return servePage(req, res);
   try {
     const result = await handler(await read(req));
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result ?? null));

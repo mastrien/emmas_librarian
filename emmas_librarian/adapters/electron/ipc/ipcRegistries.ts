@@ -1,5 +1,4 @@
 import { ipcMain, app, dialog, BrowserWindow } from 'electron';
-import path from 'path';
 import { DatabaseAdapter } from '../../../core/database/DatabaseAdapter';
 import { buildLibraryCommands } from '../../../core/commands/libraryCommands';
 import { appPathsIn, type AppPaths } from '../../../core/ports/AppPaths';
@@ -19,10 +18,8 @@ import { registerExternalDocumentHandlers } from './handlers/externalDocumentHan
 import { registerUpdateHandlers } from './handlers/updateHandlers';
 import { registerRemoteAccessHandlers } from './handlers/remoteAccessHandlers';
 import { RemoteAccessService } from '../remote/RemoteAccessService';
-import { issueSelfSigned } from '../remote/tlsIdentity';
 import { encodeQrSvg } from '../remote/qrEncoder';
 import { lanAddresses } from '../remote/lanAddresses';
-import { firstSiteDir } from '../remote/staticSite';
 import type { CommandRegistry } from '../../../core/commands/CommandRegistry';
 
 export interface IpcRegistriesDeps {
@@ -85,26 +82,22 @@ function registerLibraryServices(db: DatabaseAdapter, paths: AppPaths, deps?: Ip
     printHtmlWith(() => new BrowserWindow(PRINT_WINDOW)),
   );
   registerExternalDocumentHandlers(ipcMain);
-  const remoteAccess = lanAccessFor(db, paths, commands);
+  const remoteAccess = lanAccessFor(db, paths);
   registerRemoteAccessHandlers(ipcMain, remoteAccess);
   return { db, commands, remoteAccess, ...registerAppUpdate(db, paths, deps) };
 }
 
-function lanAccessFor(db: DatabaseAdapter, paths: AppPaths, commands: CommandRegistry): RemoteAccessService {
+function lanAccessFor(db: DatabaseAdapter, paths: AppPaths): RemoteAccessService {
   return new RemoteAccessService({
     // Not ready to be published; the settings section only announces it in the same builds (PhoneSettings.tsx).
     offered: !app.isPackaged,
-    commands,
     userData: paths.userData,
     secrets: new SafeStorageSecretStore(),
     settings: db,
-    issueCertificate: issueSelfSigned,
     encodeQr: encodeQrSvg,
     addresses: lanAddresses,
     syncParts: () => db.librarySync.parts(),
     suspendSync: () => db.librarySync.suspend(),
-    // Packaged, the mobile client sits beside dist/; in development it is where `npm run build:mobile` leaves it.
-    siteDir: firstSiteDir([path.join(app.getAppPath(), 'dist-mobile'), path.join(process.cwd(), 'dist-mobile')]),
   });
 }
 

@@ -7,7 +7,7 @@ export type QrEncoder = (text: string) => Promise<string>;
  * QR code as SVG (the `qrcode` package). Medium error correction: the code is read from a screen.
  *
  * Usage:
- *   const svg = await encodeQrSvg('https://192.168.0.10:47810/#pair=...');
+ *   const svg = await encodeQrSvg('http://192.168.0.10:47811/#sync=...');
  */
 export const encodeQrSvg: QrEncoder = (text) =>
   QRCode.toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 });

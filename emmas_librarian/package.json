@@ -27,7 +27,7 @@
     "test:performance:stress": "npm run rebuild:node && concurrently --kill-others --success first \"node performance-tests/performance-harness.js\" \"wait-on http://localhost:3001 && k6 run -e TEST_TYPE=stress performance-tests/load_tests.js\"",
     "test:performance:soak": "npm run rebuild:node && concurrently --kill-others --success first \"node performance-tests/performance-harness.js\" \"wait-on http://localhost:3001 && k6 run -e TEST_TYPE=soak performance-tests/load_tests.js\"",
     "test:mobile-e2e": "playwright test --config=playwright.mobile.config.js",
-    "test:playwright": "npm run rebuild:electron && tsc -p tsconfig.electron.json && npm run build:mobile && concurrently --kill-others --success first \"vite\" \"wait-on http://localhost:5173 && npx playwright test e2e-tests/ --config=playwright.config.js --workers=1\"",
+    "test:playwright": "npm run rebuild:electron && tsc -p tsconfig.electron.json && concurrently --kill-others --success first \"vite\" \"wait-on http://localhost:5173 && npx playwright test e2e-tests/ --config=playwright.config.js --workers=1\"",
     "test:performance": "npm run test:performance:smoke",
     "test:e2e": "npm run test:playwright",
     "visual:baseline": "npm run rebuild:electron && tsc -p tsconfig.electron.json && concurrently --kill-others --success first \"vite\" \"wait-on http://localhost:5173 && npx playwright test --config=playwright.visual.config.js --update-snapshots\"",
@@ -117,7 +117,6 @@
     "react-router-dom": "^7.15.1",
     "react-virtuoso": "^4.18.7",
     "remark-gfm": "^4.0.1",
-    "selfsigned": "^5.5.0",
     "sqlite-vec": "^0.1.9",
     "three": "^0.176.0",
     "uuid": "^14.0.0",
@@ -136,7 +135,6 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "dist-mobile/**/*",
       "core/database/schema.sql"
     ],
     "win": {

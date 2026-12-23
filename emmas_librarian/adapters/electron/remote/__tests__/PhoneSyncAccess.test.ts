@@ -95,11 +95,11 @@ describe('PhoneSyncAccess without a library that syncs', () => {
 
 describe('pairing', () => {
   it('shows an address whose fragment carries the offer and where to reach this computer', async () => {
-    const { url, expiresAt } = await access.offerUrl('192.168.0.10', 47810);
+    const { url, expiresAt } = await access.offerUrl('192.168.0.10', 47811);
     const encoded = url.split('#sync=')[1];
     const offer = JSON.parse(new TextDecoder().decode(fromBase64Url(encoded)));
-    expect(url.startsWith('https://192.168.0.10:47810/#sync=')).toBe(true);
-    expect(offer).toMatchObject({ version: 1, address: '192.168.0.10', port: 47810 });
+    expect(url.startsWith('http://192.168.0.10:47811/#sync=')).toBe(true);
+    expect(offer).toMatchObject({ version: 1, address: '192.168.0.10', port: 47811, syncPort: 47811 });
     expect(new Date(expiresAt).getTime()).toBeGreaterThan(Date.now());
   });
 

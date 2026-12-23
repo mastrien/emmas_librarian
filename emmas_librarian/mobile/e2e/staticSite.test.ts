@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { firstSiteDir, staticSiteIn } from '../staticSite';
+import { staticSiteIn } from './staticSite';
 
 let workDir: string;
 let siteDir: string;
@@ -25,7 +25,7 @@ describe('staticSiteIn', () => {
   it('answers the index for the root and each file with its content type', () => {
     const site = staticSiteIn(siteDir);
 
-    expect(site('/')).toMatchObject({ status: 200, contentType: 'text/html; charset=utf-8' });
+    expect(site('/')).toMatchObject({ contentType: 'text/html; charset=utf-8' });
     expect(String(site('/')!.body)).toBe('<title>Emma</title>');
     expect(site('/assets/app.js')).toMatchObject({ contentType: 'text/javascript; charset=utf-8' });
     expect(site('/manifest.webmanifest')?.contentType).toBe('application/manifest+json; charset=utf-8');
@@ -41,15 +41,5 @@ describe('staticSiteIn', () => {
     ['a malformed percent escape', '/%E0%A4%A'],
   ])('answers nothing for %s', (_label, pathname) => {
     expect(staticSiteIn(siteDir)(pathname)).toBeNull();
-  });
-});
-
-describe('firstSiteDir', () => {
-  it('picks the first folder that holds a built site', () => {
-    expect(firstSiteDir([path.join(workDir, 'nada'), workDir, siteDir])).toBe(siteDir);
-  });
-
-  it('answers null when none does', () => {
-    expect(firstSiteDir([path.join(workDir, 'nada'), workDir])).toBeNull();
   });
 });
