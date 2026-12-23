@@ -139,12 +139,13 @@ export class PhoneSyncClient {
     const waiting = [...this.library.state.outbox];
     const known = new Set(waiting.map(({ operation }) => operation.opId));
     const mine = decided.filter((change) => known.has(change.opId));
-    this.library.confirm(mine.filter((change) => change.status === 'applied').map((change) => change.opId));
     const refused = mine.filter((change) => change.status !== 'applied');
     this.library.undo(
       refused.map((change) => change.opId),
       watchUndone(this.library, refused, waiting),
     );
+    // After the undoing, which must see the accepted changes made on top of the refused ones (Arca 454).
+    this.library.confirm(mine.filter((change) => change.status === 'applied').map((change) => change.opId));
     return refused.length;
   }
 }
