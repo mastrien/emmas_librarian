@@ -78,9 +78,9 @@ export class DesktopFixture {
   public async pairingText(): Promise<string> {
     const offer = await this.hub.createOffer();
     const encoded = toBase64Url(
-      utf8(JSON.stringify({ ...offer, address: '192.168.0.10', port: 47810, syncPort: 47811 })),
+      utf8(JSON.stringify({ ...offer, address: '192.168.0.10', port: 47811, syncPort: 47811 })),
     );
-    return `https://192.168.0.10:47810/#sync=${encoded}`;
+    return `http://192.168.0.10:47811/#sync=${encoded}`;
   }
 
   public run(sql: string, ...params: (string | number)[]): number {

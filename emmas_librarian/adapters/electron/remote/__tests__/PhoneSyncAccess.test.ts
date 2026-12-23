@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 async function pairPhone(target: PhoneSyncAccess = access): Promise<PairedDevice> {
-  const { url } = await target.offerUrl('192.168.0.10', 47810);
+  const { url } = await target.offerUrl('192.168.0.10', 47811);
   const offer = JSON.parse(new TextDecoder().decode(fromBase64Url(url.split('#sync=')[1]))) as PairingOffer;
   const { answer, device } = await answerPairingOffer(crypto, offer, 'Pixel of Ana', Date.now());
   await target.routes()?.completePairing(answer);
@@ -71,7 +71,7 @@ describe('after the phone is unpaired (issue #212)', () => {
   it('reads the changes again once another phone is offered', async () => {
     await pairPhone(suspended);
     suspended.revoke();
-    await suspended.offerUrl('192.168.0.10', 47810);
+    await suspended.offerUrl('192.168.0.10', 47811);
     const before = partsCalls;
 
     suspended.listPending();
@@ -158,7 +158,7 @@ describe('sessions kept per address (#209)', () => {
 describe('review of what the phone changed', () => {
   // Changes are only ever staged by a paired phone, so an offer is open before there is anything to review.
   beforeEach(async () => {
-    await access.offerUrl('192.168.0.10', 47810);
+    await access.offerUrl('192.168.0.10', 47811);
   });
 
   function stagePhoneRename(): string {

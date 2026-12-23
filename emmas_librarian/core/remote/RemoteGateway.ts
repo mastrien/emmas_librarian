@@ -146,7 +146,7 @@ export class RemoteGateway {
     throw remoteError(
       'ERR_REMOTE_NOT_FOUND',
       `Rota desconhecida. Offending value: "${method} ${path}"`,
-      'POST /api/commands/<comando>',
+      this.options.cli ? 'POST /api/commands/<comando>' : 'POST /api/sync/{pair,hello,round,pdf}',
     );
   }
 

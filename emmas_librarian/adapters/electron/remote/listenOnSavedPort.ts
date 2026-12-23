@@ -22,7 +22,7 @@ function listen(server: Server, port: number, host: string): Promise<number> {
 /** An 'error' event with no listener ends the main process; one that comes after the start must only reach the log. */
 function logLateErrors(server: Server, key: string): void {
   server.on('error', (failure) =>
-    console.error(JSON.stringify({ level: 'error', event: 'lan_server_error', port: key, message: failure.message })),
+    console.error(JSON.stringify({ level: 'error', event: 'sync_port_error', port: key, message: failure.message })),
   );
 }
 

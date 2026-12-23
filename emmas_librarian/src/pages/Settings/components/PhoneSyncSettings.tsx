@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { QrCode, RefreshCw, Smartphone } from 'lucide-react';
 import { SettingsCard } from './SettingsCard';
 import { useProjectService } from '../../../contexts/ServicesContext';
@@ -97,14 +97,20 @@ function usePhoneSync() {
   const service = useProjectService();
   const { confirm } = useDialogs();
   const [status, setStatus] = useState<RemoteAccessStatus | null>(null);
+  /** What the computer last answered, to go back to when a choice made on the screen fails. */
+  const answered = useRef<RemoteAccessStatus | null>(null);
   const [invite, setInvite] = useState<SyncPairingInvite | null>(null);
   const [changes, setChanges] = useState<PendingPhoneChange[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const showAnswer = useCallback((answer: RemoteAccessStatus) => {
+    answered.current = answer;
+    setStatus(answer);
+  }, []);
   const refresh = useCallback(async () => {
-    setStatus(await service.getRemoteAccessStatus());
+    showAnswer(await service.getRemoteAccessStatus());
     setChanges(await service.listPhoneChanges().catch(() => []));
-  }, [service]);
+  }, [service, showAnswer]);
 
   useEffect(() => {
     void refresh().catch(console.error);
@@ -119,10 +125,10 @@ function usePhoneSync() {
     // Opening the port takes a moment: the switch answers the click at once.
     setStatus((current) => current && { ...current, enabled });
     try {
-      setStatus(await service.setRemoteAccessEnabled(enabled));
+      showAnswer(await service.setRemoteAccessEnabled(enabled));
     } catch (error) {
       report(error);
-      setStatus(status);
+      setStatus(answered.current);
       await refresh().catch(() => undefined);
     }
   };
@@ -142,7 +148,7 @@ function usePhoneSync() {
     const message =
       'Desparear o celular? A chave dele deixa de funcionar na hora, e as alterações dele que ainda não foram aplicadas continuam aqui até você decidir.';
     if (!(await confirm({ title: 'Desparear celular', message, confirmLabel: 'Desparear', danger: true }))) return;
-    setStatus(await service.revokePhoneSync());
+    showAnswer(await service.revokePhoneSync());
     setInvite(null);
   };
   return {

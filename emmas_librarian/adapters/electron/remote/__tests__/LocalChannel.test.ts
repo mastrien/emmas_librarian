@@ -62,8 +62,11 @@ describe('LocalChannel', () => {
     expect(reply.headers['x-content-type-options']).toBe('nosniff');
   });
 
-  it('refuses another token', async () => {
-    expect((await post(`/api/commands/${IpcChannel.PROJECTS_GET_ALL}`, 'outro', '{}')).status).toBe(401);
+  it('refuses another token, even one of the same length', async () => {
+    const sameLength = 'x'.repeat(address.token.length);
+    for (const token of ['outro', sameLength]) {
+      expect((await post(`/api/commands/${IpcChannel.PROJECTS_GET_ALL}`, token, '{}')).status).toBe(401);
+    }
   });
 
   it('gives each run its own token and port', async () => {

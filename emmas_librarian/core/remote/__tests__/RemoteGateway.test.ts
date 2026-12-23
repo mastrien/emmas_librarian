@@ -180,6 +180,7 @@ describe('RemoteGateway: the phone port, which has no CLI access', () => {
     const response = await new RemoteGateway({}).handle(request(method, route, {}, withToken(TOKEN)));
 
     expect(response.status).toBe(404);
+    expect(parsed(response).error.message).toContain('Expected shape: POST /api/sync/');
   });
 
   it('hides an unexpected failure, which may name files of this computer', async () => {

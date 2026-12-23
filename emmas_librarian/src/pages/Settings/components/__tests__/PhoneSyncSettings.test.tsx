@@ -103,6 +103,19 @@ describe('pairing', () => {
     await waitFor(() => expect(syncToggle()).not.toBeChecked());
   });
 
+  it('goes back to what the computer said, not to the click before, when two clicks fail', async () => {
+    const failures: ((reason: Error) => void)[] = [];
+    await show(REMOTE_ACCESS_OFF);
+    service.setRemoteAccessEnabled.mockImplementation(() => new Promise((_ok, fail) => failures.push(fail)));
+    service.getRemoteAccessStatus.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
+    fireEvent.click(syncToggle());
+    fireEvent.click(syncToggle());
+
+    await act(async () => failures.forEach((fail) => fail(new Error('SQLITE_BUSY: database is locked'))));
+
+    expect(syncToggle()).not.toBeChecked();
+  });
+
   it('goes back even when the state cannot be read again', async () => {
     await show(REMOTE_ACCESS_OFF);
     service.setRemoteAccessEnabled.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
