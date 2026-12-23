@@ -216,8 +216,8 @@ function startCli(args: string[]): void {
   });
 }
 
-// Beside IPC: the loopback channel the CLI uses while the app is open (#31), and the LAN server for
-// paired phones when the person turned it on (#32). Neither may stop the app from starting.
+// Beside IPC: the loopback channel the CLI uses while the app is open (#31), and the port
+// the phone app syncs through when the person turned it on (#32). Neither may stop the app from starting.
 function startOtherTransports({ commands, remoteAccess }: IpcRegistriesResult): void {
   const userData = app.getPath('userData');
   const localChannel = new LocalChannel(commands);

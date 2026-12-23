@@ -47,7 +47,6 @@ import type {
   PendingPhoneChange,
   PhoneChangeDecision,
   RemoteAccessStatus,
-  RemotePairingInvite,
   SyncPairingInvite,
 } from '../../../types/remoteAccess';
 import type {
@@ -97,15 +96,10 @@ import type {
 /** The LAN server as a new installation has it: off, nobody paired. */
 export const REMOTE_ACCESS_OFF: RemoteAccessStatus = {
   enabled: false,
-  running: false,
   port: null,
   addresses: ['192.168.0.10'],
-  fingerprint: null,
-  devices: [],
   syncDevice: null,
-  syncPort: null,
   error: null,
-  syncError: null,
 };
 
 export class FakeProjectService implements IProjectService {
@@ -403,25 +397,16 @@ export class FakeProjectService implements IProjectService {
   getRemoteAccessStatus = vi.fn(async (): Promise<RemoteAccessStatus> => REMOTE_ACCESS_OFF);
 
   setRemoteAccessEnabled = vi.fn(
-    async (enabled: boolean): Promise<RemoteAccessStatus> => ({ ...REMOTE_ACCESS_OFF, enabled, running: enabled }),
-  );
-
-  startRemotePairing = vi.fn(
-    async (): Promise<RemotePairingInvite> => ({
-      url: 'https://192.168.0.10:47810/#pair=fake',
-      expiresAt: '2026-11-14T10:05:00.000Z',
-      fingerprint: 'AB:CD',
-      qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
+    async (enabled: boolean): Promise<RemoteAccessStatus> => ({
+      ...REMOTE_ACCESS_OFF,
+      enabled,
+      port: enabled ? 47811 : null,
     }),
   );
 
-  cancelRemotePairing = vi.fn(async (): Promise<void> => undefined);
-
-  revokeRemoteDevice = vi.fn(async (_deviceId: string): Promise<RemoteAccessStatus> => REMOTE_ACCESS_OFF);
-
   startPhoneSyncPairing = vi.fn(
     async (): Promise<SyncPairingInvite> => ({
-      url: 'https://192.168.0.10:47810/#sync=fake',
+      url: 'http://192.168.0.10:47811/#sync=fake',
       expiresAt: '2026-11-14T10:05:00.000Z',
       qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     }),

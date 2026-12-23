@@ -16,7 +16,7 @@ const noStorage = { loadIdentity: async () => null, saveIdentity: async () => un
 
 /** A phone paired from the text of the QR code: its copy of the library and the client that syncs it. */
 async function newPhone(qrText) {
-  // The computer offers its address on the network; the spec stays on loopback, which every machine has.
+  // The computer offers its address on the network (see lanAddresses); the spec stays on loopback, which every machine has.
   const offer = { ...parseScannedOffer(qrText), address: '127.0.0.1' };
   const desktop = await pairPhone(phoneCrypto, offer, 'Celular do E2E', noStorage);
   const library = LocalLibrary.empty(desktop.deviceId, { now: () => new Date().toISOString(), newUuid: randomUUID });

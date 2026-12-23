@@ -17,7 +17,7 @@ module.exports = defineConfig({
   use: { ...devices['Pixel 7'], baseURL: 'http://localhost:4180', headless: true, launchOptions },
   webServer: {
     command: 'npm run build:mobile && npx vite-node mobile/e2e/syncServer.ts',
-    url: 'http://localhost:4180/api/ping',
+    url: 'http://localhost:4180/',
     timeout: 120000,
     reuseExistingServer: false,
   },

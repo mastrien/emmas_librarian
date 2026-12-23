@@ -34,9 +34,6 @@ export const CHANNEL_SURFACES: Record<IpcChannel, ChannelSurface> = {
   // Turning the LAN server on, pairing a phone and revoking it are done at the desktop, by who sits at it.
   [IpcChannel.REMOTE_ACCESS_GET_STATUS]: G,
   [IpcChannel.REMOTE_ACCESS_SET_ENABLED]: G,
-  [IpcChannel.REMOTE_ACCESS_START_PAIRING]: G,
-  [IpcChannel.REMOTE_ACCESS_CANCEL_PAIRING]: G,
-  [IpcChannel.REMOTE_ACCESS_REVOKE_DEVICE]: G,
   [IpcChannel.REMOTE_ACCESS_START_SYNC_PAIRING]: G,
   [IpcChannel.REMOTE_ACCESS_REVOKE_SYNC_DEVICE]: G,
   [IpcChannel.REMOTE_ACCESS_LIST_PHONE_CHANGES]: G,

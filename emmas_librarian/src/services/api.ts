@@ -44,7 +44,6 @@ import type {
   PendingPhoneChange,
   PhoneChangeDecision,
   RemoteAccessStatus,
-  RemotePairingInvite,
   SyncPairingInvite,
 } from '../types/remoteAccess';
 import type {
@@ -340,18 +339,11 @@ export const projectService: IProjectService = {
 
   getAppVersion: (): Promise<string> => safeInvoke(IpcChannel.APP_GET_VERSION),
 
-  // Access from a phone over the local network (#32)
+  // Phone sync over the local network (#32)
   getRemoteAccessStatus: (): Promise<RemoteAccessStatus> => safeInvoke(IpcChannel.REMOTE_ACCESS_GET_STATUS),
 
   setRemoteAccessEnabled: (enabled: boolean): Promise<RemoteAccessStatus> =>
     safeInvoke(IpcChannel.REMOTE_ACCESS_SET_ENABLED, enabled),
-
-  startRemotePairing: (): Promise<RemotePairingInvite> => safeInvoke(IpcChannel.REMOTE_ACCESS_START_PAIRING),
-
-  cancelRemotePairing: (): Promise<void> => safeInvoke(IpcChannel.REMOTE_ACCESS_CANCEL_PAIRING),
-
-  revokeRemoteDevice: (deviceId: string): Promise<RemoteAccessStatus> =>
-    safeInvoke(IpcChannel.REMOTE_ACCESS_REVOKE_DEVICE, deviceId),
 
   // Sync with a paired phone: pairing, and the review of what the phone changed (the dry run)
   startPhoneSyncPairing: (): Promise<SyncPairingInvite> => safeInvoke(IpcChannel.REMOTE_ACCESS_START_SYNC_PAIRING),

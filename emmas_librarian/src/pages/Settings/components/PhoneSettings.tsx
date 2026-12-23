@@ -1,7 +1,6 @@
 import React from 'react';
 import { Smartphone } from 'lucide-react';
 import { PhoneSyncSettings } from './PhoneSyncSettings';
-import { RemoteAccessSettings } from './RemoteAccessSettings';
 import { SettingsCard } from './SettingsCard';
 
 const PhoneComingSoon: React.FC = () => (
@@ -25,11 +24,4 @@ const PhoneComingSoon: React.FC = () => (
  * @example <PhoneSettings />
  */
 export const PhoneSettings: React.FC<{ offered?: boolean }> = ({ offered = import.meta.env.DEV }) =>
-  offered ? (
-    <>
-      <RemoteAccessSettings />
-      <PhoneSyncSettings />
-    </>
-  ) : (
-    <PhoneComingSoon />
-  );
+  offered ? <PhoneSyncSettings /> : <PhoneComingSoon />;

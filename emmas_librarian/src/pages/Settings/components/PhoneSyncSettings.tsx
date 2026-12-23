@@ -9,12 +9,23 @@ import './remoteAccessSettings.css';
 
 const POLL_MS = 10_000;
 
-/** Why a phone cannot be paired now, in words for the screen, or null when it can. */
+/** Why a phone cannot be paired although the sync is on, in words for the screen, or null when it can. */
 function pairingObstacle(status: RemoteAccessStatus): string | null {
-  if (!status.enabled) return 'Ligue o acesso pela rede local acima para parear um celular.';
-  if (status.syncPort === null) return 'A sincronização com o celular não está ativa.';
+  if (status.port === null) return 'A sincronização ainda não está ativa.';
   return status.addresses.length === 0 ? 'Este computador não está em uma rede local.' : null;
 }
+
+const SyncToggle: React.FC<{ enabled: boolean; onChange: (enabled: boolean) => void }> = ({ enabled, onChange }) => (
+  <label className="settings-toggle">
+    <input type="checkbox" checked={enabled} onChange={(event) => onChange(event.target.checked)} />
+    <div>
+      <span className="settings-toggle-title">Permitir sincronização pela rede local</span>
+      <span className="settings-toggle-hint">
+        Só responde ao celular que você parear aqui, e tudo vai cifrado. As chaves de API nunca saem deste computador.
+      </span>
+    </div>
+  </label>
+);
 
 const ChangeRow: React.FC<{ change: PendingPhoneChange; chosen: boolean; onToggle: () => void }> = ({
   change,
@@ -101,12 +112,25 @@ function usePhoneSync() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  const report = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error));
+  const toggle = async (enabled: boolean) => {
+    setInvite(null);
+    setProblem(null);
+    // Opening the port takes a moment: the switch answers the click at once.
+    setStatus((current) => current && { ...current, enabled });
+    try {
+      setStatus(await service.setRemoteAccessEnabled(enabled));
+    } catch (error) {
+      report(error);
+      await refresh();
+    }
+  };
   const pair = async () => {
     try {
       setInvite(await service.startPhoneSyncPairing());
       setProblem(null);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+      report(error);
     }
   };
   const decide = (action: (ids: string[]) => Promise<unknown>) => async (ids: string[]) => {
@@ -125,6 +149,7 @@ function usePhoneSync() {
     invite,
     changes,
     problem,
+    toggle,
     pair,
     refresh,
     revoke,
@@ -141,23 +166,26 @@ function usePhoneSync() {
  * @example <PhoneSyncSettings />
  */
 export const PhoneSyncSettings: React.FC = () => {
-  const { status, invite, changes, problem, pair, refresh, revoke, closeInvite, apply, reject } = usePhoneSync();
+  const { status, invite, changes, problem, ...actions } = usePhoneSync();
+  const { toggle, pair, refresh, revoke, closeInvite, apply, reject } = actions;
   if (!status) return null;
   const device = status.syncDevice;
-  const obstacle = pairingObstacle(status);
+  const obstacle = status.enabled ? pairingObstacle(status) : null;
+  const canPair = status.enabled && !status.error && !obstacle && !device && !invite;
   return (
     <SettingsCard
       title="Sincronizar com o celular"
       icon={<Smartphone size={24} />}
-      description="Mantém uma cópia cifrada da biblioteca no celular. O que o celular alterar só entra aqui depois que você confirmar."
+      description="Mantém uma cópia da biblioteca no aplicativo do celular, pela mesma rede. Fica desligado até você ligar. O que o celular alterar só entra aqui depois que você confirmar."
     >
-      {status.syncError && (
+      <SyncToggle enabled={status.enabled} onChange={(enabled) => void toggle(enabled)} />
+      {status.error && (
         <p className="remote-access-error" role="alert">
-          Não foi possível ligar a sincronização: {status.syncError}
+          Não foi possível ligar a sincronização: {status.error}
         </p>
       )}
-      {obstacle && !status.syncError && <p className="settings-subsection-text">{obstacle}</p>}
-      {!obstacle && !device && !invite && (
+      {obstacle && !status.error && <p className="settings-subsection-text">{obstacle}</p>}
+      {canPair && (
         <button onClick={pair} className="btn-primary settings-icon-button remote-access-pair">
           <QrCode size={16} /> Parear um celular para sincronizar
         </button>

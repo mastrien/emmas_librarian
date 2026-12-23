@@ -324,9 +324,6 @@ export enum IpcChannel {
   // Access from a phone over the local network (#32): the desktop's own controls for it.
   REMOTE_ACCESS_GET_STATUS = 'remoteAccess:getStatus',
   REMOTE_ACCESS_SET_ENABLED = 'remoteAccess:setEnabled',
-  REMOTE_ACCESS_START_PAIRING = 'remoteAccess:startPairing',
-  REMOTE_ACCESS_CANCEL_PAIRING = 'remoteAccess:cancelPairing',
-  REMOTE_ACCESS_REVOKE_DEVICE = 'remoteAccess:revokeDevice',
   REMOTE_ACCESS_START_SYNC_PAIRING = 'remoteAccess:startSyncPairing',
   REMOTE_ACCESS_REVOKE_SYNC_DEVICE = 'remoteAccess:revokeSyncDevice',
   REMOTE_ACCESS_LIST_PHONE_CHANGES = 'remoteAccess:listPhoneChanges',

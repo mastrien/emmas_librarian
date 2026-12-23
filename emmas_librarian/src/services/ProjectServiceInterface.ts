@@ -17,7 +17,6 @@ import type {
   PendingPhoneChange,
   PhoneChangeDecision,
   RemoteAccessStatus,
-  RemotePairingInvite,
   SyncPairingInvite,
 } from '../types/remoteAccess';
 import type {
@@ -279,14 +278,10 @@ export interface IProjectService {
   restoreAutoBackup(filename: string): Promise<boolean>;
   getAppVersion(): Promise<string>;
 
-  // ── Access from a phone over the local network (#32) ──────────────
+  // ── Phone sync over the local network (#32) ───────────────────────
   getRemoteAccessStatus(): Promise<RemoteAccessStatus>;
-  /** Turns the LAN server on or off; a failure to start comes in the status's `error`. */
+  /** Turns the phone sync on or off; a failure to start comes in the status's `error`. */
   setRemoteAccessEnabled(enabled: boolean): Promise<RemoteAccessStatus>;
-  /** Opens a one-time pairing code, valid for a few minutes. */
-  startRemotePairing(): Promise<RemotePairingInvite>;
-  cancelRemotePairing(): Promise<void>;
-  revokeRemoteDevice(deviceId: string): Promise<RemoteAccessStatus>;
   /** Opens a one-time offer to pair a phone for encrypted sync (valid for a few minutes). */
   startPhoneSyncPairing(): Promise<SyncPairingInvite>;
   /** Forgets the paired phone: its key stops working at once. */

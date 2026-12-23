@@ -25,7 +25,7 @@ export interface PhoneSyncHost {
  *
  * Usage:
  *   const sync = new PhoneSyncAccess({ userData, secrets, syncParts: () => db.librarySync.parts() });
- *   const offerUrl = await sync.offerUrl('192.168.0.10', 47810);
+ *   const { url } = await sync.offerUrl('192.168.0.10', 47811);
  */
 export class PhoneSyncAccess {
   private readonly registry: SyncDeviceRegistry;
@@ -58,13 +58,16 @@ export class PhoneSyncAccess {
     };
   }
 
-  /** A new one-time pairing offer as the address a QR code carries; the offer travels in the fragment. */
-  public async offerUrl(address: string, port: number, syncPort?: number): Promise<{ url: string; expiresAt: string }> {
+  /**
+   * A new one-time pairing offer as the address a QR code carries; the offer travels in the fragment. The port goes
+   * under both names because the phone apps already installed require `port` and connect to `syncPort`.
+   */
+  public async offerUrl(address: string, port: number): Promise<{ url: string; expiresAt: string }> {
     this.suspended = false;
     this.parts(); // after an unpair, capture is off until a phone is offered again; cheap when installed
     const offer = await this.ensureHub().createOffer();
-    const encoded = toBase64Url(utf8(JSON.stringify({ ...offer, address, port, syncPort })));
-    return { url: `https://${address}:${port}/#sync=${encoded}`, expiresAt: new Date(offer.expiresAt).toISOString() };
+    const encoded = toBase64Url(utf8(JSON.stringify({ ...offer, address, port, syncPort: port })));
+    return { url: `http://${address}:${port}/#sync=${encoded}`, expiresAt: new Date(offer.expiresAt).toISOString() };
   }
 
   public device(): RemoteSyncDevice | null {

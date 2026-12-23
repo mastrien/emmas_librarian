@@ -31,7 +31,7 @@ describe('PhoneSettings', () => {
   it('shows the controls where the phone access is offered', async () => {
     show(true);
 
-    expect(await screen.findByText('Permitir acesso pela rede local')).toBeInTheDocument();
+    expect(await screen.findByText('Permitir sincronização pela rede local')).toBeInTheDocument();
     expect(await screen.findByText('Sincronizar com o celular')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Em breve' })).not.toBeInTheDocument();
   });

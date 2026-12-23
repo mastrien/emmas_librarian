@@ -1,28 +1,14 @@
-/** A phone paired to reach this library over the local network (#32). */
-export interface RemoteAccessDevice {
-  id: string;
-  name: string;
-  pairedAt: string;
-  lastSeenAt: string | null;
-}
-
+/** The phone sync of this computer: whether it listens on the local network, and who is paired. */
 export interface RemoteAccessStatus {
-  /** What the person chose; the server may still have failed to start (see `error`). */
+  /** What the person chose; it may still have failed to start (see `error`). */
   enabled: boolean;
-  running: boolean;
+  /** The port the phone app syncs through, or null while it is not listening. */
   port: number | null;
   /** IPv4 addresses of this computer on the local network. */
   addresses: string[];
-  /** SHA-256 of the server's certificate, to compare with what the phone's browser shows. */
-  fingerprint: string | null;
-  devices: RemoteAccessDevice[];
-  /** The phone paired for encrypted sync, if any (one per computer). */
+  /** The paired phone, if any (one per computer). */
   syncDevice: RemoteSyncDevice | null;
-  /** The port of the phone sync, or null while it is not listening. It does not depend on `running`. */
-  syncPort: number | null;
   error: string | null;
-  /** Why the phone sync could not start, apart from `error` (the browser access). */
-  syncError: string | null;
 }
 
 /** The phone paired for sync, and the code both screens show so the person can check it is the same one. */
@@ -57,13 +43,9 @@ export interface PhoneChangeDecision {
 }
 
 /** What the desktop shows for a phone to pair: valid once, for a few minutes. */
-export interface RemotePairingInvite {
+export interface SyncPairingInvite {
   url: string;
   expiresAt: string;
-  fingerprint: string;
   /** The URL as a QR code (SVG markup). */
   qrSvg: string;
 }
-
-/** The same, for the phone app that syncs: no certificate is involved, so there is no fingerprint to compare. */
-export type SyncPairingInvite = Omit<RemotePairingInvite, 'fingerprint'>;

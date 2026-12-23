@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PhoneSyncSettings } from '../PhoneSyncSettings';
 import { ServicesProvider } from '../../../../contexts/ServicesContext';
@@ -9,7 +9,7 @@ import type { PendingPhoneChange, RemoteAccessStatus } from '../../../../types/r
 const ON: RemoteAccessStatus = {
   ...REMOTE_ACCESS_OFF,
   enabled: true,
-  syncPort: 47811,
+  port: 47811,
 };
 const PAIRED: RemoteAccessStatus = {
   ...ON,
@@ -45,6 +45,8 @@ const CHANGES: PendingPhoneChange[] = [
 let service: FakeProjectService;
 let dialogs: FakeDialogs;
 
+const syncToggle = () => screen.getByRole('checkbox', { name: /Permitir sincronização pela rede local/ });
+
 async function show(status: RemoteAccessStatus, changes: PendingPhoneChange[] = []) {
   service.getRemoteAccessStatus.mockResolvedValue(status);
   service.listPhoneChanges.mockResolvedValue(changes);
@@ -64,15 +66,57 @@ beforeEach(() => {
 });
 
 describe('pairing', () => {
-  it('asks to turn the local network access on first', async () => {
+  it('starts off, offering no pairing', async () => {
     await show(REMOTE_ACCESS_OFF);
-    expect(screen.getByText(/Ligue o acesso pela rede local/)).toBeInTheDocument();
+    expect(syncToggle()).not.toBeChecked();
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
   });
 
-  // The browser access is off or failed in ON (running: false): the phone app does not depend on it.
+  it('offers the pairing once the person turns the sync on', async () => {
+    service.setRemoteAccessEnabled.mockResolvedValue(ON);
+    await show(REMOTE_ACCESS_OFF);
+
+    fireEvent.click(syncToggle());
+
+    expect(await screen.findByRole('button', { name: /Parear um celular para sincronizar/ })).toBeInTheDocument();
+    expect(service.setRemoteAccessEnabled).toHaveBeenCalledWith(true);
+    expect(syncToggle()).toBeChecked();
+  });
+
+  it('moves the switch at once, while the port is still opening', async () => {
+    service.setRemoteAccessEnabled.mockReturnValue(new Promise(() => undefined));
+    await show(REMOTE_ACCESS_OFF);
+
+    fireEvent.click(syncToggle());
+
+    expect(syncToggle()).toBeChecked();
+    expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
+  });
+
+  it('goes back and says why when the choice could not be saved', async () => {
+    service.setRemoteAccessEnabled.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
+    await show(REMOTE_ACCESS_OFF);
+
+    fireEvent.click(syncToggle());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('SQLITE_BUSY');
+    await waitFor(() => expect(syncToggle()).not.toBeChecked());
+  });
+
+  it('closes an open code when the sync is turned off', async () => {
+    await show(ON);
+    fireEvent.click(screen.getByRole('button', { name: /Parear um celular para sincronizar/ }));
+    await screen.findByAltText('Código QR de pareamento para sincronizar');
+
+    fireEvent.click(syncToggle());
+
+    await waitFor(() => expect(syncToggle()).not.toBeChecked());
+    expect(service.setRemoteAccessEnabled).toHaveBeenCalledWith(false);
+    expect(screen.queryByAltText('Código QR de pareamento para sincronizar')).not.toBeInTheDocument();
+  });
+
   it('says why the sync could not start, instead of offering a code', async () => {
-    await show({ ...ON, syncPort: null, syncError: 'listen EACCES: permission denied' });
+    await show({ ...ON, port: null, error: 'listen EACCES: permission denied' });
     expect(screen.getByRole('alert')).toHaveTextContent(/Não foi possível ligar a sincronização: listen EACCES/);
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
   });
@@ -174,6 +218,6 @@ describe('review of the phone’s changes', () => {
     service.listPhoneChanges.mockResolvedValue(CHANGES);
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar lista de alterações' }));
     expect(await screen.findByText(/2 alteração\(ões\) do celular aguardam/)).toBeInTheDocument();
-    expect(within(document.body).getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getAllByRole('checkbox', { name: /^(Adicionar|Excluir): / })).toHaveLength(2);
   });
 });
