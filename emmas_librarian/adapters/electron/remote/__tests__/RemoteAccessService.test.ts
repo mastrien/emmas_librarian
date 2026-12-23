@@ -12,7 +12,6 @@ import { LocalLibrary } from '../../../../mobile/src/local/LocalLibrary';
 import { HttpSyncTransport } from '../../../../mobile/src/sync/HttpSyncTransport';
 import { PhoneSyncClient } from '../../../../mobile/src/sync/PhoneSyncClient';
 import {
-  baseUrlOf,
   identityOf,
   pairPhone,
   parseScannedOffer,
@@ -82,7 +81,6 @@ describe('phone sync over the network', () => {
     // Phone apps already installed refuse an offer without `port`.
     expect(offer).toMatchObject({ port: service.status().port, syncPort: service.status().port });
     expect(invite.qrSvg).toContain(invite.url);
-    expect(baseUrlOf(offer)).toBe(`http://127.0.0.1:${offer.syncPort}`);
   });
 
   it('pairs a phone, shows it in the status, and syncs a project over real HTTP', async () => {
@@ -91,6 +89,7 @@ describe('phone sync over the network', () => {
     const offer = parseScannedOffer((await service.startSyncPairing()).url);
 
     const desktop = await pairPhone(crypto, offer, 'Pixel of Ana', identityStore);
+    expect(desktop.baseUrl).toBe(`http://127.0.0.1:${service.status().port}`);
     const library = LocalLibrary.empty(desktop.deviceId, { now: () => 't', newUuid: () => String(Math.random()) });
     await new PhoneSyncClient(crypto, identityOf(desktop), library, new HttpSyncTransport(desktop.baseUrl)).sync();
 
