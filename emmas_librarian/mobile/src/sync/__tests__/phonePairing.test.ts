@@ -132,6 +132,26 @@ describe('pairing over the gateway, then syncing', () => {
     expect(library.rows('projects')).toMatchObject([{ name: 'From the computer' }]);
   });
 
+  it('never puts the key both sides hold on the network, in the call or in the answer', async () => {
+    const bodies: string[] = [];
+    const listening = (async (url: string | URL | Request, init?: RequestInit) => {
+      const response = await fetchIntoGateway(url, init);
+      bodies.push(String(init?.body), await response.clone().text());
+      return response;
+    }) as typeof fetch;
+
+    const desktop = await pairPhone(crypto, parseScannedOffer(await scannedText()), 'Pixel', storage, listening);
+
+    const [, answered] = bodies;
+    expect(JSON.parse(answered)).toEqual({ ok: true, result: { deviceId: desktop.deviceId, deviceName: 'Pixel' } });
+    const keyBytes = JSON.stringify(Object.fromEntries(identityOf(desktop).deviceKey.entries()));
+    for (const body of bodies) {
+      expect(body).not.toContain(desktop.deviceKey);
+      expect(body).not.toContain(keyBytes);
+      expect(body).not.toContain(desktop.verificationCode);
+    }
+  });
+
   it('shows the reason when the code was already used', async () => {
     const offer = parseScannedOffer(await scannedText());
     await pairPhone(crypto, offer, 'First', storage, fetchIntoGateway);

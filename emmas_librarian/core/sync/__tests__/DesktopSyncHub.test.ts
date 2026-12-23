@@ -78,6 +78,15 @@ async function openSession(origin?: string): Promise<PhoneSession> {
 const sealedRound = (session: PhoneSession): Promise<SealedMessage> =>
   session.channel.seal(utf8(JSON.stringify(EMPTY_ROUND)));
 
+describe('DesktopSyncHub pairing', () => {
+  // The answer travels before any session exists, so nothing seals it: whoever listens on the network reads it.
+  it('answers who the phone is and nothing derived from the key', async () => {
+    const { answer, device } = await answerPairingOffer(crypto, await hub.createOffer(), 'Tablet of Ana', clock);
+
+    expect(await hub.completePairing(answer)).toEqual({ deviceId: device.deviceId, deviceName: 'Tablet of Ana' });
+  });
+});
+
 describe('DesktopSyncHub sessions', () => {
   it('answers a round on an open session', async () => {
     const session = await openSession();
