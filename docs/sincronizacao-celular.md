@@ -37,7 +37,9 @@ Curva P-256 (X25519 não existe nos WebViews antigos). As primitivas são testad
 1. **Pareamento** (`pairing.ts`). O QR carrega a chave pública efêmera do computador e um segredo de uso único (32 bytes, 5 minutos).
    O celular faz ECDH, mistura o segredo no HKDF e deriva `deviceKey` (longa) e uma chave de confirmação. Ele responde com sua
    chave pública, o nome e um HMAC de tudo isso. Só quem leu o QR consegue o HMAC certo; quem está na rede e viu a resposta não.
-   Cada pareamento vale uma vez. Os dois lados mostram o mesmo código de verificação (ex.: `4F2A · 91C7 · D03B · 7E58`).
+   Cada pareamento vale uma vez. O computador confirma só com o id e o nome do aparelho, porque
+   essa resposta vai sem cifra; a chave e o código de verificação cada lado deriva sozinho. Os dois lados mostram o mesmo código
+   de verificação (ex.: `4F2A · 91C7 · D03B · 7E58`).
 2. **Sessão** (`SecureChannel.ts`). Cada sincronização deriva uma chave nova de `deviceKey` e de um nonce de cada lado. Cada mensagem é
    AES-256-GCM; o contador entra no nonce e nos dados autenticados. Repetição, ordem invertida, contador forjado, mensagem de
    outro aparelho e a própria mensagem devolvida (reflexão) são recusados. A versão do protocolo vem em cada mensagem.

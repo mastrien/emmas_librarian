@@ -43,6 +43,12 @@ interface Session {
   expiresAt: number;
 }
 
+/** What the phone is told when it is paired. It derives the key and the verification code by itself. */
+export interface PairingReceipt {
+  deviceId: string;
+  deviceName: string;
+}
+
 export interface HelloReply {
   sessionId: string;
   desktopNonce: string;
@@ -72,14 +78,21 @@ export class DesktopSyncHub {
     return offer;
   }
 
-  public async completePairing(answer: PairingAnswer): Promise<PairedDevice> {
+  /**
+   * Accepts the phone's answer and says who it is. Only that: this goes back over plain HTTP, before any session
+   * exists to seal it, and returning the whole device once put `deviceKey` on the network (Arca 458).
+   *
+   * Usage:
+   *   const { deviceId, deviceName } = await hub.completePairing(answerFromPhone);
+   */
+  public async completePairing(answer: PairingAnswer): Promise<PairingReceipt> {
     if (!this.pending)
       throw new Error('No pairing is open on this computer; open "Parear um celular" and read the new QR code.');
     const device = await acceptPairingAnswer(this.parts.crypto, this.pending, answer, this.parts.now());
     this.pending = null;
     if (this.parts.registry.add(device, this.parts.now()).length > 0) this.sessions.clear();
     this.parts.onPaired?.(device);
-    return device;
+    return { deviceId: device.deviceId, deviceName: device.deviceName };
   }
 
   public async hello(deviceId: string, phoneNonce: string, origin = 'unknown'): Promise<HelloReply> {
