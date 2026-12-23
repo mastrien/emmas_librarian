@@ -2,7 +2,7 @@
 // @vitest-environment node
 import http from 'http';
 import type { AddressInfo } from 'net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listenOnSavedPort } from '../listenOnSavedPort';
 import { FakeSettings } from './fakes/FakeSettings';
 
@@ -12,6 +12,13 @@ const newServer = () => {
   servers.push(server);
   return server;
 };
+/** A library whose file is locked by another program: it reads, but refuses to write. */
+class LockedSettings extends FakeSettings {
+  override setSetting(): void {
+    throw new Error('SQLITE_BUSY: database is locked');
+  }
+}
+
 const portOf = (server: http.Server) => (server.address() as AddressInfo).port;
 
 /** A port that was free a moment ago; the system hands out others first, so it stays free for the test. */
@@ -24,6 +31,7 @@ async function freePort(): Promise<number> {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const server of servers.splice(0)) server.close();
 });
 
@@ -67,5 +75,32 @@ describe('listenOnSavedPort', () => {
       listenOnSavedPort(newServer(), { settings, key: 'k', fallback: 1, host: '127.0.0.1' }),
     ).rejects.toThrow('70000');
     expect(settings.getSetting('k')).toBe('70000');
+  });
+
+  // The caller forgets a server that failed to start: an open port would stay on the network until the app closed.
+  it('closes the port when it cannot be saved', async () => {
+    const fallback = await freePort();
+    const server = newServer();
+    const saved = { settings: new LockedSettings(), key: 'k', fallback, host: '127.0.0.1' };
+
+    await expect(listenOnSavedPort(server, saved)).rejects.toThrow('SQLITE_BUSY');
+
+    expect(server.listening).toBe(false);
+    await expect(fetch(`http://127.0.0.1:${fallback}/`)).rejects.toThrow();
+  });
+
+  it('logs every later error of the server instead of letting it end the app', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const server = newServer();
+    const saved = { settings: new FakeSettings(), key: 'k', fallback: await freePort(), host: '127.0.0.1' };
+    await listenOnSavedPort(server, saved);
+
+    server.emit('error', new Error('accept EMFILE'));
+    server.emit('error', new Error('accept EMFILE again'));
+
+    expect(logged.mock.calls.map(([line]) => JSON.parse(line as string).message)).toEqual([
+      'accept EMFILE',
+      'accept EMFILE again',
+    ]);
   });
 });

@@ -19,9 +19,16 @@ function listen(server: Server, port: number, host: string): Promise<number> {
   });
 }
 
+/** An 'error' nobody listens to ends the main process; a late one (EMFILE on accept) must only reach the log. */
+function logLateErrors(server: Server, key: string): void {
+  server.on('error', (failure) =>
+    console.error(JSON.stringify({ level: 'error', event: 'lan_server_error', port: key, message: failure.message })),
+  );
+}
+
 /**
  * Listens on the port of the last run, so a paired phone finds this computer at the same address; if another program
- * took it, on any free port. Answers the port in use, already saved.
+ * took it, on any free port. Answers the port in use, already saved; when it cannot be saved, the server is closed.
  *
  * Usage:
  *   const port = await listenOnSavedPort(server, { settings, key: 'remote_access_sync_port', fallback: 47811, host });
@@ -32,6 +39,13 @@ export async function listenOnSavedPort(server: Server, { settings, key, fallbac
     if (failure.code !== 'EADDRINUSE') throw failure;
     return listen(server, 0, host);
   });
-  settings.setSetting(key, String(bound));
+  logLateErrors(server, key);
+  try {
+    settings.setSetting(key, String(bound));
+  } catch (failure) {
+    // The caller keeps no server of a failed start: left open, nobody could close it (#260 review).
+    server.close();
+    throw failure;
+  }
   return bound;
 }

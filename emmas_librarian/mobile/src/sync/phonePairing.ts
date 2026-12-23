@@ -9,7 +9,7 @@ const SYNC_PREFIX = '#sync=';
 /** What the QR code of "Parear um celular" carries, once decoded. */
 export interface ScannedOffer extends PairingOffer {
   address: string;
-  /** The HTTPS port of the desktop's server (the one that serves the web copy of the app). */
+  /** The HTTPS port of the desktop's server (the one that serves the web copy of the app), or the sync port without it. */
   port: number;
   /** The plain-HTTP port that carries only sealed sync messages; the app uses it so no certificate is involved. */
   syncPort?: number;

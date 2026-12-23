@@ -259,6 +259,24 @@ describe('phone sync without the browser access', () => {
     expect(library.rows('projects')).toMatchObject([{ name: 'Written while the phone was away' }]);
   });
 
+  it('keeps the port of the paired phone when turned on again with the HTTPS server still down', async () => {
+    reopenWithoutHttps();
+    const first = await service.setEnabled(true);
+
+    const second = await service.setEnabled(true);
+
+    expect(second.syncPort).toBe(first.syncPort);
+    expect(settings.getSetting('remote_access_sync_port')).toBe(String(first.syncPort));
+  });
+
+  it('forgets the old failures when turned off', async () => {
+    reopenWithoutHttps();
+    settings.setSetting('remote_access_sync_port', '70000');
+    expect(await service.setEnabled(true)).toMatchObject({ error: 'no certificate for you' });
+
+    expect(await service.setEnabled(false)).toMatchObject({ error: null, syncError: null });
+  });
+
   it('says why the sync port could not open, and leaves the browser access running', async () => {
     service.stop();
     // A port outside the valid range: listen() refuses it with something other than "in use".
