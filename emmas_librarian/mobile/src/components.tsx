@@ -61,7 +61,7 @@ const Loading: React.FC = () => (
 /** What to do first, the technical reason folded away for whoever needs it, and the way to try again. */
 const LoadFailure: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
   <div className="m-note m-note--error" role="alert">
-    <p>Não consegui abrir. Verifique a conexão com o computador e tente de novo.</p>
+    <p>Não consegui abrir. Tente de novo.</p>
     <details className="m-note__details">
       <summary>Detalhes</summary>
       {message}

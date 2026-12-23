@@ -136,7 +136,7 @@ describe('writing', () => {
     expect(reader.standingOf(project)).toEqual({ origin: 'own', pendingChanges: 0 });
   });
 
-  it('says plainly that categories cannot be changed on the phone yet', async () => {
+  it('offers no way to change categories, which do not sync yet', () => {
     expect(reader.writer.setArticleCategory).toBeUndefined();
   });
 

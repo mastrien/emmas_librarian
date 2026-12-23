@@ -25,7 +25,7 @@ export function useReader(): ProjectReader {
 /**
  * Puts a session where the app would, for tests and for the app itself.
  *
- * @example <SessionProvider reader={reader} ><ProjectsScreen /></SessionProvider>
+ * @example <SessionProvider reader={reader}><ProjectsScreen /></SessionProvider>
  */
 export const SessionProvider: React.FC<Session & { children: React.ReactNode }> = ({
   reader,

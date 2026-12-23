@@ -38,11 +38,11 @@ describe('ProjectsScreen', () => {
 
   it('says what to do when the library did not load, keeps the reason at hand, and tries again', async () => {
     const reader = new FakeProjectReader();
-    reader.failWith = 'Token ausente, inválido ou revogado';
+    reader.failWith = 'O armazenamento falhou';
     renderLibrary(reader, '/projects');
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Não consegui abrir. Verifique a conexão com o computador e tente de novo.');
-    expect(alert).toHaveTextContent('Token ausente, inválido ou revogado');
+    expect(alert).toHaveTextContent('Não consegui abrir. Tente de novo.');
+    expect(alert).toHaveTextContent('O armazenamento falhou');
 
     reader.failWith = null;
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
@@ -265,6 +265,17 @@ describe('ProjectScreen: diary, one page at a time', () => {
     reader.diary.push({ id: 3, project_id: 1, entry_date: TODAY, content: 'De manhã.' });
     renderLibrary(reader, '/projects/1/diary');
     expect(await screen.findByLabelText('Página de hoje')).toHaveValue('De manhã.');
+  });
+
+  it('says that only the page written here waits for the computer', async () => {
+    reader.pendingDiaryDates = () => ['2026-11-12'];
+    renderLibrary(reader, '/projects/1/diary');
+    await screen.findByLabelText('Página de hoje');
+    expect(screen.queryByText(/aguardando o computador/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+
+    expect(await screen.findByText('Escrito no celular · aguardando o computador')).toBeInTheDocument();
   });
 
   it('says when the page could not be saved, and keeps the text', async () => {

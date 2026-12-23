@@ -81,6 +81,14 @@ describe('ArticleScreen', () => {
     expect(screen.queryByRole('heading', { name: 'Categorias' })).not.toBeInTheDocument();
   });
 
+  it('does not say the PDF is missing while the phone is still looking for it', async () => {
+    reader.pdfSize = () => new Promise(() => undefined);
+    renderLibrary(reader, '/articles/5');
+    await screen.findByText('Resumo do artigo.');
+
+    expect(screen.queryByText('Este artigo não tem PDF no celular.')).not.toBeInTheDocument();
+  });
+
   it('says an article was not found', async () => {
     renderLibrary(reader, '/articles/404');
 
