@@ -20,6 +20,8 @@ class MapStorage {
 let desktop: DesktopFixture;
 let storage: MemoryWorkspaceStorage;
 let counter = 0;
+/** What carries the calls; a test replaces it to move the computer to another address. */
+let network: typeof fetch;
 
 const appFor = (scan?: () => Promise<string>): LocalAppEnvironment => ({
   minimumSplashMs: 0,
@@ -31,7 +33,7 @@ const appFor = (scan?: () => Promise<string>): LocalAppEnvironment => ({
       identity: storage,
       wipe: () => storage.wipe(),
       crypto: desktop.crypto,
-      send: desktop.send,
+      send: ((url, init) => network(url, init)) as typeof fetch,
       clock: { now: () => '2026-11-21T09:00:00.000Z', newUuid: () => `p-${(counter += 1)}` },
       deviceName: 'Pixel of Ana',
     }),
@@ -48,6 +50,7 @@ beforeEach(() => {
   desktop = new DesktopFixture();
   storage = new MemoryWorkspaceStorage();
   counter = 0;
+  network = desktop.send;
   window.location.hash = '#/';
 });
 
@@ -158,6 +161,75 @@ describe('pairing and syncing', () => {
     expect(desktop.db.prepare('SELECT content FROM project_diary').get()).toEqual({
       content: 'Escrito sem o computador',
     });
+  });
+});
+
+describe('the computer at another address', () => {
+  const moveComputerTo = (host: string) => {
+    network = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (new URL(String(url)).host !== host) throw new TypeError('Failed to fetch');
+      return desktop.send(url, init);
+    }) as typeof fetch;
+  };
+  const typeAddress = (address: string) => {
+    fireEvent.change(screen.getByLabelText('Novo endereço do computador'), { target: { value: address } });
+    fireEvent.click(screen.getByRole('button', { name: 'Usar este endereço e sincronizar' }));
+  };
+
+  it('asks for the new address as soon as the old one does not answer, and syncs there', async () => {
+    renderApp();
+    await pairFromSync();
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Novo endereço do computador')).not.toBeInTheDocument();
+    moveComputerTo('192.168.0.12:47811');
+    fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('O computador não respondeu em 192.168.0.10:47811.');
+
+    typeAddress('192.168.0.12');
+
+    expect(await screen.findByText('192.168.0.12:47811')).toBeInTheDocument();
+    expect(await screen.findByText('Em dia com o computador')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Novo endereço do computador')).not.toBeInTheDocument();
+  });
+
+  it('says once why the address typed was not kept, and leaves it there to correct', async () => {
+    renderApp();
+    await pairFromSync();
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar endereço' }));
+
+    moveComputerTo('192.168.0.12:47811');
+    typeAddress('192.168.0.99');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O computador não respondeu em 192.168.0.99:47811.');
+    expect(screen.getByLabelText('Novo endereço do computador')).toHaveValue('192.168.0.99');
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
+  });
+
+  it('keeps the form and says why, when something else answers at the address typed', async () => {
+    renderApp();
+    await pairFromSync();
+    moveComputerTo('192.168.0.12:47811');
+    fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
+    await screen.findByLabelText('Novo endereço do computador');
+    network = (async () => new Response('{}', { status: 404 })) as typeof fetch;
+
+    typeAddress('192.168.0.50');
+
+    expect(await screen.findByText(/Algo respondeu em 192\.168\.0\.50:47811/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Novo endereço do computador')).toHaveValue('192.168.0.50');
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
+  });
+
+  it('lets the person open the form, and says what is wrong with the address typed', async () => {
+    renderApp();
+    await pairFromSync();
+    fireEvent.click(screen.getByRole('button', { name: 'Mudar endereço' }));
+
+    typeAddress('192.168.0');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('"192.168.0" não é um endereço.');
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
   });
 });
 
