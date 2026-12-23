@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ScreenHeader } from '../components';
-import { errorText } from '../errorText';
 import { useWorkspace } from '../session/SessionContext';
+import { AddressCard } from './AddressCard';
 import { PairCard } from './PairCard';
 import { PairingCard, PendingCard, StandingCard } from './SyncCards';
 import { UndoneCard } from './UndoneChanges';
@@ -9,17 +9,14 @@ import { UndoneCard } from './UndoneChanges';
 /** Pairing while there is none; after it, how things stand, what waits and the pairing itself. */
 const SyncBody: React.FC<{ onScan?: () => Promise<string> }> = ({ onScan }) => {
   const { workspace, status } = useWorkspace();
-  const [problem, setProblem] = useState<string | null>(null);
   if (!workspace || !status) return null;
   if (!status.pairedTo) return <PairCard onPair={(text) => workspace.pair(text)} onScan={onScan} />;
-  const sync = () =>
-    void workspace.syncNow().then(
-      () => setProblem(null),
-      (error: unknown) => setProblem(errorText(error)),
-    );
+  // A failure is kept in the status, where the card reads it.
+  const sync = () => void workspace.syncNow().catch(() => undefined);
   return (
     <>
-      <StandingCard status={status} problem={problem} onSync={sync} />
+      <StandingCard status={status} onSync={sync} />
+      <AddressCard status={status} onMove={(typed) => workspace.moveTo(typed)} />
       <UndoneCard changes={workspace.undoneList()} onDismiss={(ids) => workspace.dismissUndone(ids)} />
       <PendingCard changes={workspace.pendingList()} />
       <PairingCard workspace={workspace} code={status.verificationCode} />

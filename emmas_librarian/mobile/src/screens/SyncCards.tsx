@@ -11,11 +11,7 @@ const headline = (status: WorkspaceStatus): string => {
 };
 
 /** How things stand, and the button that exchanges them. */
-export const StandingCard: React.FC<{ status: WorkspaceStatus; problem: string | null; onSync: () => void }> = ({
-  status,
-  problem,
-  onSync,
-}) => {
+export const StandingCard: React.FC<{ status: WorkspaceStatus; onSync: () => void }> = ({ status, onSync }) => {
   const settled = !status.lastError && status.lastSyncAt !== null;
   return (
     <section className="m-card">
@@ -30,9 +26,9 @@ export const StandingCard: React.FC<{ status: WorkspaceStatus; problem: string |
           </p>
         </div>
       </div>
-      {(problem ?? status.lastError) && (
+      {status.lastError && (
         <p className="m-note m-note--error" role="alert">
-          {problem ?? status.lastError}
+          {status.lastError}
         </p>
       )}
       <button className="m-button m-button--primary m-button--wide" disabled={status.syncing} onClick={onSync}>

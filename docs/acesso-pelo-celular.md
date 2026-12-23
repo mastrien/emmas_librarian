@@ -21,8 +21,9 @@ revisão das alterações estão em `docs/sincronizacao-celular.md`.
 - **Interfaces:** escuta em todas as interfaces de rede do computador. Ligue só em redes em que você confia.
 - **Tentativas:** dez chamadas recusadas a partir do mesmo endereço em um minuto e ele espera um minuto.
 - **Limites:** o corpo vai até 1 MB. Erros internos chegam sem o detalhe, que poderia citar pastas do computador.
-- **Endereço:** vem do QR code; não há descoberta automática (mDNS). Se o IP do computador mudar, é preciso parear de
-  novo.
+- **Endereço:** vem do QR code; não há descoberta automática (mDNS). Se o IP do computador mudar, o celular
+  avisa que ele não respondeu e pede o endereço novo, que o computador mostra em Configurações › Acesso pelo celular. O
+  celular só troca o endereço se a sincronização funcionar nele; o pareamento e as alterações continuam.
 
 ## Canal local do CLI
 

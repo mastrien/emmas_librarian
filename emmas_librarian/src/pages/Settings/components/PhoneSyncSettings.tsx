@@ -243,6 +243,12 @@ export const PhoneSyncSettings: React.FC = () => {
               Desparear
             </button>
           </div>
+          {status.enabled && status.port !== null && status.addresses.length > 0 && (
+            <p className="settings-subsection-text">
+              Endereço deste computador na rede: <code>{`${status.addresses[0]}:${status.port}`}</code>. Se o celular
+              não encontrar o computador, digite este endereço nele, em Projetos › Sincronização.
+            </p>
+          )}
           {device.keyInClear && (
             <p className="settings-danger-text" role="alert">
               Este computador não tem um cofre do sistema (como o chaveiro do Linux): a chave do celular fica guardada

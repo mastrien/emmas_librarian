@@ -189,6 +189,16 @@ describe('pairing', () => {
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
   });
 
+  it('shows the address a paired phone looks for, only while the port is open', async () => {
+    await show(PAIRED);
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
+  });
+
+  it('shows no address while nothing answers there', async () => {
+    await show({ ...PAIRED, port: null });
+    expect(screen.queryByText(/Endereço deste computador/)).not.toBeInTheDocument();
+  });
+
   it('says nothing about the key while the system vault protects it', async () => {
     await show(PAIRED);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

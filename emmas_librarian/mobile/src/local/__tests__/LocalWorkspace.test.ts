@@ -14,10 +14,19 @@ const environment = (): WorkspaceEnvironment => ({
   identity: storage,
   wipe: () => storage.wipe(),
   crypto: desktop.crypto,
-  send: desktop.send,
+  send: network.send,
   clock: { now: () => '2026-11-21T09:00:00.000Z', newUuid: () => `phone-${(counter += 1)}` },
   deviceName: 'Pixel of Ana',
 });
+
+/** The network between the two: only the address the computer has now answers. */
+const network = {
+  computerAt: '192.168.0.10:47811' as string | null,
+  send: (async (url: string | URL | Request, init?: RequestInit) => {
+    if (new URL(String(url)).host !== network.computerAt) throw new TypeError('Host unreachable');
+    return desktop.send(url, init);
+  }) as typeof fetch,
+};
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -25,6 +34,7 @@ beforeEach(() => {
   desktop = new DesktopFixture();
   storage = new MemoryWorkspaceStorage();
   counter = 0;
+  network.computerAt = '192.168.0.10:47811';
 });
 
 afterEach(() => desktop.close());
@@ -91,9 +101,22 @@ describe('LocalWorkspace', () => {
       }) as typeof fetch,
     };
     const offline = await LocalWorkspace.open(broken);
-    await expect(offline.syncNow()).rejects.toThrow('network unreachable');
-    expect(offline.status().lastError).toBe('network unreachable');
+    await expect(offline.syncNow()).rejects.toThrow('O computador não respondeu em 192.168.0.10:47811');
+    expect(offline.status()).toMatchObject({
+      lastError: expect.stringContaining('O computador não respondeu'),
+      unreachable: true,
+    });
     expect(paired.isPaired()).toBe(true);
+  });
+
+  it('forgets the failure of the pairing before, once unpaired', async () => {
+    const workspace = await pairedWorkspace();
+    network.computerAt = null;
+    await expect(workspace.syncNow()).rejects.toThrow();
+
+    await workspace.unpair();
+
+    expect(workspace.status()).toMatchObject({ lastError: null, unreachable: false, address: null });
   });
 
   it('refuses to sync before pairing, saying how to pair', async () => {
@@ -152,5 +175,56 @@ describe('LocalWorkspace', () => {
 
     expect(await workspace.reader.pdfSize(article)).toBe(2);
     await expect(workspace.attachPdf(999, new Uint8Array(1))).rejects.toThrow('No article with id 999');
+  });
+});
+
+describe('LocalWorkspace when the computer changes address (Arca 459)', () => {
+  it('finds it at the new address, with the pairing and what waited to be sent', async () => {
+    desktop.run("INSERT INTO projects (name) VALUES ('P')");
+    const workspace = await pairedWorkspace();
+    await workspace.syncNow();
+    await workspace.reader.writer.saveDiaryEntry(1, '2026-11-21', 'unsent page');
+    network.computerAt = '192.168.0.12:47811';
+    await expect(workspace.syncNow()).rejects.toThrow('192.168.0.10:47811');
+
+    await workspace.moveTo('192.168.0.12');
+
+    expect(desktop.store.listPending()).toHaveLength(1);
+    expect(workspace.status()).toMatchObject({ address: '192.168.0.12:47811', lastError: null, unreachable: false });
+    await flush();
+    const reopened = await LocalWorkspace.open(environment());
+    expect(reopened.status().address).toBe('192.168.0.12:47811');
+  });
+
+  it('keeps the address it had when nothing answers at the new one', async () => {
+    const workspace = await pairedWorkspace();
+
+    await expect(workspace.moveTo('192.168.0.99')).rejects.toThrow('O computador não respondeu em 192.168.0.99:47811');
+
+    expect(workspace.status()).toMatchObject({ address: '192.168.0.10:47811', lastError: null, unreachable: false });
+    await workspace.syncNow();
+    expect((await storage.loadIdentity())?.baseUrl).toBe('http://192.168.0.10:47811');
+  });
+
+  it('keeps the address it had when another computer answers at the new one', async () => {
+    const workspace = await pairedWorkspace();
+    const home = desktop;
+    const stranger = new DesktopFixture();
+    network.computerAt = '192.168.0.50:47811';
+    desktop = stranger;
+
+    await expect(workspace.moveTo('192.168.0.50')).rejects.toThrow('not paired');
+
+    desktop = home;
+    stranger.close();
+    expect(workspace.status().address).toBe('192.168.0.10:47811');
+  });
+
+  it('refuses what is not an address without trying it', async () => {
+    const workspace = await pairedWorkspace();
+
+    await expect(workspace.moveTo('meu computador')).rejects.toThrow('não é um endereço');
+
+    expect(workspace.status()).toMatchObject({ address: '192.168.0.10:47811', lastError: null });
   });
 });

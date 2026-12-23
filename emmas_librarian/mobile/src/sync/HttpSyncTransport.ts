@@ -1,6 +1,7 @@
 import type { PairingAnswer } from '../../../core/sync/crypto/pairing';
 import type { SealedMessage } from '../../../core/sync/crypto/SecureChannel';
 import type { SyncTransport } from './PhoneSyncClient';
+import { addressOf } from './computerAddress';
 
 interface Reply<T> {
   ok: boolean;
@@ -20,8 +21,19 @@ export class SyncRefusedError extends Error {
   }
 }
 
+/** Nothing answered at the address: the computer is off, the app is closed, or the network gave it another number. */
+export class ComputerUnreachableError extends Error {
+  constructor(baseUrl: string, cause: unknown) {
+    super(
+      `O computador não respondeu em ${addressOf(baseUrl)}. Confira se o Emma's Librarian está aberto nele, com a sincronização ligada, e se os dois aparelhos estão na mesma rede.`,
+      { cause },
+    );
+    this.name = 'ComputerUnreachableError';
+  }
+}
+
 /**
- * Carries the three sync calls to the computer over HTTP. Everything of value in them is already sealed by the
+ * Carries the sync calls to the computer over HTTP. Everything of value in them is already sealed by the
  * secure channel (or, for pairing, is a proof that reveals nothing), so the transport adds no secrecy of its own.
  *
  * Usage:
@@ -55,6 +67,8 @@ export class HttpSyncTransport implements SyncTransport {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+    }).catch((failure: unknown) => {
+      throw new ComputerUnreachableError(this.baseUrl, failure);
     });
     const reply = (await response.json().catch(() => ({}))) as Reply<T>;
     if (response.ok && reply.ok && reply.result !== undefined) return reply.result;
