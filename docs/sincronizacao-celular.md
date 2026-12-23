@@ -50,6 +50,7 @@ Curva P-256 (X25519 não existe nos WebViews antigos). As primitivas são testad
   que atende só `/api/sync/{pair,hello,round,pdf}`. Sem certificado: o WebView do Android não aceita um autoassinado, e tudo
   que passa por ali já está cifrado (ou é uma prova de pareamento que não revela nada). Não serve páginas nem comandos.
   A cópia web, servida em HTTPS, usa as mesmas rotas na porta HTTPS.
+  As duas portas são independentes: se o servidor HTTPS não subir, a sincronização continua, e o contrário também.
 - **Pareamento:** Configurações › Acesso pelo celular › "Parear um celular para sincronizar" mostra o QR. O celular lê (ou
   recebe o texto colado), responde, e os dois mostram o mesmo código de verificação. A chave do celular fica em
   `sync-device.json` (cifrada pelo cofre do sistema onde houver; sem cofre, como no Linux sem chaveiro, fica em texto claro com permissão só do seu usuário, e Configurações › Sincronizar com o celular mostra um aviso enquanto for assim. A sincronização não é desligada: isso deixaria sem ela quem usa Linux sem chaveiro, e a chave só vale para este computador). Um celular por computador; parear outro substitui o primeiro.

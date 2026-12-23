@@ -18,6 +18,7 @@ import type {
   PhoneChangeDecision,
   RemoteAccessStatus,
   RemotePairingInvite,
+  SyncPairingInvite,
 } from '../types/remoteAccess';
 import type {
   CategoryOption,
@@ -287,7 +288,7 @@ export interface IProjectService {
   cancelRemotePairing(): Promise<void>;
   revokeRemoteDevice(deviceId: string): Promise<RemoteAccessStatus>;
   /** Opens a one-time offer to pair a phone for encrypted sync (valid for a few minutes). */
-  startPhoneSyncPairing(): Promise<RemotePairingInvite>;
+  startPhoneSyncPairing(): Promise<SyncPairingInvite>;
   /** Forgets the paired phone: its key stops working at once. */
   revokePhoneSync(): Promise<RemoteAccessStatus>;
   /** What the phone changed that waits for confirmation here (nothing has been applied yet). */

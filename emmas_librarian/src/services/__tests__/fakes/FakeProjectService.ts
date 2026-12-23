@@ -48,6 +48,7 @@ import type {
   PhoneChangeDecision,
   RemoteAccessStatus,
   RemotePairingInvite,
+  SyncPairingInvite,
 } from '../../../types/remoteAccess';
 import type {
   IProjectService,
@@ -102,7 +103,9 @@ export const REMOTE_ACCESS_OFF: RemoteAccessStatus = {
   fingerprint: null,
   devices: [],
   syncDevice: null,
+  syncPort: null,
   error: null,
+  syncError: null,
 };
 
 export class FakeProjectService implements IProjectService {
@@ -417,10 +420,9 @@ export class FakeProjectService implements IProjectService {
   revokeRemoteDevice = vi.fn(async (_deviceId: string): Promise<RemoteAccessStatus> => REMOTE_ACCESS_OFF);
 
   startPhoneSyncPairing = vi.fn(
-    async (): Promise<RemotePairingInvite> => ({
+    async (): Promise<SyncPairingInvite> => ({
       url: 'https://192.168.0.10:47810/#sync=fake',
       expiresAt: '2026-11-14T10:05:00.000Z',
-      fingerprint: 'AB:CD',
       qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     }),
   );

@@ -1,24 +1,24 @@
-import http from 'http';
 import https from 'https';
-import type { AddressInfo, Server } from 'net';
 import type {
   PendingPhoneChange,
   PhoneChangeDecision,
   RemoteAccessStatus,
   RemotePairingInvite,
+  SyncPairingInvite,
 } from '../../../src/types/remoteAccess';
-import { CommandRegistry } from '../../../core/commands/CommandRegistry';
+import type { CommandRegistry } from '../../../core/commands/CommandRegistry';
 import type { SecretStore } from '../../../core/ports/SecretStore';
 import { PairedDevices } from '../../../core/remote/PairedDevices';
 import { PairingDesk } from '../../../core/remote/PairingDesk';
 import { RemoteGateway } from '../../../core/remote/RemoteGateway';
 import { gatewayListener } from './gatewayListener';
-import { WEBVIEW_ORIGIN } from './syncCors';
 import { staticSiteIn, type StaticSite } from './staticSite';
 import { loadTlsIdentity, type CertificateIssuer, type TlsIdentity } from './tlsIdentity';
 import type { QrEncoder } from './qrEncoder';
 import type { LibrarySyncParts } from '../../../core/sync/LibrarySync';
 import { PhoneSyncAccess } from './PhoneSyncAccess';
+import { PhoneSyncListener } from './PhoneSyncListener';
+import { listenOnSavedPort } from './listenOnSavedPort';
 
 /** Where the choice and the port are remembered: the library's settings. */
 export interface RemoteAccessSettings {
@@ -50,8 +50,6 @@ export interface RemoteAccessHost {
 const ENABLED_KEY = 'remote_access_enabled';
 const PORT_KEY = 'remote_access_port';
 export const DEFAULT_REMOTE_PORT = 47810;
-const SYNC_PORT_KEY = 'remote_access_sync_port';
-export const DEFAULT_SYNC_PORT = 47811;
 
 const LANDING_PAGE = `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Emma's Librarian</title>
@@ -62,17 +60,11 @@ tela para celular.</p></body></html>`;
 const landingOnly: StaticSite = (pathname) =>
   pathname === '/' ? { status: 200, contentType: 'text/html; charset=utf-8', body: LANDING_PAGE } : null;
 
-function listen(server: Server, port: number, host: string): Promise<number> {
-  return new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, host, () => resolve((server.address() as AddressInfo).port));
-  });
-}
-
 /**
- * The LAN server of the desktop app (#32): off until the person turns it on, HTTPS with a self-signed
- * certificate, one token per paired phone. This class owns its lifecycle; what a phone may do is
- * decided in core/remote.
+ * What the desktop app opens on the local network (#32), off until the person turns it on: the port of the phone sync
+ * (PhoneSyncListener) and the HTTPS server of the browser access, with a self-signed certificate and one token per
+ * paired phone. Each one starts and fails on its own. This class owns their lifecycle; what a phone may do is decided
+ * in core/remote.
  *
  * Usage:
  *   const remote = new RemoteAccessService({ commands, userData, secrets, settings: db, ... });
@@ -83,16 +75,21 @@ export class RemoteAccessService {
   private readonly devices: PairedDevices;
   private readonly desk = new PairingDesk();
   private server: https.Server | null = null;
-  private syncServer: http.Server | null = null;
-  private syncPort: number | null = null;
   private identity: TlsIdentity | null = null;
   private port: number | null = null;
   private error: string | null = null;
+  private syncError: string | null = null;
   private readonly phoneSync: PhoneSyncAccess;
+  private readonly syncListener: PhoneSyncListener;
 
   constructor(private readonly host: RemoteAccessHost) {
     this.devices = new PairedDevices(host.userData);
     this.phoneSync = new PhoneSyncAccess(host);
+    this.syncListener = new PhoneSyncListener(host.settings, this.bindHost());
+  }
+
+  private bindHost(): string {
+    return this.host.bindHost ?? '0.0.0.0';
   }
 
   private isEnabled(): boolean {
@@ -108,14 +105,30 @@ export class RemoteAccessService {
       fingerprint: this.identity?.fingerprint ?? null,
       devices: this.devices.list(),
       syncDevice: this.phoneSync.device(),
+      syncPort: this.syncListener.port,
       error: this.error,
+      syncError: this.syncError,
     };
   }
 
-  /** Starts the server when the person left it on; a failure is reported in the status, never thrown. */
+  /** Starts what the person left on; a failure is reported in the status, never thrown. */
   async startIfEnabled(): Promise<RemoteAccessStatus> {
-    if (this.isEnabled() && !this.server) await this.startSafely();
+    if (!this.isEnabled()) return this.status();
+    // The sync first: the phone app must not wait for, or fall with, the certificate of the browser access.
+    this.syncError = await this.attempt('Phone sync', () => this.startSync());
+    if (!this.server) this.error = await this.attempt('LAN server', () => this.startBrowserAccess());
     return this.status();
+  }
+
+  /** Runs one start and answers why it failed, or null. */
+  private async attempt(what: string, start: () => Promise<void>): Promise<string | null> {
+    try {
+      await start();
+      return null;
+    } catch (failure) {
+      console.error(`${what} failed to start:`, failure);
+      return failure instanceof Error ? failure.message : String(failure);
+    }
   }
 
   async setEnabled(enabled: boolean): Promise<RemoteAccessStatus> {
@@ -124,52 +137,22 @@ export class RemoteAccessService {
     return this.startIfEnabled();
   }
 
-  private async startSafely(): Promise<void> {
-    try {
-      await this.start();
-      this.error = null;
-    } catch (failure) {
-      this.stop();
-      this.error = failure instanceof Error ? failure.message : String(failure);
-      console.error('LAN server failed to start:', failure);
-    }
+  private async startSync(): Promise<void> {
+    const routes = this.phoneSync.routes();
+    if (routes) await this.syncListener.start(routes);
   }
 
-  private async start(): Promise<void> {
+  private async startBrowserAccess(): Promise<void> {
     const hosts = [...this.host.addresses(), 'localhost', '127.0.0.1'];
-    const { userData, secrets, issueCertificate: issue } = this.host;
-    this.identity = await loadTlsIdentity({ userData, secrets, issue, hosts });
-    this.port = await this.listenOnSavedPort(this.identity);
-    this.host.settings.setSetting(PORT_KEY, String(this.port));
-    await this.startSyncListener();
-  }
-
-  /**
-   * A second, plain-HTTP listener that answers only the sync calls. Everything on it is sealed by the secure channel
-   * (or is a pairing proof that reveals nothing), so it needs no certificate; that is what lets the phone app reach it,
-   * since a WebView does not accept a self-signed one. It serves no page and no command.
-   */
-  private async startSyncListener(): Promise<void> {
-    const sync = this.phoneSync.routes();
-    if (!sync) return;
-    const gateway = new RemoteGateway({
-      commands: new CommandRegistry(),
-      authenticate: () => null,
-      sync,
-      hideInternalErrors: true,
-    });
-    const server = http.createServer(gatewayListener(gateway, { syncCors: { allowedOrigins: [WEBVIEW_ORIGIN] } }));
-    const saved = Number(this.host.settings.getSetting(SYNC_PORT_KEY)) || DEFAULT_SYNC_PORT;
-    for (const port of [saved, 0]) {
-      try {
-        this.syncPort = await listen(server, port, this.host.bindHost ?? '0.0.0.0');
-        this.syncServer = server;
-        this.host.settings.setSetting(SYNC_PORT_KEY, String(this.syncPort));
-        return;
-      } catch (failure) {
-        if ((failure as NodeJS.ErrnoException).code !== 'EADDRINUSE' || port === 0) throw failure;
-      }
-    }
+    const { userData, secrets, settings, issueCertificate: issue } = this.host;
+    const identity = await loadTlsIdentity({ userData, secrets, issue, hosts });
+    const site = this.host.siteDir ? staticSiteIn(this.host.siteDir) : landingOnly;
+    const listener = gatewayListener(this.gateway(), { site });
+    const server = https.createServer({ key: identity.key, cert: identity.cert }, listener);
+    const saved = { settings, key: PORT_KEY, fallback: DEFAULT_REMOTE_PORT, host: this.bindHost() };
+    this.port = await listenOnSavedPort(server, saved);
+    this.identity = identity;
+    this.server = server;
   }
 
   private gateway(): RemoteGateway {
@@ -183,26 +166,6 @@ export class RemoteAccessService {
       sync: this.phoneSync.routes(),
       hideInternalErrors: true,
     });
-  }
-
-  // The port is kept between runs so a paired phone finds the server at the same address. If another
-  // program took it, any free port is used (and the phones are paired again).
-  private async listenOnSavedPort(identity: TlsIdentity): Promise<number> {
-    const saved = Number(this.host.settings.getSetting(PORT_KEY)) || DEFAULT_REMOTE_PORT;
-    const bindHost = this.host.bindHost ?? '0.0.0.0';
-    for (const port of [saved, 0]) {
-      const site = this.host.siteDir ? staticSiteIn(this.host.siteDir) : landingOnly;
-      const listener = gatewayListener(this.gateway(), { site });
-      const server = https.createServer({ key: identity.key, cert: identity.cert }, listener);
-      try {
-        const bound = await listen(server, port, bindHost);
-        this.server = server;
-        return bound;
-      } catch (failure) {
-        if ((failure as NodeJS.ErrnoException).code !== 'EADDRINUSE' || port === 0) throw failure;
-      }
-    }
-    throw new Error(`No port available for the LAN server (tried ${saved} and a random one)`);
   }
 
   /** Opens a one-time pairing code and answers what the desktop shows for the phone to read. */
@@ -225,10 +188,17 @@ export class RemoteAccessService {
   }
 
   /** Opens a one-time offer for encrypted sync and answers what the desktop shows for the phone to read. */
-  async startSyncPairing(): Promise<RemotePairingInvite> {
-    const { address, port, fingerprint } = this.requireRunning();
-    const { url, expiresAt } = await this.phoneSync.offerUrl(address, port, this.syncPort ?? undefined);
-    return { url, expiresAt, fingerprint, qrSvg: await this.host.encodeQr(url) };
+  async startSyncPairing(): Promise<SyncPairingInvite> {
+    const address = this.host.addresses()[0];
+    const syncPort = this.syncListener.port;
+    if (!syncPort || !address) {
+      throw new Error(
+        `[ERR_SYNC_NOT_RUNNING] A sincronização com o celular não está ativa ou este computador não está em uma rede. Offending value: syncPort=${syncPort ?? 'nenhuma'}, address=${address ?? 'nenhum'}. Expected shape: porta de sincronização aberta e um endereço IPv4 na rede local.`,
+      );
+    }
+    // `port` is required by the phone apps already installed, which then use `syncPort`.
+    const { url, expiresAt } = await this.phoneSync.offerUrl(address, this.port ?? syncPort, syncPort);
+    return { url, expiresAt, qrSvg: await this.host.encodeQr(url) };
   }
 
   revokeSyncDevice(): RemoteAccessStatus {
@@ -263,9 +233,8 @@ export class RemoteAccessService {
     this.server?.closeAllConnections();
     this.server = null;
     this.port = null;
-    this.syncServer?.close();
-    this.syncServer?.closeAllConnections();
-    this.syncServer = null;
-    this.syncPort = null;
+    this.syncListener.stop();
+    this.error = null;
+    this.syncError = null;
   }
 }
