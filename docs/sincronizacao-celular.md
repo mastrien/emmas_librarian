@@ -62,7 +62,9 @@ Curva P-256 (X25519 não existe nos WebViews antigos). As primitivas são testad
 
 Biblioteca própria em IndexedDB (`LocalLibrary`: linhas por uuid, fila de envio, desfazer), PDFs à parte. Projetos vindos do
 computador entram na fila de envio; projetos feitos no celular nunca. Rejeitado ou pulado pelo computador, o item é desfeito
-no celular. Parear de novo ou desparear apaga a cópia local. Categorias ainda não sincronizam.
+no celular. Cada item guarda como a linha era antes dele, e isso acompanha o que acontece por baixo (`pendingUndo.ts`):
+um item anterior recusado, ou uma edição ou exclusão feita no computador. Uma linha apagada no celular continua fora da
+tela enquanto o computador não confirma, mesmo que ele a edite. Parear de novo ou desparear apaga a cópia local. Categorias ainda não sincronizam.
 
 ## Testes
 

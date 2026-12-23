@@ -9,6 +9,7 @@ import {
   type UndoneChange,
   type UndoStep,
 } from './libraryState';
+import { forgetRemovedRow, laterChanges, rowRemovedHere, undoUpdate } from './pendingUndo';
 import { findByUuid, originOf } from './rowTree';
 
 /** What the library needs from the outside, so tests can fix the time and the ids. */
@@ -28,13 +29,6 @@ function wireFields(row: LocalRow): RowFields {
 /** The part of a patch that is not already what the row says. */
 function changedColumns(row: LocalRow, patch: RowFields): RowFields {
   return Object.fromEntries(Object.entries(patch).filter(([column, value]) => row[column] !== value));
-}
-
-/** Puts back the columns a refused update wrote, leaving those a later change has written since. */
-function revertColumns(current: LocalRow, before: LocalRow, written: RowFields): void {
-  for (const [column, value] of Object.entries(written)) {
-    if (current[column] === value) current[column] = before[column];
-  }
 }
 
 /**
@@ -111,7 +105,7 @@ export class LocalLibrary {
     const row = this.require(entity, uuid);
     const before = { ...row };
     if (SOFT_DELETE.includes(entity)) row.deleted_at = this.clock.now();
-    else this.state.rows[entity] = this.state.rows[entity].filter((candidate) => candidate.uuid !== uuid);
+    else this.dropRow(entity, uuid);
     this.queue(entity, before, 'delete', { action: 'restore', entity, row: before });
     this.onChange();
   }
@@ -159,7 +153,7 @@ export class LocalLibrary {
    */
   public undo(opIds: string[], lost: () => UndoneChange[] = () => []): void {
     const chosen = this.state.outbox.filter((entry) => opIds.includes(entry.operation.opId)).reverse();
-    for (const entry of chosen) this.revert(entry);
+    for (const entry of chosen) this.revert(entry, laterChanges(this.state.outbox, entry, opIds));
     this.state.undone = [...(this.state.undone ?? []), ...lost()];
     this.settle(opIds);
   }
@@ -192,17 +186,24 @@ export class LocalLibrary {
   }
 
   private applyOne(operation: SyncOperation): void {
-    const existing = this.find(operation.entity, operation.uuid);
+    const { entity, uuid, fields } = operation;
     if (operation.kind === 'delete') {
-      this.state.rows[operation.entity] = this.state.rows[operation.entity].filter(
-        (row) => row.uuid !== operation.uuid,
-      );
-    } else if (existing) {
-      Object.assign(existing, operation.fields);
-      this.replayPending(operation.entity, existing);
-    } else {
-      this.insertRow(operation.entity, operation.fields ?? {}, operation.uuid);
+      this.dropRow(entity, uuid);
+      forgetRemovedRow(this.state.outbox, entity, uuid);
+      return;
     }
+    // A row removed here stays off the screen: only what a refusal would bring back is updated.
+    const known = this.find(entity, uuid) ?? rowRemovedHere(this.state.outbox, entity, uuid);
+    if (!known) {
+      this.insertRow(entity, fields ?? {}, uuid);
+      return;
+    }
+    Object.assign(known, fields);
+    this.replayPending(entity, known);
+  }
+
+  private dropRow(entity: SyncedEntity, uuid: string): void {
+    this.state.rows[entity] = this.state.rows[entity].filter((row) => row.uuid !== uuid);
   }
 
   /**
@@ -244,17 +245,18 @@ export class LocalLibrary {
     this.state.outbox.push(entry);
   }
 
-  private revert({ operation, undo: step }: OutboxEntry): void {
+  private revert(entry: OutboxEntry, later: OutboxEntry[]): void {
+    const { operation, undo: step } = entry;
     if (step.action === 'remove') {
-      this.state.rows[step.entity] = this.state.rows[step.entity].filter((row) => row.uuid !== step.uuid);
+      this.dropRow(step.entity, step.uuid);
+      forgetRemovedRow(later, step.entity, step.uuid);
       return;
     }
     const current = this.find(step.entity, step.row.uuid);
-    // An edit of a row that is gone since (the computer deleted it) has nothing to go back to.
-    if (!current && operation.kind === 'update') return;
-    if (!current) this.state.rows[step.entity].push({ ...step.row });
-    else if (operation.kind === 'update') revertColumns(current, step.row, operation.fields ?? {});
-    else Object.assign(current, step.row);
+    // An edit of a row that is gone since has nothing to show again, only what a later change goes back to.
+    if (operation.kind === 'update') undoUpdate(entry, later, current);
+    else if (current) Object.assign(current, step.row);
+    else this.state.rows[step.entity].push({ ...step.row });
   }
 
   private require(entity: SyncedEntity, uuid: string): LocalRow {
