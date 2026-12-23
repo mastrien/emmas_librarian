@@ -112,17 +112,25 @@ function usePhoneSync() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  const report = (error: unknown) => setProblem(error instanceof Error ? error.message : String(error));
   const toggle = async (enabled: boolean) => {
     setInvite(null);
     setProblem(null);
-    setStatus(await service.setRemoteAccessEnabled(enabled));
+    // Opening the port takes a moment: the switch answers the click at once.
+    setStatus((current) => current && { ...current, enabled });
+    try {
+      setStatus(await service.setRemoteAccessEnabled(enabled));
+    } catch (error) {
+      report(error);
+      await refresh();
+    }
   };
   const pair = async () => {
     try {
       setInvite(await service.startPhoneSyncPairing());
       setProblem(null);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
+      report(error);
     }
   };
   const decide = (action: (ids: string[]) => Promise<unknown>) => async (ids: string[]) => {

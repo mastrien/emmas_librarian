@@ -3,7 +3,7 @@ import { encodeQrSvg } from '../qrEncoder';
 
 describe('encodeQrSvg', () => {
   it('draws the text as an SVG QR code, bigger for longer texts', async () => {
-    const short = await encodeQrSvg('https://192.168.0.10:47810/');
+    const short = await encodeQrSvg('http://192.168.0.10:47811/');
     const long = await encodeQrSvg(`http://192.168.0.10:47811/#sync=${'x'.repeat(120)}`);
 
     expect(short).toMatch(/^<svg[^>]*viewBox="0 0 (\d+) \1"/);

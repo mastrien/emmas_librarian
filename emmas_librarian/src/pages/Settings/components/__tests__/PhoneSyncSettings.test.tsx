@@ -83,6 +83,26 @@ describe('pairing', () => {
     expect(syncToggle()).toBeChecked();
   });
 
+  it('moves the switch at once, while the port is still opening', async () => {
+    service.setRemoteAccessEnabled.mockReturnValue(new Promise(() => undefined));
+    await show(REMOTE_ACCESS_OFF);
+
+    fireEvent.click(syncToggle());
+
+    expect(syncToggle()).toBeChecked();
+    expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
+  });
+
+  it('goes back and says why when the choice could not be saved', async () => {
+    service.setRemoteAccessEnabled.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
+    await show(REMOTE_ACCESS_OFF);
+
+    fireEvent.click(syncToggle());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('SQLITE_BUSY');
+    await waitFor(() => expect(syncToggle()).not.toBeChecked());
+  });
+
   it('closes an open code when the sync is turned off', async () => {
     await show(ON);
     fireEvent.click(screen.getByRole('button', { name: /Parear um celular para sincronizar/ }));

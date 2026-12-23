@@ -2,9 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-// The mobile client (#33): its own page, built to dist-mobile/. The desktop app serves that folder
-// from its LAN server, and the same build is published on the web for opening project files offline.
-// Relative base, so it works at the root of the desktop's server and under a folder on the web.
+// The phone client (#33): its own page, built to dist-mobile/, which Capacitor puts in the Android app
+// (capacitor.config.ts). Relative base, so it works at any address.
 export default defineConfig({
   root: path.resolve(__dirname, 'mobile'),
   plugins: [react()],

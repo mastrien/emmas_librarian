@@ -81,7 +81,7 @@ O código da aplicação fica em `emmas_librarian/` (subpasta do repositório). 
 │   │   ├── ports/                  # Implementações Electron das portas (safeStorage, app) e o
 │   │   │                           #   FilePicker (diálogos nativos; o núcleo só recebe caminhos)
 │   │   ├── cli/                    # Entrada do modo `cli` no executável do app (sem janela)
-│   │   ├── remote/                 # Servidor HTTPS da LAN, canal local do CLI, certificado, QR
+│   │   ├── remote/                 # Porta da sincronização com o celular, canal local do CLI, QR
 │   │   │                           #   (docs/acesso-pelo-celular.md)
 │   │   ├── ipc/
 │   │   │   ├── ipcRegistries.ts    # Raiz de composição do processo principal

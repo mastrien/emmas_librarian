@@ -87,7 +87,7 @@ describe('CORS on the plain-HTTP sync port (#208)', () => {
     expect(response.headers.get('access-control-allow-origin')).toBeNull();
   });
 
-  it('has no CORS at all where the option is not set (the HTTPS gateway)', async () => {
+  it('has no CORS at all where the option is not set (the local channel of the CLI)', async () => {
     const base = await syncPort(null);
     expect((await preflight(base, '/api/sync/hello')).status).toBe(404);
     const answer = await fetch(`${base}/api/sync/hello`, { method: 'POST', headers: { Origin: ORIGIN }, body: '{}' });

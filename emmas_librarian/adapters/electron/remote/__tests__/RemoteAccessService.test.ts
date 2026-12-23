@@ -20,6 +20,7 @@ import {
   type PairedDesktop,
 } from '../../../../mobile/src/sync/phonePairing';
 import { RemoteAccessService, type RemoteAccessHost } from '../RemoteAccessService';
+import { DEFAULT_SYNC_PORT } from '../PhoneSyncListener';
 import { FakeSettings } from './fakes/FakeSettings';
 
 const crypto = new WebCryptoProvider(globalThis.crypto);
@@ -251,6 +252,50 @@ describe('turning the sync on and off', () => {
 
     expect(again.port).toBe(port);
     expect(settings.getSetting('remote_access_sync_port')).toBe(String(port));
+  });
+
+  it('asks for the documented port the first time', () => {
+    expect(DEFAULT_SYNC_PORT).toBe(47811);
+  });
+
+  const answers = (port: number | null) =>
+    fetch(`http://127.0.0.1:${port}/api/ping`).then(
+      () => true,
+      () => false,
+    );
+
+  it('opens one port for two quick clicks, and closes it when turned off', async () => {
+    const saved = service.status().port;
+    await service.setEnabled(false);
+
+    const [first, second] = await Promise.all([service.setEnabled(true), service.setEnabled(true)]);
+    await service.setEnabled(false);
+
+    expect([first.port, second.port]).toEqual([saved, saved]);
+    expect(await answers(saved)).toBe(false);
+  });
+
+  it('ends off when turned on and off at once', async () => {
+    const saved = service.status().port;
+    await service.setEnabled(false);
+
+    const [, last] = await Promise.all([service.setEnabled(true), service.setEnabled(false)]);
+
+    expect(last).toMatchObject({ enabled: false, port: null });
+    expect(service.status()).toMatchObject({ enabled: false, port: null });
+    expect(await answers(saved)).toBe(false);
+  });
+
+  it('still turns on after a change that failed', async () => {
+    await service.setEnabled(false);
+    const locked = vi.spyOn(settings, 'setSetting').mockImplementationOnce(() => {
+      throw new Error('SQLITE_BUSY: database is locked');
+    });
+
+    await expect(service.setEnabled(true)).rejects.toThrow('SQLITE_BUSY');
+    locked.mockRestore();
+
+    expect((await service.setEnabled(true)).port).not.toBeNull();
   });
 
   it('says why the port could not open instead of throwing, and forgets it when turned off', async () => {

@@ -46,6 +46,8 @@ const ENABLED_KEY = 'remote_access_enabled';
  */
 export class RemoteAccessService {
   private error: string | null = null;
+  /** The last start or stop asked for; the next one waits for it (see `inTurn`). */
+  private lastTurn: Promise<unknown> = Promise.resolve();
   private readonly phoneSync: PhoneSyncAccess;
   private readonly listener: PhoneSyncListener;
 
@@ -69,7 +71,29 @@ export class RemoteAccessService {
   }
 
   /** Starts listening when the person left it on; a failure is reported in the status, never thrown. */
-  async startIfEnabled(): Promise<RemoteAccessStatus> {
+  startIfEnabled(): Promise<RemoteAccessStatus> {
+    return this.inTurn(() => this.listenIfEnabled());
+  }
+
+  setEnabled(enabled: boolean): Promise<RemoteAccessStatus> {
+    return this.inTurn(() => {
+      this.host.settings.setSetting(ENABLED_KEY, enabled ? 'true' : 'false');
+      if (!enabled) this.stop();
+      return this.listenIfEnabled();
+    });
+  }
+
+  /**
+   * One start or stop at a time. Two quick clicks would otherwise open two ports, of which only one could be closed,
+   * and save the wrong one for the paired phone (#260 and #261 reviews).
+   */
+  private inTurn(change: () => Promise<RemoteAccessStatus>): Promise<RemoteAccessStatus> {
+    const turn = this.lastTurn.then(change);
+    this.lastTurn = turn.catch(() => undefined);
+    return turn;
+  }
+
+  private async listenIfEnabled(): Promise<RemoteAccessStatus> {
     const routes = this.isEnabled() ? this.phoneSync.routes() : undefined;
     if (!routes) return this.status();
     try {
@@ -80,12 +104,6 @@ export class RemoteAccessService {
       console.error('Phone sync failed to start:', failure);
     }
     return this.status();
-  }
-
-  async setEnabled(enabled: boolean): Promise<RemoteAccessStatus> {
-    this.host.settings.setSetting(ENABLED_KEY, enabled ? 'true' : 'false');
-    if (!enabled) this.stop();
-    return this.startIfEnabled();
   }
 
   /** Opens a one-time offer for encrypted sync and answers what the desktop shows for the phone to read. */
