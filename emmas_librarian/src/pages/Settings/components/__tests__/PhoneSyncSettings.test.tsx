@@ -9,9 +9,7 @@ import type { PendingPhoneChange, RemoteAccessStatus } from '../../../../types/r
 const ON: RemoteAccessStatus = {
   ...REMOTE_ACCESS_OFF,
   enabled: true,
-  running: true,
-  port: 47810,
-  fingerprint: 'AB:CD',
+  syncPort: 47811,
 };
 const PAIRED: RemoteAccessStatus = {
   ...ON,
@@ -69,6 +67,19 @@ describe('pairing', () => {
   it('asks to turn the local network access on first', async () => {
     await show(REMOTE_ACCESS_OFF);
     expect(screen.getByText(/Ligue o acesso pela rede local/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
+  });
+
+  // The browser access is off or failed in ON (running: false): the phone app does not depend on it.
+  it('says why the sync could not start, instead of offering a code', async () => {
+    await show({ ...ON, syncPort: null, syncError: 'listen EACCES: permission denied' });
+    expect(screen.getByRole('alert')).toHaveTextContent(/Não foi possível ligar a sincronização: listen EACCES/);
+    expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
+  });
+
+  it('says that the computer is on no network', async () => {
+    await show({ ...ON, addresses: [] });
+    expect(screen.getByText('Este computador não está em uma rede local.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
   });
 

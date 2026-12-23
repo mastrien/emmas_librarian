@@ -112,6 +112,8 @@ describe('RemoteAccessService: off by default', () => {
       fingerprint: null,
       devices: [],
       syncDevice: null,
+      syncPort: null,
+      syncError: null,
       error: null,
     });
     expect(fs.existsSync(path.join(userData, 'lan-certificate.json'))).toBe(false);
@@ -130,7 +132,7 @@ describe('RemoteAccessService: in a published build', () => {
 
     expect(await unoffered.startIfEnabled()).toMatchObject({ enabled: false, running: false, port: null });
     expect(await unoffered.setEnabled(true)).toMatchObject({ enabled: false, running: false, port: null });
-    await expect(unoffered.startSyncPairing()).rejects.toThrow('ERR_REMOTE_NOT_RUNNING');
+    await expect(unoffered.startSyncPairing()).rejects.toThrow('ERR_SYNC_NOT_RUNNING');
   });
 });
 

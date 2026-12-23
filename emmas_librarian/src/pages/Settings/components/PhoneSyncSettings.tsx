@@ -3,12 +3,18 @@ import { QrCode, RefreshCw, Smartphone } from 'lucide-react';
 import { SettingsCard } from './SettingsCard';
 import { useProjectService } from '../../../contexts/ServicesContext';
 import { useDialogs } from '../../../components/common/dialogs/DialogProvider';
-import type { PendingPhoneChange, RemoteAccessStatus, RemotePairingInvite } from '../../../types/remoteAccess';
+import type { PendingPhoneChange, RemoteAccessStatus, SyncPairingInvite } from '../../../types/remoteAccess';
 import { describePhoneChange } from '../phoneChangeText';
-import { serverAddress } from './RemoteAccessSettings';
 import './remoteAccessSettings.css';
 
 const POLL_MS = 10_000;
+
+/** Why a phone cannot be paired now, in words for the screen, or null when it can. */
+function pairingObstacle(status: RemoteAccessStatus): string | null {
+  if (!status.enabled) return 'Ligue o acesso pela rede local acima para parear um celular.';
+  if (status.syncPort === null) return 'A sincronização com o celular não está ativa.';
+  return status.addresses.length === 0 ? 'Este computador não está em uma rede local.' : null;
+}
 
 const ChangeRow: React.FC<{ change: PendingPhoneChange; chosen: boolean; onToggle: () => void }> = ({
   change,
@@ -80,7 +86,7 @@ function usePhoneSync() {
   const service = useProjectService();
   const { confirm } = useDialogs();
   const [status, setStatus] = useState<RemoteAccessStatus | null>(null);
-  const [invite, setInvite] = useState<RemotePairingInvite | null>(null);
+  const [invite, setInvite] = useState<SyncPairingInvite | null>(null);
   const [changes, setChanges] = useState<PendingPhoneChange[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -138,21 +144,23 @@ export const PhoneSyncSettings: React.FC = () => {
   const { status, invite, changes, problem, pair, refresh, revoke, closeInvite, apply, reject } = usePhoneSync();
   if (!status) return null;
   const device = status.syncDevice;
+  const obstacle = pairingObstacle(status);
   return (
     <SettingsCard
       title="Sincronizar com o celular"
       icon={<Smartphone size={24} />}
       description="Mantém uma cópia cifrada da biblioteca no celular. O que o celular alterar só entra aqui depois que você confirmar."
     >
-      {serverAddress(status) ? (
-        !device &&
-        !invite && (
-          <button onClick={pair} className="btn-primary settings-icon-button remote-access-pair">
-            <QrCode size={16} /> Parear um celular para sincronizar
-          </button>
-        )
-      ) : (
-        <p className="settings-subsection-text">Ligue o acesso pela rede local acima para parear um celular.</p>
+      {status.syncError && (
+        <p className="remote-access-error" role="alert">
+          Não foi possível ligar a sincronização: {status.syncError}
+        </p>
+      )}
+      {obstacle && !status.syncError && <p className="settings-subsection-text">{obstacle}</p>}
+      {!obstacle && !device && !invite && (
+        <button onClick={pair} className="btn-primary settings-icon-button remote-access-pair">
+          <QrCode size={16} /> Parear um celular para sincronizar
+        </button>
       )}
       {problem && (
         <p className="remote-access-error" role="alert">

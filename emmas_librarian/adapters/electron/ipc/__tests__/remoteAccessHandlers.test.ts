@@ -5,6 +5,7 @@ import {
   type PhoneChangeDecision,
   type RemoteAccessStatus,
   type RemotePairingInvite,
+  type SyncPairingInvite,
 } from '../../types';
 import { registerRemoteAccessHandlers, type RemoteAccessControls } from '../handlers/remoteAccessHandlers';
 import { FakeIpcMain } from './fakes/FakeIpcMain';
@@ -17,6 +18,8 @@ const OFF: RemoteAccessStatus = {
   fingerprint: null,
   devices: [],
   syncDevice: null,
+  syncPort: null,
+  syncError: null,
   error: null,
 };
 
@@ -52,12 +55,11 @@ class FakeRemoteAccess implements RemoteAccessControls {
     return OFF;
   }
 
-  async startSyncPairing(): Promise<RemotePairingInvite> {
+  async startSyncPairing(): Promise<SyncPairingInvite> {
     this.calls.push('startSyncPairing()');
     return {
       url: 'https://192.168.0.10:47810/#sync=abc',
       expiresAt: '2026-11-14T10:05:00.000Z',
-      fingerprint: 'AB',
       qrSvg: '<svg/>',
     };
   }

@@ -45,6 +45,7 @@ import type {
   PhoneChangeDecision,
   RemoteAccessStatus,
   RemotePairingInvite,
+  SyncPairingInvite,
 } from '../types/remoteAccess';
 import type {
   CategoryOption,
@@ -353,7 +354,7 @@ export const projectService: IProjectService = {
     safeInvoke(IpcChannel.REMOTE_ACCESS_REVOKE_DEVICE, deviceId),
 
   // Sync with a paired phone: pairing, and the review of what the phone changed (the dry run)
-  startPhoneSyncPairing: (): Promise<RemotePairingInvite> => safeInvoke(IpcChannel.REMOTE_ACCESS_START_SYNC_PAIRING),
+  startPhoneSyncPairing: (): Promise<SyncPairingInvite> => safeInvoke(IpcChannel.REMOTE_ACCESS_START_SYNC_PAIRING),
 
   revokePhoneSync: (): Promise<RemoteAccessStatus> => safeInvoke(IpcChannel.REMOTE_ACCESS_REVOKE_SYNC_DEVICE),
 

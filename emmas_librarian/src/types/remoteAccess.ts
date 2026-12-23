@@ -18,7 +18,11 @@ export interface RemoteAccessStatus {
   devices: RemoteAccessDevice[];
   /** The phone paired for encrypted sync, if any (one per computer). */
   syncDevice: RemoteSyncDevice | null;
+  /** The port of the phone sync, or null while it is not listening. It does not depend on `running`. */
+  syncPort: number | null;
   error: string | null;
+  /** Why the phone sync could not start, apart from `error` (the browser access). */
+  syncError: string | null;
 }
 
 /** The phone paired for sync, and the code both screens show so the person can check it is the same one. */
@@ -60,3 +64,6 @@ export interface RemotePairingInvite {
   /** The URL as a QR code (SVG markup). */
   qrSvg: string;
 }
+
+/** The same, for the phone app that syncs: no certificate is involved, so there is no fingerprint to compare. */
+export type SyncPairingInvite = Omit<RemotePairingInvite, 'fingerprint'>;

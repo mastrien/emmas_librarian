@@ -20,7 +20,7 @@ import {
   type IdentityStorage,
   type PairedDesktop,
 } from '../../../../mobile/src/sync/phonePairing';
-import { RemoteAccessService } from '../RemoteAccessService';
+import { RemoteAccessService, type RemoteAccessHost } from '../RemoteAccessService';
 import { FakeCertificateIssuer } from './fakes/FakeCertificateIssuer';
 import { FakeSettings } from './fakes/FakeSettings';
 
@@ -44,24 +44,30 @@ let dir: string;
 let db: DatabaseAdapter;
 let service: RemoteAccessService;
 let secrets: FakeSecretStore;
+let settings: FakeSettings;
 
-beforeEach(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emma-syncsvc-'));
-  db = new DatabaseAdapter(':memory:');
-  secrets = new FakeSecretStore();
-  service = new RemoteAccessService({
+const newService = (overrides: Partial<RemoteAccessHost> = {}) =>
+  new RemoteAccessService({
     offered: true,
     commands: new CommandRegistry(),
     userData: dir,
     secrets,
-    settings: new FakeSettings(),
+    settings,
     issueCertificate: new FakeCertificateIssuer().issue,
     encodeQr: async (text) => `<svg>${text}</svg>`,
     addresses: () => ['127.0.0.1'],
     bindHost: '127.0.0.1',
     syncParts: () => db.librarySync.parts(),
     suspendSync: () => db.librarySync.suspend(),
+    ...overrides,
   });
+
+beforeEach(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emma-syncsvc-'));
+  db = new DatabaseAdapter(':memory:');
+  secrets = new FakeSecretStore();
+  settings = new FakeSettings();
+  service = newService();
   await service.setEnabled(true);
 });
 
@@ -206,5 +212,91 @@ describe('phone sync over the plain listener', () => {
     const library = LocalLibrary.empty(desktop.deviceId, { now: () => 't', newUuid: () => 'u' });
     const client = new PhoneSyncClient(crypto, identityOf(desktop), library, new HttpSyncTransport(desktop.baseUrl));
     await expect(client.sync()).rejects.toThrow('is not paired');
+  });
+});
+
+// The browser access is about to be removed; the phone app must not depend on its HTTPS server.
+describe('phone sync without the browser access', () => {
+  const noCertificate = async () => {
+    throw new Error('no certificate for you');
+  };
+  /** The computer opened again, now unable to start the HTTPS server: no saved certificate and none to be had. */
+  const reopenWithoutHttps = () => {
+    service.stop();
+    fs.rmSync(path.join(dir, 'lan-certificate.json'));
+    service = newService({ issueCertificate: noCertificate });
+  };
+
+  it('pairs and syncs a phone although the HTTPS server failed to start', async () => {
+    reopenWithoutHttps();
+    db.createProject('From the computer');
+
+    const status = await service.setEnabled(true);
+    const desktop = await pairPhone(
+      crypto,
+      parseScannedOffer((await service.startSyncPairing()).url),
+      'Pixel',
+      new MemoryIdentity(),
+    );
+    const library = LocalLibrary.empty(desktop.deviceId, { now: () => 't', newUuid: () => String(Math.random()) });
+    await new PhoneSyncClient(crypto, identityOf(desktop), library, new HttpSyncTransport(desktop.baseUrl)).sync();
+
+    expect(status).toMatchObject({ running: false, error: 'no certificate for you', syncError: null });
+    expect(library.rows('projects')).toMatchObject([{ name: 'From the computer' }]);
+  });
+
+  it('comes back at the address the phone knows, and the phone syncs without pairing again', async () => {
+    const offer = parseScannedOffer((await service.startSyncPairing()).url);
+    const desktop = await pairPhone(crypto, offer, 'Pixel', new MemoryIdentity());
+    reopenWithoutHttps();
+    db.createProject('Written while the phone was away');
+
+    const status = await service.startIfEnabled();
+    const library = LocalLibrary.empty(desktop.deviceId, { now: () => 't', newUuid: () => String(Math.random()) });
+    await new PhoneSyncClient(crypto, identityOf(desktop), library, new HttpSyncTransport(desktop.baseUrl)).sync();
+
+    expect(status).toMatchObject({ running: false, syncPort: offer.syncPort });
+    expect(library.rows('projects')).toMatchObject([{ name: 'Written while the phone was away' }]);
+  });
+
+  it('keeps the port of the paired phone when turned on again with the HTTPS server still down', async () => {
+    reopenWithoutHttps();
+    const first = await service.setEnabled(true);
+
+    const second = await service.setEnabled(true);
+
+    expect(second.syncPort).toBe(first.syncPort);
+    expect(settings.getSetting('remote_access_sync_port')).toBe(String(first.syncPort));
+  });
+
+  it('forgets the old failures when turned off', async () => {
+    reopenWithoutHttps();
+    settings.setSetting('remote_access_sync_port', '70000');
+    expect(await service.setEnabled(true)).toMatchObject({ error: 'no certificate for you' });
+
+    expect(await service.setEnabled(false)).toMatchObject({ error: null, syncError: null });
+  });
+
+  it('says why the sync port could not open, and leaves the browser access running', async () => {
+    service.stop();
+    // A port outside the valid range: listen() refuses it with something other than "in use".
+    settings.setSetting('remote_access_sync_port', '70000');
+    service = newService();
+
+    const status = await service.setEnabled(true);
+
+    expect(status).toMatchObject({ running: true, error: null, syncPort: null });
+    expect(status.syncError).toContain('70000');
+    await expect(service.startSyncPairing()).rejects.toThrow('ERR_SYNC_NOT_RUNNING');
+  });
+});
+
+describe('phone sync in a published build', () => {
+  it('opens no sync port, even when the library says the access was left on', async () => {
+    service.stop();
+    service = newService({ offered: false });
+
+    expect(await service.startIfEnabled()).toMatchObject({ enabled: false, syncPort: null });
+    await expect(service.startSyncPairing()).rejects.toThrow('ERR_SYNC_NOT_RUNNING');
   });
 });
