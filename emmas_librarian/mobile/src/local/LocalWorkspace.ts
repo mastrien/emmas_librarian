@@ -1,6 +1,11 @@
 import type { CryptoProvider } from '../../../core/sync/crypto/CryptoProvider';
 import { PhoneSyncClient, type SyncReport } from '../sync/PhoneSyncClient';
-import { ComputerUnreachableError, HttpSyncTransport } from '../sync/HttpSyncTransport';
+import {
+  ComputerUnreachableError,
+  HttpSyncTransport,
+  NotThePairedComputerError,
+  SyncRefusedError,
+} from '../sync/HttpSyncTransport';
 import { addressOf, baseUrlFrom } from '../sync/computerAddress';
 import {
   identityOf,
@@ -116,44 +121,47 @@ export class LocalWorkspace {
 
   /** One round trip with the computer. A failure is kept in the status and thrown, so a screen can show it. */
   public async syncNow(): Promise<SyncReport> {
-    const client = this.clientOrThrow();
-    this.syncing = true;
-    this.changed();
+    const desktop = this.desktopOrThrow();
     try {
-      const report = await client.sync();
-      this.library.recordSync(this.env.clock.now());
-      this.lastFailure = null;
-      return report;
+      return await this.exchangeWith(desktop);
     } catch (error) {
-      this.lastFailure = error;
-      throw error;
-    } finally {
-      this.syncing = false;
+      if (this.desktop === desktop) this.lastFailure = error;
       this.changed();
+      throw error;
     }
   }
 
   /**
    * Looks for the same computer at another address, by syncing there. The address is kept only when that works: only
-   * the paired computer can answer, so a wrong number never replaces one that may still be right (Arca 459).
+   * the paired computer can answer, so a wrong number never replaces one that may still be right (Arca 459). Until
+   * then nothing here changes, so unpairing meanwhile stays done (#265 review).
    *
    * @throws Error with the reason in words for the screen; the phone then keeps the address it had
    */
   public async moveTo(typed: string): Promise<SyncReport> {
     const before = this.desktopOrThrow();
-    const failureBefore = this.lastFailure;
     const moved = { ...before, baseUrl: baseUrlFrom(typed, before.baseUrl) };
+    const report = await this.exchangeWith(moved).catch((error: unknown) => {
+      throw error instanceof SyncRefusedError ? new NotThePairedComputerError(moved.baseUrl, error) : error;
+    });
+    if (this.desktop !== before) return report;
     this.desktop = moved;
+    this.changed();
+    await this.env.identity.saveIdentity(moved);
+    return report;
+  }
+
+  private async exchangeWith(desktop: PairedDesktop): Promise<SyncReport> {
+    this.syncing = true;
+    this.changed();
     try {
-      const report = await this.syncNow();
-      await this.env.identity.saveIdentity(moved);
+      const report = await this.clientFor(desktop).sync();
+      this.library.recordSync(this.env.clock.now());
+      this.lastFailure = null;
       return report;
-    } catch (error) {
-      // The reason goes to who typed the address; how the usual one stands did not change.
-      this.desktop = before;
-      this.lastFailure = failureBefore;
+    } finally {
+      this.syncing = false;
       this.changed();
-      throw error;
     }
   }
 
@@ -161,7 +169,7 @@ export class LocalWorkspace {
   public async downloadPdf(articleId: number): Promise<boolean> {
     const article = this.library.rows('articles').find((row) => row.id === articleId);
     if (!article) throw new Error(`No article with id ${articleId} on this phone`);
-    const bytes = await this.clientOrThrow().fetchPdf(article.uuid);
+    const bytes = await this.clientFor(this.desktopOrThrow()).fetchPdf(article.uuid);
     if (!bytes) return false;
     await this.env.pdfs.put(article.uuid, bytes);
     this.changed();
@@ -213,8 +221,7 @@ export class LocalWorkspace {
     throw new Error('This phone is not paired with a computer; read the QR code of "Parear um celular".');
   }
 
-  private clientOrThrow(): PhoneSyncClient {
-    const desktop = this.desktopOrThrow();
+  private clientFor(desktop: PairedDesktop): PhoneSyncClient {
     const transport = new HttpSyncTransport(desktop.baseUrl, this.env.send);
     return new PhoneSyncClient(this.env.crypto, identityOf(desktop), this.library, transport);
   }

@@ -189,13 +189,17 @@ describe('pairing', () => {
     expect(screen.queryByRole('button', { name: /Parear um celular para sincronizar/ })).not.toBeInTheDocument();
   });
 
-  it('shows the address a paired phone looks for, only while the port is open', async () => {
+  it('shows the address a paired phone looks for', async () => {
     await show(PAIRED);
     expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
   });
 
-  it('shows no address while nothing answers there', async () => {
-    await show({ ...PAIRED, port: null });
+  it.each([
+    ['the port is closed', { port: null }],
+    ['sync is off', { enabled: false }],
+    ['this computer is on no network', { addresses: [] }],
+  ])('shows no address while %s', async (_label, change) => {
+    await show({ ...PAIRED, ...change });
     expect(screen.queryByText(/Endereço deste computador/)).not.toBeInTheDocument();
   });
 

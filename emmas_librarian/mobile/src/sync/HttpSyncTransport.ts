@@ -32,6 +32,17 @@ export class ComputerUnreachableError extends Error {
   }
 }
 
+/** Something answered at an address the person typed, and refused this phone: most likely another computer. */
+export class NotThePairedComputerError extends Error {
+  constructor(baseUrl: string, cause: unknown) {
+    super(
+      `Algo respondeu em ${addressOf(baseUrl)}, mas não aceitou este celular. Confira se é o endereço do computador pareado e se ele ainda mostra este celular como pareado.`,
+      { cause },
+    );
+    this.name = 'NotThePairedComputerError';
+  }
+}
+
 /**
  * Carries the sync calls to the computer over HTTP. Everything of value in them is already sealed by the
  * secure channel (or, for pairing, is a proof that reveals nothing), so the transport adds no secrecy of its own.

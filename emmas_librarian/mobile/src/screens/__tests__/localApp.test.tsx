@@ -206,6 +206,21 @@ describe('the computer at another address', () => {
     expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
   });
 
+  it('keeps the form and says why, when something else answers at the address typed', async () => {
+    renderApp();
+    await pairFromSync();
+    moveComputerTo('192.168.0.12:47811');
+    fireEvent.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
+    await screen.findByLabelText('Novo endereço do computador');
+    network = (async () => new Response('{}', { status: 404 })) as typeof fetch;
+
+    typeAddress('192.168.0.50');
+
+    expect(await screen.findByText(/Algo respondeu em 192\.168\.0\.50:47811/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Novo endereço do computador')).toHaveValue('192.168.0.50');
+    expect(screen.getByText('192.168.0.10:47811')).toBeInTheDocument();
+  });
+
   it('lets the person open the form, and says what is wrong with the address typed', async () => {
     renderApp();
     await pairFromSync();

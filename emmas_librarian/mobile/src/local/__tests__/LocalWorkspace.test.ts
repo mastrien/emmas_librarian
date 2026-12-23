@@ -22,7 +22,10 @@ const environment = (): WorkspaceEnvironment => ({
 /** The network between the two: only the address the computer has now answers. */
 const network = {
   computerAt: '192.168.0.10:47811' as string | null,
+  /** While set, calls wait for it before they reach (or miss) the computer. */
+  hold: null as Promise<void> | null,
   send: (async (url: string | URL | Request, init?: RequestInit) => {
+    await network.hold;
     if (new URL(String(url)).host !== network.computerAt) throw new TypeError('Host unreachable');
     return desktop.send(url, init);
   }) as typeof fetch,
@@ -119,6 +122,17 @@ describe('LocalWorkspace', () => {
     expect(workspace.status()).toMatchObject({ lastError: null, unreachable: false, address: null });
   });
 
+  it('shows no failure of a sync that ends after the person unpaired', async () => {
+    const workspace = await pairedWorkspace();
+    network.computerAt = null;
+    const sync = workspace.syncNow().catch(() => undefined);
+
+    await workspace.unpair();
+    await sync;
+
+    expect(workspace.status()).toMatchObject({ pairedTo: null, lastError: null });
+  });
+
   it('refuses to sync before pairing, saying how to pair', async () => {
     const workspace = await LocalWorkspace.open(environment());
     await expect(workspace.syncNow()).rejects.toThrow('read the QR code');
@@ -213,11 +227,49 @@ describe('LocalWorkspace when the computer changes address (Arca 459)', () => {
     network.computerAt = '192.168.0.50:47811';
     desktop = stranger;
 
-    await expect(workspace.moveTo('192.168.0.50')).rejects.toThrow('not paired');
+    await expect(workspace.moveTo('192.168.0.50')).rejects.toThrow('Algo respondeu em 192.168.0.50:47811');
 
     desktop = home;
     stranger.close();
     expect(workspace.status().address).toBe('192.168.0.10:47811');
+  });
+
+  /** Unpairs while the attempt waits for the network, then lets the network answer. */
+  async function unpairDuringMove(workspace: LocalWorkspace): Promise<void> {
+    let answer = (): void => undefined;
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    network.hold = waiting;
+    const move = workspace.moveTo('192.168.0.12').catch(() => undefined);
+    await workspace.unpair();
+    answer();
+    await move;
+    network.hold = null;
+  }
+
+  it.each([
+    ['fails', '192.168.0.10:47811'],
+    ['works', '192.168.0.12:47811'],
+  ])('stays unpaired when the person unpairs during an attempt that then %s', async (_label, computerAt) => {
+    const workspace = await pairedWorkspace();
+    network.computerAt = computerAt;
+
+    await unpairDuringMove(workspace);
+
+    expect(workspace.isPaired()).toBe(false);
+    expect(await storage.loadIdentity()).toBeNull();
+  });
+
+  it('downloads a PDF from the address it has while another one is tried', async () => {
+    const project = desktop.run("INSERT INTO projects (name) VALUES ('P')");
+    const article = desktop.run('INSERT INTO articles (project_id, title) VALUES (?, ?)', project, 'A');
+    desktop.pdfs.set(desktop.log.uuidOf('articles', article), new Uint8Array([37]));
+    const workspace = await pairedWorkspace();
+    await workspace.syncNow();
+
+    const move = workspace.moveTo('192.168.0.99').catch(() => undefined);
+
+    expect(await workspace.downloadPdf(1)).toBe(true);
+    await move;
   });
 
   it('refuses what is not an address without trying it', async () => {
