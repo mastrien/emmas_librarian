@@ -31,7 +31,7 @@ export const CHANNEL_SURFACES: Record<IpcChannel, ChannelSurface> = {
   [IpcChannel.UPDATE_GET_STATUS]: G,
   [IpcChannel.UPDATE_RESTORE_SNAPSHOT]: G,
 
-  // Turning the LAN server on, pairing a phone and revoking it are done at the desktop, by who sits at it.
+  // Turning the phone sync on, pairing a phone and unpairing it are done at the desktop, by who sits at it.
   [IpcChannel.REMOTE_ACCESS_GET_STATUS]: G,
   [IpcChannel.REMOTE_ACCESS_SET_ENABLED]: G,
   [IpcChannel.REMOTE_ACCESS_START_SYNC_PAIRING]: G,

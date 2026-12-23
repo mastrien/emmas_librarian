@@ -1,5 +1,4 @@
 import http from 'http';
-import { CommandRegistry } from '../../../core/commands/CommandRegistry';
 import { RemoteGateway, type SyncRoutes } from '../../../core/remote/RemoteGateway';
 import { gatewayListener } from './gatewayListener';
 import { listenOnSavedPort, type SavedPort } from './listenOnSavedPort';
@@ -34,12 +33,7 @@ export class PhoneSyncListener {
 
   async start(sync: SyncRoutes): Promise<void> {
     if (this.server) return;
-    const gateway = new RemoteGateway({
-      commands: new CommandRegistry(),
-      authenticate: () => null,
-      sync,
-      hideInternalErrors: true,
-    });
+    const gateway = new RemoteGateway({ sync });
     const server = http.createServer(gatewayListener(gateway, { syncCors: { allowedOrigins: [WEBVIEW_ORIGIN] } }));
     const { settings, host } = this;
     this.boundPort = await listenOnSavedPort(server, {

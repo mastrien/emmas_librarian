@@ -1,10 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PhoneSyncSettings } from '../PhoneSyncSettings';
 import { ServicesProvider } from '../../../../contexts/ServicesContext';
 import { FakeProjectService, REMOTE_ACCESS_OFF } from '../../../../services/__tests__/fakes/FakeProjectService';
 import { FakeDialogs, FakeDialogsProvider } from '../../../../components/common/dialogs/__tests__/fakes/FakeDialogs';
-import type { PendingPhoneChange, RemoteAccessStatus } from '../../../../types/remoteAccess';
+import type { PendingPhoneChange, RemoteAccessStatus, SyncPairingInvite } from '../../../../types/remoteAccess';
 
 const ON: RemoteAccessStatus = {
   ...REMOTE_ACCESS_OFF,
@@ -103,6 +103,30 @@ describe('pairing', () => {
     await waitFor(() => expect(syncToggle()).not.toBeChecked());
   });
 
+  it('goes back even when the state cannot be read again', async () => {
+    await show(REMOTE_ACCESS_OFF);
+    service.setRemoteAccessEnabled.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
+    service.getRemoteAccessStatus.mockRejectedValue(new Error('SQLITE_BUSY: database is locked'));
+
+    fireEvent.click(syncToggle());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('SQLITE_BUSY');
+    await waitFor(() => expect(syncToggle()).not.toBeChecked());
+  });
+
+  it('shows no code that only arrives after the sync was turned off', async () => {
+    let arrive: (invite: SyncPairingInvite) => void = () => undefined;
+    service.startPhoneSyncPairing.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    await show(ON);
+    fireEvent.click(screen.getByRole('button', { name: /Parear um celular para sincronizar/ }));
+    fireEvent.click(syncToggle());
+    await waitFor(() => expect(syncToggle()).not.toBeChecked());
+
+    await act(async () => arrive({ url: 'x', qrSvg: '<svg/>', expiresAt: '2026-12-23T10:00:00.000Z' }));
+
+    expect(screen.queryByAltText('Código QR de pareamento para sincronizar')).not.toBeInTheDocument();
+  });
+
   it('closes an open code when the sync is turned off', async () => {
     await show(ON);
     fireEvent.click(screen.getByRole('button', { name: /Parear um celular para sincronizar/ }));
@@ -131,6 +155,7 @@ describe('pairing', () => {
     await show(ON);
     fireEvent.click(screen.getByRole('button', { name: /Parear um celular para sincronizar/ }));
     expect(await screen.findByAltText('Código QR de pareamento para sincronizar')).toBeInTheDocument();
+    expect(screen.getByText(/em Projetos › Sincronização, leia o código/)).toBeInTheDocument();
     expect(screen.getByText(/mesmo código de verificação/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar código' }));

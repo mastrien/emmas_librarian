@@ -93,7 +93,7 @@ import type {
  *   const svc = FakeProjectService.create();
  *   svc.getProjects.mockResolvedValueOnce([mockProject]);
  */
-/** The LAN server as a new installation has it: off, nobody paired. */
+/** The phone sync as a new installation has it: off, nobody paired. */
 export const REMOTE_ACCESS_OFF: RemoteAccessStatus = {
   enabled: false,
   port: null,

@@ -122,7 +122,8 @@ function usePhoneSync() {
       setStatus(await service.setRemoteAccessEnabled(enabled));
     } catch (error) {
       report(error);
-      await refresh();
+      setStatus(status);
+      await refresh().catch(() => undefined);
     }
   };
   const pair = async () => {
@@ -195,7 +196,7 @@ export const PhoneSyncSettings: React.FC = () => {
           {problem}
         </p>
       )}
-      {invite && (
+      {status.enabled && invite && (
         <div className="remote-access-invite">
           <img
             className="remote-access-qr"

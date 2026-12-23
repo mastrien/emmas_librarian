@@ -1,12 +1,11 @@
 import type { CommandRegistry } from '../commands/CommandRegistry';
+import { listTerminalCommands } from '../commands/terminalCommands';
 import { AppError } from '../errors/AppError';
 import { shellFailureFrom } from '../errors/shellFailureFrom';
 import type { PairingAnswer } from '../sync/crypto/pairing';
 import type { SealedMessage } from '../sync/crypto/SecureChannel';
 import { AttemptWindow } from './AttemptWindow';
-import type { PairedDevices } from './PairedDevices';
-import type { PairingDesk } from './PairingDesk';
-import { authorizeRemoteCommand, listRemoteCommands, type RemotePrincipal } from './remoteAccessPolicy';
+import { requireLocalCommand } from './localCommand';
 
 /** An HTTP request as the gateway needs it, whatever server received it. */
 export interface GatewayRequest {
@@ -25,12 +24,7 @@ export interface GatewayResponse {
   body: Buffer | string;
 }
 
-export interface GatewayPairing {
-  desk: PairingDesk;
-  devices: PairedDevices;
-}
-
-/** The three calls of the encrypted sync (core/sync/DesktopSyncHub). The cipher, not the HTTP layer, authenticates them. */
+/** The calls of the encrypted sync (core/sync/DesktopSyncHub). The cipher, not the HTTP layer, authenticates them. */
 export interface SyncRoutes {
   completePairing(answer: PairingAnswer): Promise<{ deviceId: string; deviceName: string }>;
   /** `origin` is the address the call came from; sessions are kept per address (#209). */
@@ -39,19 +33,17 @@ export interface SyncRoutes {
   pdf(sessionId: string, message: SealedMessage): Promise<SealedMessage>;
 }
 
-export interface GatewayOptions {
+/** What the CLI of this computer needs: the commands, and which token opens them. */
+export interface CliAccess {
   commands: CommandRegistry;
-  /** Who a bearer token belongs to, or null. */
-  authenticate: (token: string) => RemotePrincipal | null;
-  /** Present on the LAN server; the local channel pairs nobody. */
-  pairing?: GatewayPairing;
-  /** Present on the LAN server once sync is set up; the local channel never syncs. */
+  accepts: (token: string) => boolean;
+}
+
+export interface GatewayOptions {
+  /** Only on the local channel (127.0.0.1). Without it there are no command routes at all, so the phone port has none. */
+  cli?: CliAccess;
+  /** Only on the phone's sync port. */
   sync?: SyncRoutes;
-  /**
-   * Hide the message of internal failures, which may name files of this computer. On for the LAN;
-   * off for the local channel, whose caller is the same person on the same machine.
-   */
-  hideInternalErrors?: boolean;
   now?: () => number;
 }
 
@@ -63,10 +55,8 @@ const MAX_FAILURES = 10;
 const MAX_HELLOS = 30;
 const STATUS_BY_CODE: Record<string, number> = {
   ERR_UNKNOWN_COMMAND: 404,
-  ERR_REMOTE_FORBIDDEN: 403,
   ERR_LIBRARY_IN_USE: 409,
   ERR_REMOTE_UNAUTHORIZED: 401,
-  ERR_PAIRING_REFUSED: 403,
   ERR_REMOTE_THROTTLED: 429,
   ERR_REMOTE_NOT_FOUND: 404,
   ERR_SYNC_REFUSED: 403,
@@ -100,6 +90,9 @@ function syncFailure(error: unknown, step: string): AppError {
   return syncRefused(`Falha interna ao sincronizar (passo "${step}"); o detalhe está no registro do computador`);
 }
 
+const isCommandRoute = ({ method, path }: GatewayRequest): boolean =>
+  method === 'GET' ? path === '/api/commands' : method === 'POST' && path.startsWith(COMMAND_PREFIX);
+
 const isDeliberateRefusal = (error: unknown): error is Error =>
   error instanceof Error && Object.getPrototypeOf(error) === Error.prototype && !('code' in error);
 
@@ -111,11 +104,10 @@ const json = (status: number, document: object): GatewayResponse => ({
 
 /**
  * The HTTP face of the command registry, free of any server: it turns a request into a response.
- * The LAN server (paired phones, HTTPS) and the local channel (the CLI on this computer) are two
- * instances with different `authenticate`; what each caller may run is in remoteAccessPolicy.
+ * The local channel (the CLI on this computer, `cli`) and the phone's sync port (`sync`) are two
+ * instances, each with only its own routes.
  *
  *   GET  /api/ping              -> { ok, result: { app } }             no token
- *   POST /api/pair              -> { ok, result: { token, deviceId } }  one-time code, LAN only
  *   GET  /api/commands          -> { ok, result: [{ name, file? }] }    Authorization: Bearer <token>
  *   POST /api/commands/<name>   -> { ok, result } | bytes               Authorization: Bearer <token>
  *   POST /api/sync/pair         -> { ok, result: { deviceId, deviceName } }   body { answer }
@@ -124,7 +116,7 @@ const json = (status: number, document: object): GatewayResponse => ({
  *   POST /api/sync/pdf          -> { ok, result: SealedMessage }              body { sessionId, message }
  *
  * Usage:
- *   const gateway = new RemoteGateway({ commands, authenticate, pairing: { desk, devices } });
+ *   const gateway = new RemoteGateway({ cli: { commands, accepts: (given) => sameSecret(given, token) } });
  *   const response = await gateway.handle(request);
  */
 export class RemoteGateway {
@@ -149,31 +141,13 @@ export class RemoteGateway {
   private route(request: GatewayRequest): GatewayResponse | Promise<GatewayResponse> {
     const { method, path } = request;
     if (method === 'GET' && path === '/api/ping') return json(200, { ok: true, result: { app: 'emmas-librarian' } });
-    if (method === 'POST' && path === '/api/pair') return this.pair(request);
     if (method === 'POST' && path.startsWith(SYNC_PREFIX)) return this.runSync(request);
-    if (method === 'GET' && path === '/api/commands') return this.listCommands(request);
-    if (method === 'POST' && path.startsWith(COMMAND_PREFIX)) return this.runCommand(request);
+    if (this.options.cli && isCommandRoute(request)) return this.runCli(this.options.cli, request);
     throw remoteError(
       'ERR_REMOTE_NOT_FOUND',
       `Rota desconhecida. Offending value: "${method} ${path}"`,
       'POST /api/commands/<comando>',
     );
-  }
-
-  private pair(request: GatewayRequest): GatewayResponse {
-    const { pairing } = this.options;
-    this.refuseThrottled(request.remoteAddress);
-    const { code, deviceName } = readJsonBody(request) as { code?: unknown; deviceName?: unknown };
-    if (!pairing || !pairing.desk.redeem(code)) {
-      this.noteFailure(request.remoteAddress);
-      throw remoteError(
-        'ERR_PAIRING_REFUSED',
-        'Código de pareamento inválido ou vencido',
-        'o código do QR aberto agora no aplicativo',
-      );
-    }
-    const { device, token } = pairing.devices.add(deviceName);
-    return json(200, { ok: true, result: { token, deviceId: device.id, deviceName: device.name } });
   }
 
   private async runSync(request: GatewayRequest): Promise<GatewayResponse> {
@@ -203,35 +177,33 @@ export class RemoteGateway {
     );
   }
 
-  private listCommands(request: GatewayRequest): GatewayResponse {
-    const principal = this.requirePrincipal(request);
-    return json(200, { ok: true, result: listRemoteCommands(this.options.commands, principal) });
+  private runCli(cli: CliAccess, request: GatewayRequest): GatewayResponse | Promise<GatewayResponse> {
+    this.requireToken(cli, request);
+    if (request.method === 'GET') return json(200, { ok: true, result: listTerminalCommands(cli.commands) });
+    return this.runCommand(cli, request);
   }
 
-  private async runCommand(request: GatewayRequest): Promise<GatewayResponse> {
-    const principal = this.requirePrincipal(request);
+  private async runCommand(cli: CliAccess, request: GatewayRequest): Promise<GatewayResponse> {
     const name = commandNameOf(request.path);
-    const given = argumentsOf(readJsonBody(request));
-    const { command, args } = authorizeRemoteCommand(this.options.commands, principal, name, given);
-    const result = await command.run(...(args as never[]));
+    const args = argumentsOf(readJsonBody(request));
+    const result = await requireLocalCommand(cli.commands, name, args).run(...(args as never[]));
     if (Buffer.isBuffer(result)) return { status: 200, contentType: 'application/octet-stream', body: result };
     return json(200, { ok: true, result: result ?? null });
   }
 
-  private requirePrincipal(request: GatewayRequest): RemotePrincipal {
+  private requireToken(cli: CliAccess, request: GatewayRequest): void {
     this.refuseThrottled(request.remoteAddress);
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-    const principal = token ? this.options.authenticate(token) : null;
-    if (principal) return principal;
+    if (token && cli.accepts(token)) return;
     this.noteFailure(request.remoteAddress);
     throw remoteError(
       'ERR_REMOTE_UNAUTHORIZED',
-      'Token ausente, inválido ou revogado',
-      'o cabeçalho Authorization: Bearer <token do dispositivo>',
+      'Token ausente ou inválido',
+      'o cabeçalho Authorization: Bearer <token de app-running.json>',
     );
   }
 
-  // Ten wrong tokens or codes from one address in a minute and it waits: guessing must not be cheap.
+  // Ten refusals from one address in a minute and it waits: guessing must not be cheap.
   private refuseThrottled(address: string): void {
     if (this.failures.count(address) < MAX_FAILURES) return;
     throw tooManyAttempts(address);
@@ -254,7 +226,8 @@ export class RemoteGateway {
   private failure(error: unknown): GatewayResponse {
     const { code, type, message } = shellFailureFrom(error);
     const status = STATUS_BY_CODE[code] ?? STATUS_BY_TYPE[type] ?? 500;
-    const hidden = status === 500 && this.options.hideInternalErrors;
+    // An unexpected failure may name files of this computer: only the person at it (the CLI) reads it in full.
+    const hidden = status === 500 && !this.options.cli;
     const shown = hidden ? 'Erro interno ao executar o comando.' : message;
     return json(status, { ok: false, error: { code, type, message: shown } });
   }

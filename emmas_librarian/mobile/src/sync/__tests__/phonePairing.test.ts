@@ -3,7 +3,6 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
-import { CommandRegistry } from '../../../../core/commands/CommandRegistry';
 import { RemoteGateway } from '../../../../core/remote/RemoteGateway';
 import { ChangeLog } from '../../../../core/sync/ChangeLog';
 import { DesktopSyncHub } from '../../../../core/sync/DesktopSyncHub';
@@ -78,12 +77,7 @@ beforeEach(() => {
     builder: new OperationBuilder(log, exporter, 'desktop'),
     now: () => Date.now(),
   });
-  gateway = new RemoteGateway({
-    commands: new CommandRegistry(),
-    authenticate: () => null,
-    sync: hub,
-    hideInternalErrors: true,
-  });
+  gateway = new RemoteGateway({ sync: hub });
   storage = new MemoryIdentityStorage();
 });
 

@@ -275,6 +275,29 @@ describe('the projects screen', () => {
   });
 });
 
+describe('the QR code scanner', () => {
+  const openSync = () => {
+    window.location.hash = '#/sync';
+  };
+
+  it('pairs with what the camera read', async () => {
+    openSync();
+    renderApp(async () => desktop.pairingText());
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ler QR code' }));
+
+    expect(await screen.findByRole('button', { name: 'Sincronizar agora' })).toBeInTheDocument();
+  });
+
+  it('is not offered where there is no camera to read with', async () => {
+    openSync();
+    renderApp();
+
+    expect(await screen.findByRole('heading', { name: 'Parear com o computador' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ler QR code' })).not.toBeInTheDocument();
+  });
+});
+
 describe('appearance', () => {
   it('changes mode, tone and accent on the page, like the desktop', async () => {
     renderApp();

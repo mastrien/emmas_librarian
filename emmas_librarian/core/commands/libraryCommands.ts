@@ -52,7 +52,7 @@ export interface LibraryCommands {
 
 /**
  * Composition root of the core: builds the services over an open library and registers every command
- * a shell can expose. The desktop app, the CLI and the LAN server all start here (epic #27).
+ * a shell can expose. The desktop app and the CLI both start here (epic #27).
  *
  * Usage:
  *   const { commands } = buildLibraryCommands(db, { paths: appPathsIn(userData), runtime, env: process.env });

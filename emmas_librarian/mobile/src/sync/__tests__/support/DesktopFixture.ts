@@ -1,7 +1,6 @@
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
-import { CommandRegistry } from '../../../../../core/commands/CommandRegistry';
 import { RemoteGateway } from '../../../../../core/remote/RemoteGateway';
 import { ChangeLog } from '../../../../../core/sync/ChangeLog';
 import { DesktopSyncHub } from '../../../../../core/sync/DesktopSyncHub';
@@ -61,12 +60,7 @@ export class DesktopFixture {
       now: () => Date.now(),
       readPdf: (uuid) => this.pdfs.get(uuid) ?? null,
     });
-    this.gateway = new RemoteGateway({
-      commands: new CommandRegistry(),
-      authenticate: () => null,
-      sync: this.hub,
-      hideInternalErrors: true,
-    });
+    this.gateway = new RemoteGateway({ sync: this.hub });
   }
 
   public readonly send = (async (url: string | URL | Request, init?: RequestInit) => {

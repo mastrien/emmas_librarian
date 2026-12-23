@@ -24,8 +24,7 @@ export class LocalChannel {
   start(): Promise<LocalChannelAddress> {
     const token = newRemoteSecret();
     const gateway = new RemoteGateway({
-      commands: this.commands,
-      authenticate: (given) => (sameSecret(given, token) ? { kind: 'local' } : null),
+      cli: { commands: this.commands, accepts: (given) => sameSecret(given, token) },
     });
     const server = http.createServer(gatewayListener(gateway));
     this.server = server;

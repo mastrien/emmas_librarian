@@ -11,8 +11,8 @@ import type {
 import type { ProjectReader, ProjectStanding, ProjectWriter } from '../../../reader/ProjectReader';
 
 /**
- * A small library in memory for the screens: fill the lists a test needs. Writes change the lists, so a screen that reloads shows them, and are
- * recorded in `written`. `failWith` makes every read fail with that message.
+ * A small library in memory for the screens: fill the lists a test needs. Writes change the lists, so a screen that
+ * reloads shows them, and are recorded in `written`. `failWith` makes every read fail with that message.
  *
  * Usage:
  *   const reader = new FakeProjectReader();

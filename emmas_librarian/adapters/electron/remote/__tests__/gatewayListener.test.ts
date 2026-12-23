@@ -2,7 +2,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import http from 'http';
 import type { AddressInfo } from 'net';
-import { CommandRegistry } from '../../../../core/commands/CommandRegistry';
 import { RemoteGateway } from '../../../../core/remote/RemoteGateway';
 import { gatewayListener } from '../gatewayListener';
 
@@ -12,7 +11,7 @@ afterEach(() => server?.close());
 
 describe('every answer', () => {
   it('is never cached: it may carry library data', async () => {
-    const gateway = new RemoteGateway({ commands: new CommandRegistry(), authenticate: () => null });
+    const gateway = new RemoteGateway({});
     server = http.createServer(gatewayListener(gateway));
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
 
@@ -27,7 +26,7 @@ describe('CORS on the plain-HTTP sync port (#208)', () => {
   const ORIGIN = 'https://localhost';
 
   async function syncPort(allowedOrigins: string[] | null): Promise<string> {
-    const gateway = new RemoteGateway({ commands: new CommandRegistry(), authenticate: () => null });
+    const gateway = new RemoteGateway({});
     const syncCors = allowedOrigins ? { allowedOrigins } : undefined;
     server = http.createServer(gatewayListener(gateway, { syncCors }));
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));

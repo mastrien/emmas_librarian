@@ -1,7 +1,7 @@
 import type { RemoteAccessSettings } from '../../RemoteAccessService';
 
 /**
- * The library's settings as a map, for what the LAN server remembers (on/off, port).
+ * The library's settings as a map, for what the phone sync remembers (on/off, port).
  *
  * Usage:
  *   const settings = new FakeSettings({ remote_access_enabled: 'true' });
