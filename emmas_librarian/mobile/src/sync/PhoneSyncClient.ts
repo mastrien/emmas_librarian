@@ -7,7 +7,7 @@ import type { PdfRequest, PdfResponse, SyncRequest, SyncResponse } from '../../.
 import type { LocalLibrary } from '../local/LocalLibrary';
 import { watchUndone } from '../local/undoneChanges';
 
-/** The two calls the computer answers, with whatever carries them (HTTPS on the local network). */
+/** The calls the computer answers, with whatever carries them: the messages are sealed, so plain HTTP will do. */
 export interface SyncTransport {
   hello(deviceId: string, phoneNonce: string): Promise<{ sessionId: string; desktopNonce: string }>;
   round(sessionId: string, message: SealedMessage): Promise<SealedMessage>;

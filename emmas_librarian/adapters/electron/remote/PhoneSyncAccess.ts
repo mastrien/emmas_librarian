@@ -21,7 +21,7 @@ export interface PhoneSyncHost {
 
 /**
  * What the desktop app does for the phone sync: the paired phone, the pairing offer, the encrypted routes the
- * LAN server exposes, and the review of what the phone changed (the dry run). The protocol itself is in core/sync.
+ * sync port exposes, and the review of what the phone changed (the dry run). The protocol itself is in core/sync.
  *
  * Usage:
  *   const sync = new PhoneSyncAccess({ userData, secrets, syncParts: () => db.librarySync.parts() });
@@ -43,7 +43,7 @@ export class PhoneSyncAccess {
   }
 
   /**
-   * The encrypted calls for the LAN server, or undefined when this computer does not sync. They are lazy on
+   * The encrypted calls for the sync port, or undefined when this computer does not sync. They are lazy on
    * purpose: answering the routes must not install the sync schema (triggers, a uuid for every row) in a library
    * whose owner never paired a phone. The schema goes in when the first offer is opened, or at once when a phone
    * was paired in an earlier run (#207 review, M1).

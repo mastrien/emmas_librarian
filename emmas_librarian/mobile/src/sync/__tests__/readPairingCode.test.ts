@@ -6,7 +6,7 @@ class FakeScanner implements QrScannerPort {
   permission = true;
   moduleReady = true;
   install: () => Promise<void> = async () => undefined;
-  scanned: () => Promise<string | null> = async () => 'https://192.168.0.10:47810/#sync=abc';
+  scanned: () => Promise<string | null> = async () => 'http://192.168.0.10:47811/#sync=abc';
 
   async requestCameraPermission(): Promise<boolean> {
     this.calls.push('permission');
@@ -32,7 +32,7 @@ describe('readPairingCode (issue #216)', () => {
   it('asks for the camera, checks the module and reads the code, in that order', async () => {
     const scanner = new FakeScanner();
 
-    await expect(readPairingCode(scanner)).resolves.toBe('https://192.168.0.10:47810/#sync=abc');
+    await expect(readPairingCode(scanner)).resolves.toBe('http://192.168.0.10:47811/#sync=abc');
 
     expect(scanner.calls).toEqual(['permission', 'available?', 'scan']);
   });

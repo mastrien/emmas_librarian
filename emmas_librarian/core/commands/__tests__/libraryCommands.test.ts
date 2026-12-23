@@ -1,4 +1,4 @@
-// The core's composition root with a real library in a temp folder: what a CLI or the LAN server will start from.
+// The core's composition root with a real library in a temp folder: what the app and the CLI start from.
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';

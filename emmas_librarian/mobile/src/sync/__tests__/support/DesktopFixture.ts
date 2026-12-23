@@ -1,7 +1,6 @@
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
-import { CommandRegistry } from '../../../../../core/commands/CommandRegistry';
 import { RemoteGateway } from '../../../../../core/remote/RemoteGateway';
 import { ChangeLog } from '../../../../../core/sync/ChangeLog';
 import { DesktopSyncHub } from '../../../../../core/sync/DesktopSyncHub';
@@ -61,12 +60,7 @@ export class DesktopFixture {
       now: () => Date.now(),
       readPdf: (uuid) => this.pdfs.get(uuid) ?? null,
     });
-    this.gateway = new RemoteGateway({
-      commands: new CommandRegistry(),
-      authenticate: () => null,
-      sync: this.hub,
-      hideInternalErrors: true,
-    });
+    this.gateway = new RemoteGateway({ sync: this.hub });
   }
 
   public readonly send = (async (url: string | URL | Request, init?: RequestInit) => {
@@ -84,9 +78,9 @@ export class DesktopFixture {
   public async pairingText(): Promise<string> {
     const offer = await this.hub.createOffer();
     const encoded = toBase64Url(
-      utf8(JSON.stringify({ ...offer, address: '192.168.0.10', port: 47810, syncPort: 47811 })),
+      utf8(JSON.stringify({ ...offer, address: '192.168.0.10', port: 47811, syncPort: 47811 })),
     );
-    return `https://192.168.0.10:47810/#sync=${encoded}`;
+    return `http://192.168.0.10:47811/#sync=${encoded}`;
   }
 
   public run(sql: string, ...params: (string | number)[]): number {

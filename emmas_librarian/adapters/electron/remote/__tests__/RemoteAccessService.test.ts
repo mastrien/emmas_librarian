@@ -156,7 +156,7 @@ describe('phone sync over the network', () => {
       headers: { Authorization: 'Bearer anything' },
     });
     const page = await fetch(`http://127.0.0.1:${syncPort}/`);
-    expect([commands.status, page.status]).toEqual([401, 404]);
+    expect([commands.status, page.status]).toEqual([404, 404]);
   });
 
   it('lets the app WebView (https://localhost) preflight the sync calls, and no one else (#208)', async () => {

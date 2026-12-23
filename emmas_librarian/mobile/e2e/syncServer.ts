@@ -10,7 +10,6 @@ import os from 'os';
 import path from 'path';
 import { gatewayListener } from '../../adapters/electron/remote/gatewayListener';
 import { PhoneSyncAccess } from '../../adapters/electron/remote/PhoneSyncAccess';
-import { CommandRegistry } from '../../core/commands/CommandRegistry';
 import { DatabaseAdapter } from '../../core/database/DatabaseAdapter';
 import { PlainTextSecretStore } from '../../core/ports/SecretStore';
 import { RemoteGateway } from '../../core/remote/RemoteGateway';
@@ -33,12 +32,7 @@ function newDesktop() {
     syncParts: () => db.librarySync.parts(),
     suspendSync: () => db.librarySync.suspend(),
   });
-  const gateway = new RemoteGateway({
-    commands: new CommandRegistry(),
-    authenticate: () => null,
-    sync: phoneSync.routes(),
-    hideInternalErrors: true,
-  });
+  const gateway = new RemoteGateway({ sync: phoneSync.routes() });
   return {
     db,
     phoneSync,

@@ -54,7 +54,7 @@ export interface RegisteredCommand {
 
 /**
  * Every operation of the library by name, free of any transport: the desktop app exposes these over
- * IPC, the CLI as subcommands and the LAN server over HTTP (epic #27). Names are the IpcChannel values.
+ * IPC, the CLI as subcommands (epic #27). Names are the IpcChannel values.
  *
  * Usage:
  *   const commands = new CommandRegistry();

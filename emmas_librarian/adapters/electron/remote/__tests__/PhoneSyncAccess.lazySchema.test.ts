@@ -37,7 +37,7 @@ const syncObjects = (library: Database.Database): string[] =>
   );
 
 async function pair(access: PhoneSyncAccess): Promise<string> {
-  const { url } = await access.offerUrl('192.168.0.10', 47810);
+  const { url } = await access.offerUrl('192.168.0.10', 47811);
   const offer = JSON.parse(new TextDecoder().decode(fromBase64Url(url.split('#sync=')[1]))) as PairingOffer;
   const { answer } = await answerPairingOffer(crypto, offer, 'Pixel of Ana', Date.now());
   return (await access.routes()!.completePairing(answer)).deviceId;
@@ -78,7 +78,7 @@ describe('PhoneSyncAccess installs the sync schema lazily', () => {
   });
 
   it('installs it when the first pairing offer is opened', async () => {
-    await accessOver(raw).offerUrl('192.168.0.10', 47810);
+    await accessOver(raw).offerUrl('192.168.0.10', 47811);
     expect(syncObjects(raw)).toContain('sync_ids');
     expect(syncObjects(raw)).toContain('sync_projects_ai');
   });

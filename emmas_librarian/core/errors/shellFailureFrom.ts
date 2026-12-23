@@ -4,7 +4,7 @@ import { appErrorFrom } from './appErrorFrom';
 const BRACKET_CODE = /^\[(ERR_[A-Z_]+)\]/;
 
 /**
- * The failure as a shell outside the app reports it (CLI, LAN server). Commands written before
+ * The failure as a shell outside the app reports it (the CLI, the phone's sync port). Commands written before
  * AppError throw plain errors whose message starts with their code ("[ERR_NOT_FOUND] ..."): those keep
  * that code and count as rejected input instead of an internal error.
  *

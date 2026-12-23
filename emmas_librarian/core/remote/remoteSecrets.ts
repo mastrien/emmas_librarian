@@ -11,20 +11,10 @@ export function newRemoteSecret(): string {
 }
 
 /**
- * What is stored instead of a device token: a leaked devices file does not let anyone in.
- *
- * Usage:
- *   const tokenHash = hashRemoteSecret(token);
- */
-export function hashRemoteSecret(secret: string): string {
-  return crypto.createHash('sha256').update(secret).digest('hex');
-}
-
-/**
  * Compares two secrets without telling, by the time it takes, how much of one matches the other.
  *
  * Usage:
- *   if (sameSecret(hashRemoteSecret(given), device.tokenHash)) allow();
+ *   if (sameSecret(given, token)) allow();
  */
 export function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given);

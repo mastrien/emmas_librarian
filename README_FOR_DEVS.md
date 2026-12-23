@@ -71,8 +71,8 @@ O código da aplicação fica em `emmas_librarian/` (subpasta do repositório). 
 │   │   │   ├── BackupService.ts    # Backups automáticos com rotação GFS
 │   │   │   └── llm/                # Gateways de LLM (interface comum + provedores)
 │   │   ├── cli/                    # CLI: leitura dos argumentos, execução, códigos de saída (docs/cli.md)
-│   │   ├── remote/                 # Acesso remoto sem transporte: o que cada chamador pode rodar,
-│   │   │                           #   dispositivos pareados, código de pareamento, gateway HTTP
+│   │   ├── remote/                 # Gateway HTTP sem servidor: canal do CLI com o aplicativo aberto,
+│   │   │                           #   sincronização com o celular, limite de tentativas
 │   │   ├── errors/                 # AppError e classificação de falhas (igual em todo transporte)
 │   │   └── utils/                  # logger, doi
 │   ├── adapters/electron/                   # Adaptador Electron: o shell desktop sobre o núcleo

@@ -44,7 +44,7 @@ class CountingClock implements LibraryClock {
   }
 }
 
-/** The phone talks to the hub directly, as it would over HTTPS. */
+/** The phone talks to the hub directly, with no network between them. */
 class DirectTransport implements SyncTransport {
   constructor(private readonly hub: DesktopSyncHub) {}
   public hello(deviceId: string, phoneNonce: string) {

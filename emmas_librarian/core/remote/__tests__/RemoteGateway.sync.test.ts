@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { CommandRegistry } from '../../commands/CommandRegistry';
 import { RemoteGateway, type GatewayRequest, type GatewayResponse, type SyncRoutes } from '../RemoteGateway';
 import type { PairingAnswer } from '../../sync/crypto/pairing';
 import type { SealedMessage } from '../../sync/crypto/SecureChannel';
@@ -44,12 +43,7 @@ const parsed = (response: GatewayResponse) => JSON.parse(String(response.body));
 
 beforeEach(() => {
   routes = new FakeSyncRoutes();
-  gateway = new RemoteGateway({
-    commands: new CommandRegistry(),
-    authenticate: () => null,
-    sync: routes,
-    hideInternalErrors: true,
-  });
+  gateway = new RemoteGateway({ sync: routes });
 });
 
 /** What the gateway wrote to the error log, as parsed JSON lines. */
@@ -101,12 +95,7 @@ describe('RemoteGateway: limit on hellos (#209)', () => {
 
   beforeEach(() => {
     clock = 1_000_000;
-    gateway = new RemoteGateway({
-      commands: new CommandRegistry(),
-      authenticate: () => null,
-      sync: routes,
-      now: () => clock,
-    });
+    gateway = new RemoteGateway({ sync: routes, now: () => clock });
   });
 
   it('makes an address wait after thirty hellos in a minute even when they all succeed', async () => {
@@ -168,7 +157,7 @@ describe('RemoteGateway: encrypted sync routes', () => {
   });
 
   it('answers 403 when sync is not set up on this computer', async () => {
-    const bare = new RemoteGateway({ commands: new CommandRegistry(), authenticate: () => null });
+    const bare = new RemoteGateway({});
     expect((await bare.handle(post('/api/sync/pair', {}))).status).toBe(403);
   });
 
