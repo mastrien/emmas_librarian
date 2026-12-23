@@ -75,7 +75,7 @@ it('clears only what was on screen: what a running sync undid meanwhile is still
   await refusedPage(phone, '2026-11-21', 'ainda não visto');
   render(
     <MemoryRouter>
-      <SessionProvider reader={phone.reader} leave={() => undefined} workspace={phone}>
+      <SessionProvider reader={phone.reader} workspace={phone}>
         <SyncScreen />
       </SessionProvider>
     </MemoryRouter>,

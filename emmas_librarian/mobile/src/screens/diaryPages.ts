@@ -1,16 +1,8 @@
 import type { DiaryEntry } from '../../../src/types';
 
-/** The dates the diary can show, oldest to newest: the pages that exist, plus today when it can be written. */
-export function pageDates(entries: DiaryEntry[], today: string, writable: boolean): string[] {
-  const dates = new Set(entries.map((entry) => entry.entry_date));
-  if (writable) dates.add(today);
-  return [...dates].sort();
-}
-
-/** The date a diary opens on: today where it can be written, else the newest page. */
-export function openingDate(entries: DiaryEntry[], today: string, writable: boolean): string | null {
-  if (writable) return today;
-  return pageDates(entries, today, false).at(-1) ?? null;
+/** The dates the diary can show, oldest to newest: the pages that exist, plus today, which can be written. */
+export function pageDates(entries: DiaryEntry[], today: string): string[] {
+  return [...new Set([...entries.map((entry) => entry.entry_date), today])].sort();
 }
 
 /** The date before or after `current` among `dates` (already sorted), or null at the end. */

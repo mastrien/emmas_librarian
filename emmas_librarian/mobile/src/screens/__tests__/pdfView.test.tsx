@@ -22,7 +22,7 @@ let pdf: FakePdf;
 beforeEach(() => {
   window.localStorage.clear();
   reader = new FakeProjectReader();
-  reader.articles.push(anArticle({ id: 5, title: 'A', local_file_path: '/a.pdf' }));
+  reader.articles.push(anArticle({ id: 5, title: 'A' }));
   reader.pdfs.set(5, new Uint8Array([1]));
   pdf = new FakePdf();
 });

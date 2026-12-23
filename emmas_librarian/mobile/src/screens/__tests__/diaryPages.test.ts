@@ -1,17 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { monthGrid, neighbour, neighbourMonth, openingDate, pageDates } from '../diaryPages';
+import { monthGrid, neighbour, neighbourMonth, pageDates } from '../diaryPages';
 
 const entry = (date: string) => ({ id: 1, project_id: 1, entry_date: date, content: '' });
 
 describe('pageDates', () => {
-  it('lists the pages oldest first and adds today only where it can be written', () => {
+  it('lists the pages oldest first, with today among them', () => {
     const entries = [entry('2026-11-12'), entry('2026-11-10')];
-    expect(pageDates(entries, '2026-11-14', true)).toEqual(['2026-11-10', '2026-11-12', '2026-11-14']);
-    expect(pageDates(entries, '2026-11-14', false)).toEqual(['2026-11-10', '2026-11-12']);
+    expect(pageDates(entries, '2026-11-14')).toEqual(['2026-11-10', '2026-11-12', '2026-11-14']);
   });
 
   it('does not repeat today when it already has a page', () => {
-    expect(pageDates([entry('2026-11-14')], '2026-11-14', true)).toEqual(['2026-11-14']);
+    expect(pageDates([entry('2026-11-14')], '2026-11-14')).toEqual(['2026-11-14']);
   });
 });
 
@@ -20,14 +19,6 @@ describe('neighbourMonth', () => {
     expect(neighbourMonth('2026-01-31', -1)).toBe('2025-12-01');
     expect(neighbourMonth('2026-12-05', 1)).toBe('2027-01-01');
     expect(neighbourMonth('2026-03-31', -1)).toBe('2026-02-01');
-  });
-});
-
-describe('openingDate', () => {
-  it('is today where writing is possible, and the newest page otherwise', () => {
-    expect(openingDate([entry('2026-11-10')], '2026-11-14', true)).toBe('2026-11-14');
-    expect(openingDate([entry('2026-11-10'), entry('2026-11-12')], '2026-11-14', false)).toBe('2026-11-12');
-    expect(openingDate([], '2026-11-14', false)).toBeNull();
   });
 });
 

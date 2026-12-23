@@ -48,12 +48,12 @@ const PdfBody: React.FC<PdfBodyProps> = (props) => {
   const { pages, articleId, page, highlights, readSelection, onMarked, mode, view, onSee } = props;
   const reader = useReader();
   const View = mode === 'scroll' ? ScrollView : SinglePage;
-  const canMark = Boolean(pages.renderTextLayer && reader.writer?.addHighlight);
+  const canMark = Boolean(pages.renderTextLayer);
   const [selection, clear] = useSelection(readSelection, canMark);
   const mark = async (color: HighlightColor, note: string) => {
     if (!selection) return;
     const positionData = scaledPosition(selection.rects, selection.page, selection.pageNumber);
-    await reader.writer?.addHighlight?.(articleId, { color, positionData, contentText: selection.text, comment: note });
+    await reader.writer.addHighlight(articleId, { color, positionData, contentText: selection.text, comment: note });
     window.getSelection()?.removeAllRanges();
     clear();
     onMarked();

@@ -41,10 +41,6 @@ export class LocalWriter implements ProjectWriter {
     this.library.touch('project_documents', document.uuid, { last_opened_at: new Date().toISOString() });
   }
 
-  async setArticleCategory(): Promise<void> {
-    throw new Error('Categories do not sync with the phone yet; change them on the computer.');
-  }
-
   async createProject(name: string): Promise<number> {
     return this.library.createOwnProject(name).id;
   }

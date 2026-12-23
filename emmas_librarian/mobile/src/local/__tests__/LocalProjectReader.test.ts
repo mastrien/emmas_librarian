@@ -137,7 +137,7 @@ describe('writing', () => {
   });
 
   it('says plainly that categories cannot be changed on the phone yet', async () => {
-    await expect(reader.writer.setArticleCategory(1, 1, 'x')).rejects.toThrow('Categories do not sync');
+    expect(reader.writer.setArticleCategory).toBeUndefined();
   });
 
   it('lists the notes of an article, hiding the ones in the trash', async () => {

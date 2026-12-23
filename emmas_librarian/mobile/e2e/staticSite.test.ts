@@ -14,7 +14,6 @@ beforeEach(() => {
   fs.mkdirSync(path.join(siteDir, 'assets'), { recursive: true });
   fs.writeFileSync(path.join(siteDir, 'index.html'), '<title>Emma</title>');
   fs.writeFileSync(path.join(siteDir, 'assets', 'app.js'), 'run()');
-  fs.writeFileSync(path.join(siteDir, 'manifest.webmanifest'), '{}');
   fs.writeFileSync(path.join(siteDir, 'notes.txt'), 'x');
   fs.writeFileSync(path.join(workDir, 'segredo.json'), '{"token":"x"}');
 });
@@ -28,7 +27,6 @@ describe('staticSiteIn', () => {
     expect(site('/')).toMatchObject({ contentType: 'text/html; charset=utf-8' });
     expect(String(site('/')!.body)).toBe('<title>Emma</title>');
     expect(site('/assets/app.js')).toMatchObject({ contentType: 'text/javascript; charset=utf-8' });
-    expect(site('/manifest.webmanifest')?.contentType).toBe('application/manifest+json; charset=utf-8');
   });
 
   it.each([

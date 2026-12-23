@@ -14,8 +14,8 @@ class FakeCheckingReader extends FakeProjectReader {
 
   constructor() {
     super();
-    const save = this.writer!.saveDiaryEntry;
-    this.writer!.saveDiaryEntry = async (projectId, date, content, expected) => {
+    const save = this.writer.saveDiaryEntry;
+    this.writer.saveDiaryEntry = async (projectId, date, content, expected) => {
       if (expected !== undefined && expected !== this.page()) throw new DiaryConflictError(date);
       await save(projectId, date, content);
     };
@@ -35,7 +35,7 @@ async function openPage(content: string) {
   const reader = new FakeCheckingReader();
   reader.writeElsewhere(content);
   render(
-    <SessionProvider reader={reader} leave={() => undefined}>
+    <SessionProvider reader={reader}>
       <DiaryTab projectId={1} today={TODAY} />
     </SessionProvider>,
   );
@@ -61,7 +61,7 @@ describe('saving a page that changed out of sight (issue #250)', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Salvar' })));
 
     expect(reader.page()).toBe('velha e minha');
-    expect(screen.getByRole('status')).toHaveTextContent('Salvo no computador.');
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo no celular.');
   });
 
   it('does not take its own last save for a change made elsewhere, even before the page is read back', async () => {
@@ -72,7 +72,7 @@ describe('saving a page that changed out of sight (issue #250)', () => {
     await save('um dois');
 
     expect(reader.page()).toBe('um dois');
-    expect(screen.getByRole('status')).toHaveTextContent('Salvo no computador.');
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo no celular.');
   });
 
   it('checks against the page read back, once it is, and not against what it once sent', async () => {

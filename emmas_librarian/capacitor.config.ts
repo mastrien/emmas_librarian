@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * The phone app (docs/planos/2026-11-21_mobile_robusto.md): the same build as the web client (`dist-mobile/`), run in
- * Android's WebView. Cleartext is allowed because the app talks to the computer's sync port over plain HTTP on the
+ * The phone app (docs/planos/2026-11-21_mobile_robusto.md): the build of `mobile/` (`dist-mobile/`), run in Android's
+ * WebView. Cleartext is allowed because the app talks to the computer's sync port over plain HTTP on the
  * local network; everything of value on it is already sealed by the secure channel (core/sync/crypto).
  *
  * Build and run (needs the Android SDK, which is not part of this repository's CI):

@@ -10,13 +10,13 @@ import { renderLibrary } from './fakes/renderLibrary';
 const address = () => screen.getByTestId('address').textContent;
 
 describe('ProjectsScreen', () => {
-  it('lists the projects of the desktop, says it is live, and leads into one', async () => {
+  it('lists the projects, offers to pair, and leads into one', async () => {
     const reader = new FakeProjectReader();
     reader.projects.push({ id: 2, name: 'Artigo de revisão', created_at: '' });
     renderLibrary(reader, '/projects');
 
     const project = await screen.findByText('Artigo de revisão');
-    expect(screen.getByText('Biblioteca do computador, ao vivo.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pareie com o computador' })).toHaveAttribute('href', '/sync');
 
     fireEvent.click(project);
 
@@ -24,15 +24,16 @@ describe('ProjectsScreen', () => {
     expect(await screen.findByText('Nenhum artigo neste projeto.')).toBeInTheDocument();
   });
 
-  it('says a file is read-only and offers to close it', async () => {
-    const leave = vi.fn();
-    renderLibrary(new FakeProjectReader(false), '/projects', { leave });
+  it('creates a project and lists it', async () => {
+    const reader = new FakeProjectReader();
+    renderLibrary(reader, '/projects');
     await screen.findByText('Tese');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar arquivo' }));
+    fireEvent.change(screen.getByLabelText('Nome do projeto'), { target: { value: ' Ideias ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar projeto' }));
 
-    expect(screen.getByText('Arquivo aberto neste aparelho, somente leitura.')).toBeInTheDocument();
-    expect(leave).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Ideias')).toBeInTheDocument();
+    expect(reader.written).toEqual(['createProject(Ideias)']);
   });
 
   it('says what to do when the library did not load, keeps the reason at hand, and tries again', async () => {
@@ -72,17 +73,18 @@ describe('ProjectScreen: articles', () => {
   beforeEach(() => {
     reader = new FakeProjectReader();
     reader.articles.push(
-      anArticle({ id: 5, title: 'Revisão sistemática', authors: 'Silva, A.', year: 2021, local_file_path: '/a.pdf' }),
+      anArticle({ id: 5, title: 'Revisão sistemática', authors: 'Silva, A.', year: 2021 }),
       anArticle({ id: 6, title: 'Survey', status: 'archived' }),
     );
   });
 
-  it('names the project, lists its articles with status and PDF mark, and opens one', async () => {
+  it('names the project, lists its articles with their status, and opens one', async () => {
     renderLibrary(reader, '/projects/1');
     const row = (await screen.findByText('Revisão sistemática')).closest('a')!;
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Tese' })).toBeInTheDocument();
-    expect(within(row).getByText('PDF')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Artigos' })).toBeInTheDocument();
+    expect(await screen.findByText('Tese')).toBeInTheDocument();
+    expect(within(row).getByText('Novo')).toBeInTheDocument();
     expect(within(row).getByText(/Silva, A\. · 2021/)).toBeInTheDocument();
     expect(screen.getByText('Arquivado')).toBeInTheDocument();
 
@@ -116,6 +118,13 @@ describe('ProjectScreen: articles', () => {
     expect(screen.getByText('Nenhum artigo com esse texto.')).toBeInTheDocument();
   });
 
+  it('says how many changes of the project wait for the computer', async () => {
+    reader.standing = { origin: 'synced', pendingChanges: 2 };
+    renderLibrary(reader, '/projects/1');
+
+    expect(await screen.findByText('2 aguardando o computador')).toBeInTheDocument();
+  });
+
   it('says a project has no articles, and moves between the tabs by the address', async () => {
     reader.articles = [];
     renderLibrary(reader, '/projects/1/articles');
@@ -123,9 +132,9 @@ describe('ProjectScreen: articles', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Diário' }));
 
+    expect(await screen.findByLabelText('Página de hoje')).toBeInTheDocument();
     expect(address()).toBe('/projects/1/diary');
     expect(screen.getByRole('link', { name: 'Diário' })).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByLabelText('Página de hoje')).toBeInTheDocument();
   });
 });
 
@@ -249,7 +258,7 @@ describe('ProjectScreen: diary, one page at a time', () => {
 
     await waitFor(() => expect(reader.written).toEqual([`saveDiaryEntry(1, ${TODAY}, Do celular.)`]));
     expect(await screen.findByLabelText('Página de hoje')).toHaveValue('Do celular.');
-    expect(screen.getByText('Salvo no computador.')).toBeInTheDocument();
+    expect(screen.getByText('Salvo no celular.')).toBeInTheDocument();
   });
 
   it("continues today's page when it already has text", async () => {
@@ -267,21 +276,6 @@ describe('ProjectScreen: diary, one page at a time', () => {
 
     expect(await screen.findByText('Não foi possível salvar. Tente de novo.')).toBeInTheDocument();
     expect(screen.getByLabelText('Página de hoje')).toHaveValue('Rascunho');
-  });
-
-  it('draws the Markdown of a page formatted in a file (#191), and offers nothing to write', async () => {
-    const file = new FakeProjectReader(false);
-    file.diary.push({ id: 9, project_id: 1, entry_date: '2026-11-13', content: 'Achei **importante**.' });
-    renderLibrary(file, '/projects/1/diary');
-
-    expect((await screen.findByText('importante')).tagName).toBe('STRONG');
-    expect(screen.queryByLabelText('Página de hoje')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument();
-  });
-
-  it('says when the diary of a file is empty', async () => {
-    renderLibrary(new FakeProjectReader(false), '/projects/1/diary');
-    expect(await screen.findByText('Nenhuma página no diário.')).toBeInTheDocument();
   });
 });
 
@@ -365,10 +359,10 @@ describe('ProjectScreen: quick access', () => {
     expect(reader.written).toEqual([]);
   });
 
-  it('offers no form in a file and says when there are no documents', async () => {
-    renderLibrary(new FakeProjectReader(false), '/projects/1/links');
+  it('says when there are no documents, with the form to add one', async () => {
+    renderLibrary(new FakeProjectReader(), '/projects/1/links');
 
     expect(await screen.findByText('Nenhum documento de acesso rápido.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Título do link')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Título do link')).toBeInTheDocument();
   });
 });

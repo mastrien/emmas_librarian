@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ProjectReader } from '../../../reader/ProjectReader';
 import { SessionProvider } from '../../../session/SessionContext';
+import { CurrentProjectRedirect } from '../../CurrentProjectRedirect';
 import { ArticleScreen } from '../../ArticleScreen';
 import { PdfScreen } from '../../PdfScreen';
 import { ProjectScreen } from '../../ProjectScreen';
@@ -15,7 +16,6 @@ const Whereabouts: React.FC = () => {
 };
 
 interface LibraryOptions {
-  leave?: () => void;
   openPdf?: PdfOpener;
 }
 
@@ -27,12 +27,14 @@ interface LibraryOptions {
  */
 export function renderLibrary(reader: ProjectReader, at: string, options: LibraryOptions = {}) {
   return render(
-    <SessionProvider reader={reader} leave={options.leave ?? (() => undefined)}>
+    <SessionProvider reader={reader}>
       <MemoryRouter initialEntries={[at]}>
         <Whereabouts />
         <Routes>
           <Route path="/projects" element={<ProjectsScreen />} />
           <Route path="/projects/:projectId/:tab?" element={<ProjectScreen />} />
+          <Route path="/articles" element={<CurrentProjectRedirect tab="articles" />} />
+          <Route path="/diary" element={<CurrentProjectRedirect tab="diary" />} />
           <Route path="/articles/:articleId" element={<ArticleScreen />} />
           <Route path="/articles/:articleId/pdf" element={<PdfScreen open={options.openPdf} />} />
         </Routes>

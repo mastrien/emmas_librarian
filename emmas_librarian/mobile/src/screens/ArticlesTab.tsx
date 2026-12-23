@@ -28,7 +28,6 @@ const ArticleRow: React.FC<{ article: Article }> = ({ article }) => (
       <span className="m-row__detail">
         {[article.authors, article.year].filter(Boolean).join(' · ')}
         <span className={`m-badge m-badge--${article.status}`}>{STATUS_LABELS[article.status] ?? article.status}</span>
-        {article.local_file_path && <span className="m-badge">PDF</span>}
       </span>
     </Link>
   </li>

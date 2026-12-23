@@ -8,8 +8,8 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { SyncScreen } from './screens/SyncScreen';
 
 /**
- * The app on the phone with its own library: the same screens as the other modes, plus Ajustes. There is no
- * "leave" here; unpairing is in Ajustes, and it asks first.
+ * The app on the phone with its own library: its projects, the sync and Ajustes. Unpairing is in
+ * Ajustes, and it asks first.
  *
  * @example <LocalApp workspace={workspace} onScan={scanQrCode} />
  */
@@ -17,7 +17,7 @@ export const LocalApp: React.FC<{ workspace: LocalWorkspace; onScan?: () => Prom
   workspace,
   onScan,
 }) => (
-  <SessionProvider reader={workspace.reader} leave={() => undefined} workspace={workspace}>
+  <SessionProvider reader={workspace.reader} workspace={workspace}>
     <HashRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/projects" replace />} />

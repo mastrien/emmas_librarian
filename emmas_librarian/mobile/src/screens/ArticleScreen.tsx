@@ -62,6 +62,7 @@ const Heading: React.FC<{ article: Article }> = ({ article }) => (
 
 const Categories: React.FC<{ view: ArticleView; reload: () => void }> = ({ view, reload }) => {
   const { writer } = useReader();
+  const save = writer.setArticleCategory?.bind(writer);
   if (view.categories.length === 0) return null;
   return (
     <section className="m-card">
@@ -71,9 +72,7 @@ const Categories: React.FC<{ view: ArticleView; reload: () => void }> = ({ view,
           key={category.id}
           category={category}
           current={valueFor(view.values, category)}
-          onChange={
-            writer ? (value) => writer.setArticleCategory(view.article.id, category.id, value).then(reload) : undefined
-          }
+          onChange={save && ((value) => save(view.article.id, category.id, value).then(reload))}
         />
       ))}
     </section>

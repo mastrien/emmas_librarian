@@ -6,17 +6,16 @@ import { DiaryPageEditor } from '../DiaryPageEditor';
 import { DRAFT_DELAY_MS } from '../usePageDraft';
 import { FakeProjectReader } from './fakes/FakeProjectReader';
 
-const KEY = draftKey('desktop', 1, '2026-11-21');
+const KEY = draftKey('celular', 1, '2026-11-21');
 
 const editor = (reader: FakeProjectReader, store: MemoryDraftStore, current = 'Li hoje.') => (
-  <SessionProvider reader={reader} leave={() => undefined}>
+  <SessionProvider reader={reader}>
     <DraftStoreProvider store={store}>
       <DiaryPageEditor
         projectId={1}
         date="2026-11-21"
         current={current}
         writer={reader.writer!}
-        savedNote="Salvo no computador."
         isToday
         onSaved={() => undefined}
       />
@@ -100,7 +99,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS * 2)));
 
     expect(store.read(KEY)).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent('Salvo no computador.');
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo no celular.');
   });
 
   it('does not bring a saved page back as a draft when the editor closes before the page reloads', async () => {
@@ -254,7 +253,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
     const shown = render(editor(reader, store, 'velha'));
     await saveTyped('o que salvei');
     shown.rerender(editor(reader, store, 'o que salvei'));
-    expect(screen.getByRole('status')).toHaveTextContent('Salvo no computador.');
+    expect(screen.getByRole('status')).toHaveTextContent('Salvo no celular.');
 
     shown.rerender(editor(reader, store, 'nova do computador'));
 
@@ -360,7 +359,7 @@ describe('the draft of a diary page (Arca decision 8)', () => {
   it('ignores a draft equal to the page, and drafts of other pages', () => {
     const store = new MemoryDraftStore();
     store.write(KEY, { text: 'Li hoje.', base: 'Li hoje.' });
-    store.write(draftKey('desktop', 1, '2026-11-20'), { text: 'Ontem', base: '' });
+    store.write(draftKey('celular', 1, '2026-11-20'), { text: 'Ontem', base: '' });
 
     render(editor(new FakeProjectReader(), store));
 

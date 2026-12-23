@@ -39,7 +39,7 @@ interface PageDraftInput {
 export function usePageDraft({ projectId, date, current, writer, onSaved }: PageDraftInput) {
   const store = useDraftStore();
   const reader = useReader();
-  const key = draftKey(reader.libraryId ?? reader.source, projectId, date);
+  const key = draftKey(reader.libraryId, projectId, date);
   const [kept] = useState(() => store.read(key));
   const restored = kept !== null && kept.text !== current;
   // What the person wrote, or null while they have not: then the page itself is shown.
