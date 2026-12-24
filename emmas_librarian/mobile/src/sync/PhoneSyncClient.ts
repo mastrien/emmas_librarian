@@ -116,6 +116,7 @@ export class PhoneSyncClient {
   private async openChannel(): Promise<{ channel: SecureChannel; sessionId: string }> {
     const phoneNonce = this.crypto.randomBytes(16);
     const hello = await this.transport.hello(this.identity.deviceId, toBase64Url(phoneNonce));
+    this.requirePaired();
     const desktopNonce = fromBase64Url(hello.desktopNonce) as Bytes;
     const key = await deriveSessionKey(this.crypto, this.identity.deviceKey, phoneNonce, desktopNonce);
     return {

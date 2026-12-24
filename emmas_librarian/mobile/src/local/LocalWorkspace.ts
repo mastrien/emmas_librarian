@@ -229,9 +229,8 @@ export class LocalWorkspace {
 
   private clientFor(desktop: PairedDesktop): PhoneSyncClient {
     const transport = new HttpSyncTransport(desktop.baseUrl, this.env.send);
-    // `desktop` may be an address being tried, so what must stay the same is the pairing this phone has now.
-    const paired = this.desktop;
-    const stillPaired = () => this.desktop === paired;
+    // The key names the pairing: each pairing makes a new one, and a new address keeps it (#268 review).
+    const stillPaired = () => this.desktop?.deviceKey === desktop.deviceKey;
     return new PhoneSyncClient(this.env.crypto, identityOf(desktop), this.library, transport, stillPaired);
   }
 

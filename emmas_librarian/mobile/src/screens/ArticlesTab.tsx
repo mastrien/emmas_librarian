@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Article } from '../../../src/types';
 import { Await, Empty } from '../components';
-import { useReader } from '../session/SessionContext';
+import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 
 const STATUS_LABELS: Record<string, string> = { new: 'Novo', read: 'Lido', archived: 'Arquivado' };
@@ -42,11 +42,14 @@ const ArticleRow: React.FC<{ article: Article; offline: boolean }> = ({ article,
 export const ArticlesTab: React.FC<{ projectId: number }> = ({ projectId }) => {
   const reader = useReader();
   const [filter, setFilter] = useState('');
+  // A download or a sync can end with the list open.
+  const changes = useWorkspace().workspace?.changeCount();
   const loaded = useLoaded(
     useCallback(
       () => Promise.all([reader.listArticles(projectId), reader.offlineArticleIds(projectId)]),
       [reader, projectId],
     ),
+    changes,
   );
   return (
     <Await loaded={loaded}>

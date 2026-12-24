@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DesktopFixture } from '../../sync/__tests__/support/DesktopFixture';
 import { LocalWorkspace, type WorkspaceEnvironment } from '../LocalWorkspace';
 import { MemoryWorkspaceStorage } from './fakes/MemoryWorkspaceStorage';
@@ -24,10 +24,15 @@ const network = {
   computerAt: '192.168.0.10:47811' as string | null,
   /** While set, calls wait for it before they reach (or miss) the computer. */
   hold: null as Promise<void> | null,
+  /** Which calls `hold` stops, by the end of their address; the empty text stops them all. */
+  holdAt: '',
+  /** The last call made. */
+  lastCall: '',
   /** While set, what every address answers instead of the computer. */
   answer: null as Response | null,
   send: (async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
-    await network.hold;
+    network.lastCall = String(url);
+    if (network.lastCall.endsWith(network.holdAt)) await network.hold;
     if (network.answer) return network.answer;
     if (new URL(String(url)).host !== network.computerAt) throw new TypeError('Host unreachable');
     return desktop.send(url, init);
@@ -43,6 +48,8 @@ beforeEach(() => {
   network.computerAt = '192.168.0.10:47811';
   network.answer = null;
   network.hold = null;
+  network.holdAt = '';
+  network.lastCall = '';
 });
 
 afterEach(() => desktop.close());
@@ -128,10 +135,11 @@ describe('LocalWorkspace', () => {
   });
 
   it.each([
-    ['a sync', (workspace: LocalWorkspace) => workspace.syncNow()],
-    ['an attempt at another address', (workspace: LocalWorkspace) => workspace.moveTo('192.168.0.10:47811')],
-    ['a PDF', (workspace: LocalWorkspace) => workspace.downloadPdf(1)],
-  ])('keeps nothing of %s that the computer answers after the person unpaired (Arca 479)', async (_label, ask) => {
+    ['a sync', '/round', (workspace: LocalWorkspace) => workspace.syncNow()],
+    ['the greeting of a sync', '/hello', (workspace: LocalWorkspace) => workspace.syncNow()],
+    ['another address', '/round', (workspace: LocalWorkspace) => workspace.moveTo('192.168.0.10:47811')],
+    ['a PDF', '/pdf', (workspace: LocalWorkspace) => workspace.downloadPdf(1)],
+  ])('keeps nothing of %s (%s) answered after the person unpaired (Arca 479)', async (_label, step, ask) => {
     const project = desktop.run("INSERT INTO projects (name) VALUES ('P')");
     const article = desktop.run('INSERT INTO articles (project_id, title) VALUES (?, ?)', project, 'A');
     desktop.pdfs.set(desktop.log.uuidOf('articles', article), new Uint8Array([37]));
@@ -140,8 +148,11 @@ describe('LocalWorkspace', () => {
     desktop.run("INSERT INTO projects (name) VALUES ('Novo')");
     let answer = (): void => undefined;
     network.hold = new Promise<void>((resolve) => (answer = resolve));
+    network.holdAt = step;
+    network.lastCall = '';
 
     const asked = expect(ask(workspace)).rejects.toThrow('despareado');
+    await vi.waitFor(() => expect(network.lastCall).toMatch(step));
     await workspace.unpair();
     answer();
     await asked;
@@ -150,6 +161,7 @@ describe('LocalWorkspace', () => {
     expect(workspace.library.rows('projects')).toEqual([]);
     expect(await storage.load()).toBeNull();
     expect(await storage.pdfs.uuids()).toEqual(new Set());
+    expect(network.lastCall).toMatch(step); // nothing more was sent
     expect(workspace.status()).toMatchObject({ pairedTo: null, lastSyncAt: null, lastError: null, syncing: false });
   });
 
@@ -339,6 +351,24 @@ describe('LocalWorkspace when the computer changes address (Arca 459)', () => {
 
     expect(await workspace.downloadPdf(1)).toBe(true);
     await move;
+  });
+
+  it('keeps a PDF that arrives after the computer moved: the pairing is the same (#268 review)', async () => {
+    const project = desktop.run("INSERT INTO projects (name) VALUES ('P')");
+    const article = desktop.run('INSERT INTO articles (project_id, title) VALUES (?, ?)', project, 'A');
+    desktop.pdfs.set(desktop.log.uuidOf('articles', article), new Uint8Array([37]));
+    const workspace = await pairedWorkspace();
+    await workspace.syncNow();
+    let answer = (): void => undefined;
+    network.hold = new Promise<void>((resolve) => (answer = resolve));
+    network.holdAt = '/pdf';
+
+    const download = workspace.downloadPdf(1);
+    await workspace.moveTo('192.168.0.10:47811');
+    answer();
+
+    expect(await download).toBe(true);
+    expect((await storage.pdfs.uuids()).size).toBe(1);
   });
 
   it('refuses what is not an address without trying it', async () => {

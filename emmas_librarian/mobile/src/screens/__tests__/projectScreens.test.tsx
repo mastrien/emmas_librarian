@@ -1,10 +1,14 @@
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { matchingArticles } from '../ArticlesTab';
+import { MemoryRouter } from 'react-router-dom';
+import type { LocalWorkspace } from '../../local/LocalWorkspace';
+import { SessionProvider } from '../../session/SessionContext';
+import { ArticlesTab, matchingArticles } from '../ArticlesTab';
 import { webAddress } from '../LinksTab';
 import { anArticle, FakeProjectReader } from './fakes/FakeProjectReader';
+import { FakeWorkspaceSignal } from './fakes/FakeWorkspaceSignal';
 import { renderLibrary } from './fakes/renderLibrary';
 
 const address = () => screen.getByTestId('address').textContent;
@@ -61,6 +65,27 @@ describe('the articles of a project', () => {
 
     expect(await screen.findByRole('link', { name: /Baixado/ })).toHaveTextContent('PDF no celular');
     expect(screen.getByRole('link', { name: /Sem PDF/ })).not.toHaveTextContent('PDF no celular');
+  });
+});
+
+describe('the list of articles open while a download ends', () => {
+  it('starts telling that the PDF is on the phone', async () => {
+    const reader = new FakeProjectReader();
+    reader.articles = [anArticle({ id: 1, title: 'Baixado' })];
+    const workspace = new FakeWorkspaceSignal();
+    render(
+      <SessionProvider reader={reader} workspace={workspace as unknown as LocalWorkspace}>
+        <MemoryRouter>
+          <ArticlesTab projectId={1} />
+        </MemoryRouter>
+      </SessionProvider>,
+    );
+    expect(await screen.findByRole('link', { name: /Baixado/ })).not.toHaveTextContent('PDF no celular');
+
+    reader.pdfs.set(1, new Uint8Array([37]));
+    await act(async () => workspace.announce());
+
+    expect(screen.getByRole('link', { name: /Baixado/ })).toHaveTextContent('PDF no celular');
   });
 });
 
