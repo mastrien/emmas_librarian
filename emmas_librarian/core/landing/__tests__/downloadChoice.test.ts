@@ -83,6 +83,12 @@ describe('chooseDownload', () => {
     });
   });
 
+  // The button then keeps its link to the releases page.
+  it('offers no file on Android when the release has no APK', () => {
+    const withoutApk = ASSETS.filter((asset) => !asset.name.endsWith('.apk'));
+    expect(chooseDownload(ANDROID, withoutApk).asset).toBeNull();
+  });
+
   it('says there is no iPhone version and offers no file', () => {
     expect(chooseDownload(IPHONE, ASSETS)).toMatchObject({
       asset: null,
