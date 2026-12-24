@@ -28,11 +28,12 @@ const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.1
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148';
 
-// Release v1.4.0 carries these, among others.
+// What a release carries, among others.
 const ASSETS: ReleaseAsset[] = [
   { name: 'emmas-librarian-1.4.0-x86_64.AppImage', browser_download_url: 'https://example.test/app.AppImage' },
   { name: 'emmas_librarian-setup-1.4.0.exe', browser_download_url: 'https://example.test/setup.exe' },
   { name: 'emmas_librarian-setup-1.4.0.exe.blockmap', browser_download_url: 'https://example.test/setup.blockmap' },
+  { name: 'emmas-librarian-1.6.0.apk', browser_download_url: 'https://example.test/app.apk' },
   { name: 'latest-linux.yml', browser_download_url: 'https://example.test/latest-linux.yml' },
 ];
 
@@ -41,8 +42,8 @@ describe('detectSystem', () => {
     [WINDOWS, 'windows'],
     [LINUX, 'linux'],
     [MAC, 'mac'],
-    [ANDROID, 'mobile'],
-    [IPHONE, 'mobile'],
+    [ANDROID, 'android'],
+    [IPHONE, 'ios'],
     ['', 'unknown'],
   ])('reads %s as %s', (userAgent, system) => {
     expect(detectSystem(userAgent)).toBe(system);
@@ -72,12 +73,21 @@ describe('chooseDownload', () => {
     });
   });
 
-  it('does not offer the Linux file to an Android phone', () => {
-    expect(chooseDownload(ANDROID, ASSETS)).toMatchObject({ system: 'mobile', asset: null });
+  // Android's user agent also says "Linux".
+  it('offers the APK on Android, and says the computer needs the program too', () => {
+    expect(chooseDownload(ANDROID, ASSETS)).toMatchObject({
+      system: 'android',
+      asset: { name: 'emmas-librarian-1.6.0.apk' },
+      label: 'Android',
+      note: expect.stringMatching(/instale o programa lá também/),
+    });
   });
 
-  it('tells a phone that its version is in development, instead of pointing to a client nobody can open', () => {
-    expect(chooseDownload(IPHONE, ASSETS).note).toMatch(/A versão para celular está em desenvolvimento/);
+  it('says there is no iPhone version and offers no file', () => {
+    expect(chooseDownload(IPHONE, ASSETS)).toMatchObject({
+      asset: null,
+      note: expect.stringMatching(/Não há versão para iPhone/),
+    });
   });
 
   it('keeps no file when the release has none for that system', () => {
