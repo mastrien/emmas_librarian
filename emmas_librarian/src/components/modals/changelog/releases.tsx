@@ -8,6 +8,25 @@ export interface ChangelogRelease {
 /** Release notes shown after an update, newest first. Add new releases at the top. */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    title: 'Versão 1.6.0 — Aplicativo para Android',
+    items: [
+      <>
+        <strong>Aplicativo para celular:</strong> agora dá para abrir a biblioteca no celular Android, ler os PDFs,
+        marcar trechos, preencher categorias e escrever no diário, mesmo longe do computador. O arquivo{' '}
+        <code>.apk</code> está na página da versão, junto com os instaladores. Ainda não há versão para iPhone.
+      </>,
+      <>
+        <strong>Sincronização:</strong> em Configurações, &quot;Acesso pelo celular&quot;, ligue a sincronização e leia
+        o código QR com o aplicativo. Os dois aparelhos precisam estar na mesma rede, e os dados vão direto de um para o
+        outro, cifrados, sem passar por um servidor.
+      </>,
+      <>
+        <strong>Você confirma o que muda:</strong> o que for alterado no celular em um projeto do computador aparece
+        nessa mesma tela, e só entra na biblioteca depois que você aplicar.
+      </>,
+    ],
+  },
+  {
     title: 'Versão 1.5.0 — Exportações e correções',
     items: [
       <>

@@ -1,12 +1,19 @@
 name: Android APK
 
-# Builds the phone app and signs it. Nothing is published: the APK is an artifact of the run.
+# Builds the phone app and signs it. It publishes nothing: the APK is an artifact of the run.
+#  - A version tag: called by release.yml, signed with the real key; release.yml puts the APK in the draft release.
 #  - Manual run on main: signed with the real key (secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD,
 #    docs/cliente-mobile.md, "Gerar o APK assinado").
 #  - Pull request, or a manual run on another branch: the same steps with a key made for the run and thrown away, so a
 #    change is tested without the real key. That APK does not install over the real one and is not kept.
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
   pull_request:
     paths:
       - ".github/workflows/android-apk.yml"
@@ -21,6 +28,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # In a called workflow, github.* is the caller's: a tag push arrives here as the push of the tag.
+      REAL_KEY: ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
     defaults:
       run:
         working-directory: ./emmas_librarian
@@ -56,8 +66,8 @@ jobs:
         working-directory: ./emmas_librarian/android
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Get the real key (main only)
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      - name: Get the real key (main and tags)
+        if: env.REAL_KEY == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           HAS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
@@ -68,7 +78,7 @@ jobs:
           base64 -di <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
 
       - name: Make a throwaway key (anywhere else)
-        if: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+        if: env.REAL_KEY != 'true'
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 -storepass throwaway \
             -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway"
@@ -76,7 +86,7 @@ jobs:
       - name: Sign the APK
         env:
           KEYSTORE: ${{ runner.temp }}/release.p12
-          KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway' }}
+          KEYSTORE_PASSWORD: ${{ env.REAL_KEY == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway' }}
         run: |
           version="$(node -p "require('./package.json').version")"
           mobile/android/signApk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk \
@@ -87,8 +97,8 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.p12"
 
       # Android only updates an app over the same signature: an APK of another key must never reach a user.
-      - name: Check that it is the usual key (main only)
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      - name: Check that it is the usual key (main and tags)
+        if: env.REAL_KEY == 'true'
         env:
           EXPECTED: b0de967bd3f1f327ef1ab55fed0e0ac64c813ff4ec11e57a76de69197a4c5414
         run: |
@@ -110,8 +120,8 @@ jobs:
             || { echo "::error::Expected version $version, code $code"; exit 1; }
           if grep -q '^application-debuggable' <<< "$badging"; then echo "::error::Debuggable APK"; exit 1; fi
 
-      - name: Keep the signed APK (main only)
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      - name: Keep the signed APK (main and tags)
+        if: env.REAL_KEY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: emmas-librarian-apk

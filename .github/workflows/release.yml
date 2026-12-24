@@ -35,9 +35,16 @@ jobs:
         working-directory: ./emmas_librarian
         run: npm test
 
+  # The phone app of the same version. It comes before the installers so that a version never gets a draft without it.
+  android:
+    uses: ./.github/workflows/android-apk.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
   # Builds the installer once, tests that very file, and publishes those same files as a draft release.
   release:
-    needs: verify
+    needs: [verify, android]
     strategy:
       # One at a time, Windows first: the Windows job creates the tag's draft release and the Linux job adds its
       # files to it (two jobs creating it at once can leave two releases).
@@ -171,3 +178,28 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" "release/$name" release/latest-linux.yml --clobber
           gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name' | grep -qx "$name" \
             || { echo "::error::The release has no asset named $name, which latest-linux.yml points to"; exit 1; }
+
+  # Adds the signed APK to the draft the jobs above created and filled.
+  release-apk:
+    if: github.ref_type == 'tag'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Get the signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: emmas-librarian-apk
+          path: apk
+
+      - name: Add it to the draft release
+        run: |
+          name="emmas-librarian-${GITHUB_REF_NAME#v}.apk"
+          [ -f "apk/$name" ] || { echo "::error::Expected apk/$name, found: $(ls apk)"; exit 1; }
+          gh release upload "$GITHUB_REF_NAME" "apk/$name" --clobber
+          gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name' | grep -qx "$name" \
+            || { echo "::error::The release has no asset named $name"; exit 1; }

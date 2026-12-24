@@ -12,10 +12,6 @@ escuta em HTTP na porta 47811 (ou em outra livre, se essa estiver ocupada) enqua
 sozinho na próxima abertura. No Windows, o firewall pede permissão na primeira vez. O protocolo, o pareamento e a
 revisão das alterações estão em `docs/sincronizacao-celular.md`.
 
-> **Fora da versão publicada.** Enquanto o celular está em desenvolvimento, só a execução em desenvolvimento mostra os
-> controles e abre a porta. No aplicativo empacotado a seção só avisa que a função vem em breve (`PhoneSettings`), e a
-> porta não abre nem com a opção salva (`offered` em `RemoteAccessService`).
-
 - **O que atende:** `POST /api/sync/{pair,hello,round,pdf}`, cifrado de ponta a ponta. Nenhum comando da biblioteca
   passa por ali. `GET /api/ping` responde o nome do aplicativo.
 - **Interfaces:** escuta em todas as interfaces de rede do computador. Ligue só em redes em que você confia.

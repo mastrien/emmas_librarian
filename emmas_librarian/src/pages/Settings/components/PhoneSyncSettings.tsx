@@ -8,12 +8,24 @@ import { describePhoneChange } from '../phoneChangeText';
 import './remoteAccessSettings.css';
 
 const POLL_MS = 10_000;
+const APP_PAGE = 'github.com/mastrien/emmas_librarian/releases/latest';
 
 /** Why a phone cannot be paired although the sync is on, in words for the screen, or null when it can. */
 function pairingObstacle(status: RemoteAccessStatus): string | null {
   if (status.port === null) return 'A sincronização ainda não está ativa.';
   return status.addresses.length === 0 ? 'Este computador não está em uma rede local.' : null;
 }
+
+/** Where the phone app comes from. The address is written out because it is typed on the phone, not clicked here. */
+const WhereToGetTheApp: React.FC = () => (
+  <p className="settings-subsection-text">
+    Ainda não tem o aplicativo? No celular Android, abra{' '}
+    <a href={`https://${APP_PAGE}`} target="_blank" rel="noreferrer">
+      {APP_PAGE}
+    </a>{' '}
+    e baixe o arquivo que termina em <code>.apk</code>. Não há versão para iPhone.
+  </p>
+);
 
 const SyncToggle: React.FC<{ enabled: boolean; onChange: (enabled: boolean) => void }> = ({ enabled, onChange }) => (
   <label className="settings-toggle">
@@ -186,6 +198,7 @@ export const PhoneSyncSettings: React.FC = () => {
       description="Mantém uma cópia da biblioteca no aplicativo do celular, pela mesma rede. Fica desligado até você ligar. O que o celular alterar só entra aqui depois que você confirmar."
     >
       <SyncToggle enabled={status.enabled} onChange={(enabled) => void toggle(enabled)} />
+      {!device && <WhereToGetTheApp />}
       {status.error && (
         <p className="remote-access-error" role="alert">
           Não foi possível ligar a sincronização: {status.error}
