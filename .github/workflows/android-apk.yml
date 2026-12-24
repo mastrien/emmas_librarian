@@ -86,13 +86,28 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.p12"
 
+      # Android only updates an app over the same signature: an APK of another key must never reach a user.
+      - name: Check that it is the usual key (main only)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          EXPECTED: b0de967bd3f1f327ef1ab55fed0e0ac64c813ff4ec11e57a76de69197a4c5414
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          certs="$("${tools}apksigner" verify --print-certs "$RUNNER_TEMP"/emmas-librarian-*.apk)"
+          grep -q "certificate SHA-256 digest: $EXPECTED" <<< "$certs" \
+            || { echo "::error::Signed with another key. Expected certificate $EXPECTED"; echo "$certs"; exit 1; }
+
       - name: Check the version inside the APK
         run: |
           version="$(node -p "require('./package.json').version")"
           tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
           badging="$("${tools}aapt2" dump badging "$RUNNER_TEMP/emmas-librarian-$version.apk")"
           head -1 <<< "$badging"
-          grep -q "^package: name='app.emmaslibrarian.mobile' versionCode='[0-9]*' versionName='$version'" <<< "$badging"
+          # The same rule as versionCodeOf (mobile/android/gradlePatches.ts), worked out apart from it.
+          IFS=. read -r major minor patch <<< "$version"
+          code=$((major * 10000 + minor * 100 + patch))
+          grep -q "^package: name='app.emmaslibrarian.mobile' versionCode='$code' versionName='$version'" <<< "$badging" \
+            || { echo "::error::Expected version $version, code $code"; exit 1; }
           if grep -q '^application-debuggable' <<< "$badging"; then echo "::error::Debuggable APK"; exit 1; fi
 
       - name: Keep the signed APK (main only)

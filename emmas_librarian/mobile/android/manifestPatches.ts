@@ -4,6 +4,8 @@ const CAMERA_PERMISSION = '<uses-permission android:name="android.permission.CAM
 // for it (@capacitor-mlkit/barcode-scanning README, "Permissions").
 const SCANNER_MODULE = '<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />';
 
+const NO_BACKUP = 'android:allowBackup="false" android:dataExtractionRules="@xml/no_data_extraction"';
+
 /**
  * Adds `android:usesCleartextTraffic="true"` to the <application> of an AndroidManifest.xml. The app talks to the
  * computer's plain-HTTP sync port (http://192.168.x.x:47811) and, since Android 9, a target SDK 28+ app may not use
@@ -58,7 +60,24 @@ export function addScannerModule(manifest: string): string {
   );
 }
 
+/**
+ * Keeps the library and the pairing key out of Android's backups: `allowBackup` for the cloud, and the rules file
+ * (`res/xml/no_data_extraction.xml`) for Android 12 on, where the copy to a new phone ignores `allowBackup`.
+ *
+ * @example forbidBackup('<application android:allowBackup="true">')
+ *   // '<application android:allowBackup="false" android:dataExtractionRules="@xml/no_data_extraction">'
+ */
+export function forbidBackup(manifest: string): string {
+  if (manifest.includes(NO_BACKUP)) return manifest;
+  if (!manifest.includes('android:allowBackup="true"')) {
+    throw new Error(
+      `No android:allowBackup="true". Offending value: "${manifest.slice(0, 80)}". Expected shape: the AndroidManifest.xml of "npx cap add android"`,
+    );
+  }
+  return manifest.replace('android:allowBackup="true"', NO_BACKUP);
+}
+
 /** Every change the generated manifest needs, in one pass; running it again changes nothing. */
 export function prepareManifest(manifest: string): string {
-  return addScannerModule(addCameraPermission(allowCleartext(manifest)));
+  return forbidBackup(addScannerModule(addCameraPermission(allowCleartext(manifest))));
 }

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { addCameraPermission, addScannerModule, allowCleartext, prepareManifest } from '../manifestPatches';
+import {
+  addCameraPermission,
+  addScannerModule,
+  allowCleartext,
+  forbidBackup,
+  prepareManifest,
+} from '../manifestPatches';
 
 const GENERATED =
   '<manifest>\n    <application\n        android:allowBackup="true"\n        android:label="x">\n    </application>\n</manifest>';
@@ -33,6 +39,17 @@ describe('allowCleartext', () => {
 });
 
 describe('the other manifest patches', () => {
+  it('forbids the cloud backup and the copy to a new phone, once', () => {
+    const once = forbidBackup(GENERATED);
+    expect(once).toContain('android:allowBackup="false" android:dataExtractionRules="@xml/no_data_extraction"');
+    expect(once).not.toContain('android:allowBackup="true"');
+    expect(forbidBackup(once)).toBe(once);
+  });
+
+  it('fails when the manifest does not say what it does about backups', () => {
+    expect(() => forbidBackup('<manifest/>')).toThrow('Offending value: "<manifest/>"');
+  });
+
   it('declares the camera permission once', () => {
     const once = addCameraPermission(GENERATED);
     expect(once).toContain('android.permission.CAMERA');
@@ -54,6 +71,7 @@ describe('the other manifest patches', () => {
     const once = prepareManifest(GENERATED);
     expect(once).toContain('usesCleartextTraffic');
     expect(once).toContain('permission.CAMERA');
+    expect(once).toContain('android:allowBackup="false"');
     expect(prepareManifest(once)).toBe(once);
   });
 });
