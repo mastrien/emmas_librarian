@@ -153,6 +153,19 @@ describe('writing', () => {
     expect(await reader.listAnnotations(1)).toMatchObject([{ content_markdown: 'kept', article_id: 1 }]);
   });
 
+  it('tells and counts the articles whose PDF is here, of that project only', async () => {
+    library.applyRemote([
+      remote('articles', 'a2', { project_id: 'p1', title: 'No PDF', deleted_at: null }),
+      remote('projects', 'p2', { name: 'Other', created_at: '2026-10-01', deleted_at: null }),
+      remote('articles', 'a3', { project_id: 'p2', title: 'Elsewhere', deleted_at: null }),
+    ]);
+    await pdfs.put('a1', new Uint8Array(1));
+    await pdfs.put('a3', new Uint8Array(1));
+
+    expect(await reader.offlineArticleIds(1)).toEqual(new Set([1]));
+    expect(await reader.listProjects()).toMatchObject([{ offlinePdfs: 1 }, { offlinePdfs: 1 }]);
+  });
+
   it('tells the size of a downloaded PDF, or null when there is none', async () => {
     expect(await reader.pdfSize(1)).toBeNull();
     await pdfs.put('a1', new Uint8Array(2048));

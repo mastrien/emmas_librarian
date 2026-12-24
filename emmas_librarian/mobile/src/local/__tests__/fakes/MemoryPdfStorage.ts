@@ -16,7 +16,7 @@ export class MemoryPdfStorage implements PdfStorage {
     this.files.delete(articleUuid);
   }
 
-  public async sizes(): Promise<{ [articleUuid: string]: number }> {
-    return Object.fromEntries([...this.files].map(([uuid, bytes]) => [uuid, bytes.length]));
+  public async uuids(): Promise<Set<string>> {
+    return new Set(this.files.keys());
   }
 }

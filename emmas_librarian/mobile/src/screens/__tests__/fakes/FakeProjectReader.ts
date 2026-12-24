@@ -77,6 +77,7 @@ export class FakeProjectReader implements ProjectReader {
 
   listProjects = () => this.read(this.projects);
   listArticles = (projectId: number) => this.read(this.articles.filter((article) => article.project_id === projectId));
+  offlineArticleIds = (_projectId: number) => this.read(new Set(this.pdfs.keys()));
   getArticle = (articleId: number) => this.read(this.articles.find((article) => article.id === articleId) ?? null);
   listHighlights = (articleId: number) => this.read(this.highlights.filter((each) => each.article_id === articleId));
   listAnnotations = (articleId: number) => this.read(this.annotations.filter((each) => each.article_id === articleId));

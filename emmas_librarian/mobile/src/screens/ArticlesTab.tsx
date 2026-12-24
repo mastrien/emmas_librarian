@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Article } from '../../../src/types';
 import { Await, Empty } from '../components';
-import { useReader } from '../session/SessionContext';
+import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 
 const STATUS_LABELS: Record<string, string> = { new: 'Novo', read: 'Lido', archived: 'Arquivado' };
@@ -21,30 +21,39 @@ export function matchingArticles(articles: Article[], text: string): Article[] {
   return articles.filter((article) => plainText(`${article.title} ${article.authors ?? ''}`).includes(wanted));
 }
 
-const ArticleRow: React.FC<{ article: Article }> = ({ article }) => (
+const ArticleRow: React.FC<{ article: Article; offline: boolean }> = ({ article, offline }) => (
   <li>
     <Link to={`/articles/${article.id}`} className="m-row">
       <span className="m-row__title">{article.title}</span>
       <span className="m-row__detail">
         {[article.authors, article.year].filter(Boolean).join(' · ')}
         <span className={`m-badge m-badge--${article.status}`}>{STATUS_LABELS[article.status] ?? article.status}</span>
+        {offline && <span className="m-badge m-badge--offline">PDF no celular</span>}
       </span>
     </Link>
   </li>
 );
 
 /**
- * The articles of a project, with a filter by title or author.
+ * The articles of a project, with a filter by title or author, telling those whose PDF can be read with no computer.
  *
  * @example <ArticlesTab projectId={3} />
  */
 export const ArticlesTab: React.FC<{ projectId: number }> = ({ projectId }) => {
   const reader = useReader();
   const [filter, setFilter] = useState('');
-  const articles = useLoaded(useCallback(() => reader.listArticles(projectId), [reader, projectId]));
+  // A download or a sync can end with the list open.
+  const changes = useWorkspace().workspace?.changeCount();
+  const loaded = useLoaded(
+    useCallback(
+      () => Promise.all([reader.listArticles(projectId), reader.offlineArticleIds(projectId)]),
+      [reader, projectId],
+    ),
+    changes,
+  );
   return (
-    <Await loaded={articles}>
-      {(all) => {
+    <Await loaded={loaded}>
+      {([all, offline]) => {
         const shown = matchingArticles(all, filter);
         return (
           <>
@@ -61,7 +70,7 @@ export const ArticlesTab: React.FC<{ projectId: number }> = ({ projectId }) => {
             ) : (
               <ul className="m-list">
                 {shown.map((article) => (
-                  <ArticleRow key={article.id} article={article} />
+                  <ArticleRow key={article.id} article={article} offline={offline.has(article.id)} />
                 ))}
               </ul>
             )}
