@@ -38,12 +38,20 @@ function chosenOptions(library: LocalLibrary, answer: LocalRow): LocalRow[] {
   return uuids.flatMap((uuid) => library.find('project_category_options', uuid) ?? []).sort((a, b) => a.id - b.id);
 }
 
+/**
+ * Changing a category's type on the computer keeps what the article had under the old one. The options win while the
+ * category is a list; otherwise they only show until it is answered again (#269 review).
+ */
+function showsOptions(category: LocalRow, answer: LocalRow): boolean {
+  return category.type === 'enum' || category.type === 'multiselect' || (answer.value ?? null) === null;
+}
+
 function toArticleCategory(library: LocalLibrary, answer: LocalRow): ArticleCategory[] {
   const category = library.find('project_categories', String(answer.category_id));
   if (!category) return [];
   const known = { category_id: category.id, name: String(category.name), type: String(category.type) };
   const chosen = chosenOptions(library, answer);
-  if (chosen.length > 0) {
+  if (chosen.length > 0 && showsOptions(category, answer)) {
     const names = chosen.map((option) => String(option.name));
     return [{ ...known, value: names.join(', '), option_ids: chosen.map((option) => option.id), option_names: names }];
   }

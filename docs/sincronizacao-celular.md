@@ -7,9 +7,10 @@ O desktop só instala as tabelas e os gatilhos de sincronização na primeira ve
 
 ## Dados
 
-- **Tabelas laterais** (`sync_ids`, `sync_changes`, `sync_state`, `sync_pending_ops`): não mudam nenhuma coluna da biblioteca.
+- **Tabelas laterais** (`sync_ids`, `sync_changes`, `sync_state`, `sync_pending_ops`, `sync_category_answers`): não mudam nenhuma coluna da biblioteca.
   O release 1.2.0 foi retirado por falha de migração (issue #22); por isso o uuid de cada linha fica numa tabela à parte.
-- **Entidades sincronizadas** (`syncedTables.ts`): projetos, artigos, anotações, marca-textos, diário, links de acesso rápido.
+- **Entidades sincronizadas** (`syncedTables.ts`): projetos, artigos, anotações, marca-textos, diário, links de acesso rápido e,
+  só do computador para o celular, categorias, suas opções e as respostas de cada artigo.
   Caminhos de arquivo do computador (`local_file_path`) nunca saem.
 - **Captura de mudanças:** gatilhos de SQLite gravam em `sync_changes` toda inserção, alteração e exclusão. Escritas feitas pela
   própria sincronização ficam de fora (`sync_state.applying`), para não voltarem ao celular como se fossem do usuário.

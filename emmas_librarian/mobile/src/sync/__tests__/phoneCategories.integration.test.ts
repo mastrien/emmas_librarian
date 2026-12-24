@@ -129,6 +129,23 @@ describe('the categories of the computer on the phone', () => {
     expect(categories[0].parsedOptions?.map(({ name }) => name)).toEqual(['Survey', 'Caso', 'Outro']);
   });
 
+  it.each([
+    ['text', 'lido', 'lido'],
+    ['boolean', 'true', 'true'],
+    ['text', null, 'Survey'],
+  ] as const)('shows, after a list became %s answered with %s, what the computer shows', async (type, answer, text) => {
+    const category = projects.createProjectCategory(project, 'Lista', 'enum', [{ name: 'Survey' }]);
+    answers.setArticleCategory(article, category, idOfOption(category, 'Survey'));
+    projects.updateProjectCategory(category, 'Lista', type);
+    if (answer) answers.setArticleCategory(article, category, answer);
+    const workspace = await pairedWorkspace();
+
+    await workspace.syncNow();
+
+    expect(answers.getArticleCategories(article)[0].value).toBe(text);
+    expect(await shown(workspace)).toEqual([['Lista', text]]);
+  });
+
   it('brings them to a phone whose copy was saved before categories were part of the sync', async () => {
     const first = await pairedWorkspace();
     await first.syncNow();
