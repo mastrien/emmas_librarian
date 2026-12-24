@@ -32,9 +32,9 @@ describe('installSyncSchema', () => {
   it('can run twice without duplicating uuids or triggers', () => {
     const before = log.uuidOf('projects', 1);
     const triggers = (): string[] =>
-      (db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all() as { name: string }[]).map(
-        ({ name }) => name,
-      );
+      (
+        db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all() as { name: string }[]
+      ).map(({ name }) => name);
     const installed = triggers();
 
     installSyncSchema(db);
