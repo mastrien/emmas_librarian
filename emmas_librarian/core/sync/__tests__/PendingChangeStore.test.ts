@@ -84,6 +84,24 @@ describe('listPending', () => {
     expect(store.listPending()[0].current).toMatchObject({ name: 'Before' });
   });
 
+  it('shows the page a new diary page would replace, and none for a day without one', () => {
+    const project = projectWithUuid();
+    run("INSERT INTO project_diary (project_id, entry_date, content) VALUES (?, '2026-11-21', 'desktop')", project.id);
+    const page = (uuid: string, entry_date: string) =>
+      op({
+        entity: 'project_diary',
+        kind: 'insert',
+        uuid,
+        fields: { project_id: project.uuid, entry_date, content: 'x' },
+      });
+    store.stage([page('d-1', '2026-11-21'), page('d-2', '2026-11-22')]);
+
+    const [taken, free] = store.listPending();
+
+    expect(taken.current).toMatchObject({ content: 'desktop' });
+    expect(free.current).toBeNull();
+  });
+
   it('names a change to a row that is still to be added by the pending addition', () => {
     store.stage([
       op({ entity: 'projects', kind: 'insert', uuid: 'new-1', fields: { name: 'New project' } }),
@@ -203,6 +221,64 @@ describe('apply', () => {
     store.stage([op({ entity: 'projects', kind: 'update', uuid: project.uuid, fields: { name: 'Applied' } })]);
     store.apply(store.listPending().map((change) => change.operation.opId));
     expect(log.readSince(mark)).toEqual([]);
+  });
+});
+
+describe('apply: a newer change before an older one of the same row (Arca 480)', () => {
+  let link: { id: number; uuid: string };
+  const edit = (opId: string, fields: SyncOperation['fields'], more: Partial<SyncOperation> = {}) =>
+    op({ opId, entity: 'project_documents', kind: 'update', uuid: link.uuid, fields, ...more });
+  const saved = () => db.prepare('SELECT title, url FROM project_documents WHERE id = ?').get(link.id);
+  const waiting = () => store.listPending().map(({ operation }) => [operation.opId, operation.fields]);
+
+  beforeEach(() => {
+    const id = run("INSERT INTO project_documents (project_id, title, url) VALUES (?, 'O', 'o')", projectWithUuid().id);
+    link = { id, uuid: log.uuidOf('project_documents', id) };
+  });
+
+  it('settles the older one as applied, so its text cannot come back', () => {
+    store.stage([edit('old', { title: 'A' }), edit('new', { title: 'B' })]);
+
+    store.apply(['new']);
+
+    expect(waiting()).toEqual([]);
+    expect(store.decidedFor('phone-1').map(({ opId, status }) => [opId, status])).toEqual([
+      ['old', 'applied'],
+      ['new', 'applied'],
+    ]);
+    expect(store.apply(['old'])).toEqual([]);
+    expect(saved()).toEqual({ title: 'B', url: 'o' });
+  });
+
+  it('leaves waiting the columns the newer one did not write', () => {
+    store.stage([edit('old', { title: 'A', url: 'a' }), edit('new', { title: 'B' })]);
+
+    store.apply(['new']);
+
+    expect(waiting()).toEqual([['old', { url: 'a' }]]);
+    store.apply(['old']);
+    expect(saved()).toEqual({ title: 'B', url: 'a' });
+  });
+
+  it('leaves waiting a later change, another phone’s and another row’s', () => {
+    store.stage([
+      edit('other phone', { title: 'P' }, { deviceId: 'phone-2' }),
+      edit('other row', { title: 'R' }, { uuid: 'other' }),
+      edit('new', { title: 'B' }),
+      edit('later', { title: 'C' }),
+    ]);
+
+    store.apply(['new']);
+
+    expect(waiting().map(([opId]) => opId)).toEqual(['other phone', 'other row', 'later']);
+  });
+
+  it('leaves the older one waiting when the newer one could not be applied', () => {
+    store.stage([edit('old', { title: 'A' }), edit('new', { title: null })]);
+
+    expect(store.apply(['new'])[0].status).toBe('skipped');
+
+    expect(waiting()).toEqual([['old', { title: 'A' }]]);
   });
 });
 
