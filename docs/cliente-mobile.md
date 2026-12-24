@@ -59,7 +59,7 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.11.10-hotspot'
 $env:ANDROID_HOME = 'C:\Android\Sdk'
 npm run build:mobile
 npx cap add android          # só na primeira vez
-npm run android:prepare      # cleartext, CAMERA e leitor de QR no manifest; versão do app no build.gradle
+npm run android:prepare      # cleartext, CAMERA e leitor de QR e sem backup no manifest; versão, ícone e tela de abertura
 npx cap sync android
 cd android
 .\gradlew.bat assembleDebug
@@ -82,7 +82,9 @@ mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é 
 chave, quem já tem o app precisa desinstalar e perde o que ainda não sincronizou. Guarde o arquivo e a senha em dois
 lugares fora do repositório.
 
-Criar a chave e cadastrá-la uma única vez, numa janela do PowerShell, na pasta do repositório:
+O workflow recusa um APK assinado com outra chave: o SHA-256 do certificado esperado está nele.
+
+Criar a chave e cadastrá-la uma única vez (rode um comando por vez, porque o `keytool` lê a senha da janela), numa janela do PowerShell, na pasta do repositório:
 
 ```powershell
 $chave = "$HOME\emmas-librarian-android.p12"
@@ -98,6 +100,14 @@ fica no histórico do PowerShell. Para gerar o APK: `gh workflow run android-apk
 O `versionCode`, que o Android compara para aceitar uma atualização, sai da versão do `package.json` (1.5.0 vira 10500).
 O APK de teste tem outra assinatura: para trocar um pelo outro é preciso desinstalar, com tudo já sincronizado, e
 parear de novo.
+
+### Ícone e backup
+
+O ícone e a tela de abertura ficam em `mobile/android/res/` e entram no projeto gerado com `npm run android:prepare`. O
+desenho é o mesmo de `mobile/public/logo.svg`; se ele mudar, um teste avisa que o do Android ficou para trás.
+
+O app não entra no backup do Android nem na cópia para um celular novo, para a chave do pareamento não sair do aparelho.
+Num celular novo, a biblioteca volta do computador ao parear; o que não foi sincronizado no antigo se perde.
 
 ### Testar no aparelho
 
