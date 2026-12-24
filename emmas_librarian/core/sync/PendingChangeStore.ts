@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { ChangeLog } from './ChangeLog';
+import { diaryPageOfDay } from './diaryPageOfDay';
 import { OperationApplier, type ApplyOutcome } from './OperationApplier';
 import { parseOperation } from './operationParsing';
 import type { RowFields, SyncOperation } from './operations';
@@ -10,7 +11,10 @@ export type PendingStatus = 'pending' | 'applied' | 'rejected' | 'skipped';
 /** A staged phone change with the row as it is now on this computer, for the review screen. */
 export interface PendingChange {
   operation: SyncOperation;
-  /** The row today on this computer, or null for an insert or a row that is gone. */
+  /**
+   * The row today on this computer, or null when there is none. For a new diary page, the page that day already has
+   * here: accepting takes its place.
+   */
   current: RowFields | null;
   /** For a change to a row that does not exist here yet: the pending addition it follows, to name it by. */
   addition: RowFields | null;
@@ -24,6 +28,7 @@ export interface DecidedChange {
 }
 
 interface PendingRow {
+  seq: number;
   op_id: string;
   device_id: string;
   entity: SyncOperation['entity'];
@@ -112,7 +117,9 @@ export class PendingChangeStore {
   }
 
   private applyOne(row: PendingRow): DecidedChange {
-    const outcome: ApplyOutcome = this.applier.apply(toOperation(row));
+    const operation = toOperation(row);
+    const outcome: ApplyOutcome = this.applier.apply(operation);
+    if (outcome.status === 'applied') this.settleOvertaken(row, Object.keys(operation.fields ?? {}));
     const status = outcome.status;
     const reason = outcome.status === 'skipped' ? outcome.reason : null;
     this.db
@@ -121,17 +128,44 @@ export class PendingChangeStore {
     return { opId: row.op_id, status, reason };
   }
 
+  /**
+   * An older change of the same row still waiting loses the columns this one wrote: the phone had already replaced
+   * them, and accepting it later would bring the older text back here only (Arca 480). With nothing left to decide
+   * it counts as applied.
+   */
+  private settleOvertaken(accepted: PendingRow, columns: string[]): void {
+    const isOvertaken = (row: PendingRow): boolean =>
+      row.kind === 'update' &&
+      row.seq < accepted.seq &&
+      row.device_id === accepted.device_id &&
+      row.uuid === accepted.uuid;
+    for (const older of this.rowsWithStatus('pending').filter(isOvertaken)) {
+      const fields = Object.entries(toOperation(older).fields ?? {}).filter(([column]) => !columns.includes(column));
+      const status: PendingStatus = fields.length > 0 ? 'pending' : 'applied';
+      this.db
+        .prepare('UPDATE sync_pending_ops SET fields_json = ?, status = ? WHERE seq = ?')
+        .run(JSON.stringify(Object.fromEntries(fields)), status, older.seq);
+    }
+  }
+
   private rowsWithStatus(status: PendingStatus): PendingRow[] {
     return this.db
       .prepare(
-        'SELECT op_id, device_id, entity, uuid, kind, fields_json, changed_at FROM sync_pending_ops WHERE status = ? ORDER BY seq',
+        'SELECT seq, op_id, device_id, entity, uuid, kind, fields_json, changed_at FROM sync_pending_ops WHERE status = ? ORDER BY seq',
       )
       .all(status) as PendingRow[];
   }
 
   private currentRowOf(operation: SyncOperation): RowFields | null {
-    const localId = this.log.localIdOf(operation.entity, operation.uuid);
+    const localId = this.log.localIdOf(operation.entity, operation.uuid) ?? this.pageReplacedBy(operation);
     return localId === undefined ? null : this.exporter.exportRow(operation.entity, localId);
+  }
+
+  /** The local id of the page a new diary page would take the place of (Arca 460). */
+  private pageReplacedBy({ entity, kind, fields }: SyncOperation): number | undefined {
+    if (entity !== 'project_diary' || kind !== 'insert') return undefined;
+    const projectId = this.log.localIdOf('projects', String(fields?.project_id));
+    return diaryPageOfDay(this.db, projectId, fields?.entry_date)?.id;
   }
 }
 

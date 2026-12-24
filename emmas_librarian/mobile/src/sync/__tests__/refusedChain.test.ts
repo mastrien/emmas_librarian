@@ -68,6 +68,17 @@ describe('edits of one diary page', () => {
     expectBothSay('original');
   });
 
+  it('stay as the newest one when it is accepted before the older one (Arca 480)', async () => {
+    for (const text of ['A', 'B']) await write(text);
+    await phone.syncNow();
+    desktop.store.apply(waiting().slice(1));
+    desktop.applyAllPending();
+
+    await phone.syncNow();
+
+    expectBothSay('B');
+  });
+
   it('go back past two refused ones, decided one by one', async () => {
     for (const text of ['A', 'B', 'C']) await write(text);
     await phone.syncNow();

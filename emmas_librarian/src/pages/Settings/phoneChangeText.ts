@@ -35,7 +35,7 @@ export interface PhoneChangeText {
   entity: string;
   /** What the phone sent; for a delete, the row it wants to remove. */
   detail: string;
-  /** For an alteration, what the row says now on this computer. */
+  /** For an alteration or a replacement, what the row says now on this computer. */
   before: string | null;
   destructive: boolean;
 }
@@ -50,11 +50,13 @@ export function describePhoneChange(change: PendingPhoneChange): PhoneChangeText
   // A change carries only the columns it wrote (#211), so the rest of the name comes from the row itself.
   const sent = headline({ ...change.addition, ...change.current, ...change.fields });
   const now = headline(change.current);
+  // One diary page a day: a new page for a day this computer has takes the place of its page (Arca 460).
+  const replaces = change.kind === 'insert' && change.current !== null;
   return {
-    kind: KIND_NAMES[change.kind],
+    kind: replaces ? 'Substituir' : KIND_NAMES[change.kind],
     entity,
     detail: change.kind === 'delete' ? now || 'registro sem texto' : sent || 'sem texto',
-    before: change.kind === 'update' && now && now !== sent ? now : null,
+    before: (change.kind === 'update' || replaces) && now && now !== sent ? now : null,
     destructive: change.kind === 'delete',
   };
 }

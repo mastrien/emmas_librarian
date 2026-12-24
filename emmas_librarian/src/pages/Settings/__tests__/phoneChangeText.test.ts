@@ -32,6 +32,20 @@ describe('describePhoneChange', () => {
     });
   });
 
+  it('says a new diary page replaces the one that day already has here (Arca 460)', () => {
+    const page = { entry_date: '2026-11-21', content: 'Do computador' };
+    expect(
+      describePhoneChange(
+        change({
+          kind: 'insert',
+          entity: 'project_diary',
+          fields: { ...page, content: 'Do celular' },
+          current: page,
+        }),
+      ),
+    ).toMatchObject({ kind: 'Substituir', detail: 'Do celular', before: 'Do computador', destructive: false });
+  });
+
   it('names the row by this computer when the alteration does not touch its title (#211)', () => {
     expect(
       describePhoneChange(change({ entity: 'articles', fields: { year: 2020 }, current: { title: 'Stress' } })),

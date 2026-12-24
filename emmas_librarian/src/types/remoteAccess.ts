@@ -29,7 +29,7 @@ export interface PendingPhoneChange {
   kind: 'insert' | 'update' | 'delete';
   /** What the phone sent (columns of the row), or null for a delete. */
   fields: { [column: string]: string | number | null } | null;
-  /** The row as it is now on this computer, or null when there is none. */
+  /** The row as it is now on this computer (for a new diary page, the one it replaces), or null when there is none. */
   current: { [column: string]: string | number | null } | null;
   /** The pending addition this change follows, when its row is not on this computer yet. */
   addition: { [column: string]: string | number | null } | null;

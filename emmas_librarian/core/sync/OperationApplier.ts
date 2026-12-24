@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { keepDiaryVersion } from '../database/diaryVersions';
 import type { ChangeLog } from './ChangeLog';
+import { diaryPageOfDay } from './diaryPageOfDay';
 import type { RowFields, SyncOperation } from './operations';
 import { syncedTable, type SyncedEntity } from './syncedTables';
 
@@ -96,9 +97,7 @@ export class OperationApplier {
 
   /** True when a diary page already exists for that project and day, after saving its text to the history. */
   private keepDiaryHistory(fields: RowFields): boolean {
-    const found = this.db
-      .prepare('SELECT id, content FROM project_diary WHERE project_id = ? AND entry_date = ?')
-      .get(fields.project_id, fields.entry_date) as { id: number; content: string } | undefined;
+    const found = diaryPageOfDay(this.db, fields.project_id, fields.entry_date);
     if (!found) return false;
     keepDiaryVersion(this.db, Number(fields.project_id), String(fields.entry_date), found.content);
     return true;
