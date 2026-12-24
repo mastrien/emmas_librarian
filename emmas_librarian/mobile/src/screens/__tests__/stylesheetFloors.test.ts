@@ -83,6 +83,15 @@ describe('stylesheet floors of the accessibility decisions (Arca 10, 11, 14, 16)
     expect(rule('.m-badge--archived')).toContain('border-color: transparent');
   });
 
+  it('never writes in the accent colour over its own pale tone: orange, green, pink and red are too faint there', () => {
+    const faint = css
+      .split('}')
+      .filter((block) => block.includes('background: var(--color-primary-subtle)'))
+      .filter((block) => /[\s{;]color: var\(--color-primary(-text)?\)/.test(block));
+
+    expect(faint).toEqual([]);
+  });
+
   it('draws a ring on whatever has the keyboard focus', () => {
     expect(rule(':focus-visible')).toContain(
       'outline: 2px solid color-mix(in srgb, var(--color-primary-text) 75%, var(--text-heading))',
