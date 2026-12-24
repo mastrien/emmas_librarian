@@ -31,6 +31,7 @@ describe('categoryText and valueFor', () => {
     expect(categoryText({ category_id: 1, name: 'x', type: 'text', value: ' reler ' })).toBe('reler');
     expect(categoryText(undefined)).toBe('—');
     expect(categoryText({ category_id: 1, name: 'x', type: 'boolean', value: 'false' })).toBe('Não');
+    expect(categoryText({ category_id: 1, name: 'x', type: 'boolean', value: 'reler' })).toBe('—');
     expect(categoryText({ category_id: 1, name: 'x', type: 'text', value: 'true' })).toBe('true');
   });
 

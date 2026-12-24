@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ArticleCategoryRepository } from '../../../../core/database/ArticleCategoryRepository';
 import { ProjectRepository } from '../../../../core/database/ProjectRepository';
+import { installSyncSchema, removeSyncCapture } from '../../../../core/sync/syncSchema';
 import { LocalWorkspace, type WorkspaceEnvironment } from '../../local/LocalWorkspace';
 import { MemoryWorkspaceStorage } from '../../local/__tests__/fakes/MemoryWorkspaceStorage';
 import { DesktopFixture } from './support/DesktopFixture';
@@ -107,6 +108,25 @@ describe('the categories of the computer on the phone', () => {
     projects.deleteProjectCategory(note);
     await workspace.syncNow();
     expect(await shown(workspace)).toEqual([['Método', undefined]]);
+  });
+
+  it('keeps the order of what was made while no phone was paired (#269 review)', async () => {
+    const method = projects.createProjectCategory(project, 'Método', 'enum', [{ name: 'Survey' }, { name: 'Caso' }]);
+    const before = await pairedWorkspace();
+    await before.syncNow();
+    await before.unpair();
+    removeSyncCapture(desktop.db);
+    projects.addProjectCategoryOption(method, 'Outro');
+    projects.createProjectCategory(project, 'Nota', 'text');
+    installSyncSchema(desktop.db);
+    const workspace = await pairedWorkspace();
+
+    await workspace.syncNow();
+
+    const phoneProject = workspace.library.rows('projects').find((row) => row.name === 'Tese');
+    const categories = await workspace.reader.listCategories(Number(phoneProject?.id));
+    expect(categories.map(({ name }) => name)).toEqual(['Método', 'Nota']);
+    expect(categories[0].parsedOptions?.map(({ name }) => name)).toEqual(['Survey', 'Caso', 'Outro']);
   });
 
   it('brings them to a phone whose copy was saved before categories were part of the sync', async () => {

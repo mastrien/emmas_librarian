@@ -32,7 +32,8 @@ const chosenIds = (current: ArticleCategory | undefined) => (current?.option_ids
  */
 export function categoryText(current: ArticleCategory | undefined): string {
   const text = (current?.option_names?.join(', ') || current?.value || '').trim();
-  return (current?.type === 'boolean' && YES_NO[text]) || text || '—';
+  // A text from before the category became yes or no says neither, as on the computer.
+  return (current?.type === 'boolean' ? YES_NO[text] : text) || '—';
 }
 
 const TextField: React.FC<CategoryFieldProps> = ({ category, current, onChange }) => {

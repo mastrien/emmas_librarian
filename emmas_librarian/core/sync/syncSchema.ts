@@ -130,8 +130,9 @@ export function installSyncSchema(db: Database.Database): void {
     const logWasEmpty = db.prepare('SELECT 1 FROM sync_changes LIMIT 1').get() === undefined;
     for (const table of SYNCED_TABLES) {
       db.exec(captureTriggersSql(table));
-      assignMissingUuids(db, table);
+      // First, so the log follows the ids: the phone shows options in the order they arrive (#269 review).
       if (logWasEmpty) logLiveRowsMissingFromLog(db, table);
+      assignMissingUuids(db, table);
     }
   })();
 }
