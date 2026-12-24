@@ -1,18 +1,21 @@
 // Run after `npx cap add android` (the android/ folder is generated and not committed): npm run android:prepare
 import fs from 'fs';
 import path from 'path';
+import { version } from '../../package.json';
+import { prepareGradle } from './gradlePatches';
 import { prepareManifest } from './manifestPatches';
 
-const MANIFEST = path.join(__dirname, '../../android/app/src/main/AndroidManifest.xml');
+const APP = path.join(__dirname, '../../android/app');
 
-if (!fs.existsSync(MANIFEST)) {
-  throw new Error(`File not found. Offending value: "${MANIFEST}". Expected shape: run "npx cap add android" first`);
+function patchFile(file: string, patch: (text: string) => string, what: string): void {
+  if (!fs.existsSync(file)) {
+    throw new Error(`File not found. Offending value: "${file}". Expected shape: run "npx cap add android" first`);
+  }
+  const before = fs.readFileSync(file, 'utf8');
+  const after = patch(before);
+  fs.writeFileSync(file, after);
+  console.log(`${path.basename(file)} ${before === after ? 'was already prepared' : `prepared: ${what}`}`);
 }
-const before = fs.readFileSync(MANIFEST, 'utf8');
-const after = prepareManifest(before);
-fs.writeFileSync(MANIFEST, after);
-console.log(
-  before === after
-    ? 'AndroidManifest.xml was already prepared'
-    : 'AndroidManifest.xml prepared: cleartext, camera, scanner module',
-);
+
+patchFile(path.join(APP, 'src/main/AndroidManifest.xml'), prepareManifest, 'cleartext, camera, scanner module');
+patchFile(path.join(APP, 'build.gradle'), (gradle) => prepareGradle(gradle, version), `version ${version}`);

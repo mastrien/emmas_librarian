@@ -1,0 +1,104 @@
+name: Android APK
+
+# Builds the phone app and signs it. Nothing is published: the APK is an artifact of the run.
+#  - Manual run on main: signed with the real key (secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD,
+#    docs/cliente-mobile.md, "Gerar o APK assinado").
+#  - Pull request, or a manual run on another branch: the same steps with a key made for the run and thrown away, so a
+#    change is tested without the real key. That APK does not install over the real one and is not kept.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "emmas_librarian/capacitor.config.ts"
+      - "emmas_librarian/mobile/android/**"
+      - "emmas_librarian/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ./emmas_librarian
+        shell: bash
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: emmas_librarian/package-lock.json
+
+      - name: Install the JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The scripts build better-sqlite3 for Electron, which the phone app does not use.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate the Android project
+        run: |
+          npm run build:mobile
+          npx cap add android
+          npm run android:prepare
+
+      - name: Build the unsigned APK
+        working-directory: ./emmas_librarian/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Get the real key (main only)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          HAS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::The secret ANDROID_KEYSTORE_BASE64 is not set"; exit 1; }
+          [ "$HAS_PASSWORD" = true ] || { echo "::error::The secret ANDROID_KEYSTORE_PASSWORD is not set"; exit 1; }
+          # -i: PowerShell sends the text with a line break of its own (CRLF).
+          base64 -di <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
+
+      - name: Make a throwaway key (anywhere else)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 -storepass throwaway \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway"
+
+      - name: Sign the APK
+        env:
+          KEYSTORE: ${{ runner.temp }}/release.p12
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway' }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          mobile/android/signApk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$RUNNER_TEMP/emmas-librarian-$version.apk"
+
+      - name: Delete the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Check the version inside the APK
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          badging="$("${tools}aapt2" dump badging "$RUNNER_TEMP/emmas-librarian-$version.apk")"
+          head -1 <<< "$badging"
+          grep -q "^package: name='app.emmaslibrarian.mobile' versionCode='[0-9]*' versionName='$version'" <<< "$badging"
+          if grep -q '^application-debuggable' <<< "$badging"; then echo "::error::Debuggable APK"; exit 1; fi
+
+      - name: Keep the signed APK (main only)
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: emmas-librarian-apk
+          path: ${{ runner.temp }}/emmas-librarian-*.apk
+          if-no-files-found: error
