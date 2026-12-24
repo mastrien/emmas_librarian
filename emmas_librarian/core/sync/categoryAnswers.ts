@@ -26,13 +26,17 @@ const EVENTS = [
 const triggerName = (source: string, event: string): string => `sync_answers_${source}_${event.toLowerCase()}`;
 
 const VALUE_SQL = `(SELECT value FROM article_categories source
-  WHERE source.article_id = answer.article_id AND source.category_id = answer.category_id)`;
+  WHERE source.article_id = sync_category_answers.article_id AND source.category_id = sync_category_answers.category_id)`;
 const OPTIONS_SQL = `(SELECT group_concat(option_id) FROM (SELECT option_id FROM article_category_selections source
-  WHERE source.article_id = answer.article_id AND source.category_id = answer.category_id ORDER BY option_id))`;
+  WHERE source.article_id = sync_category_answers.article_id AND source.category_id = sync_category_answers.category_id ORDER BY option_id))`;
 
-/** Copies the library's values to the answers that `where` picks, touching only the ones that differ. */
+/**
+ * Copies the library's values to the answers that `where` picks, touching only the ones that differ. The table has no
+ * alias: inside a trigger SQLite only takes one since a recent version (3.45 refuses it), and an older one, as in
+ * other programs, then cannot open the library at all.
+ */
 const refreshSql = (where: string): string => `
-  UPDATE sync_category_answers AS answer SET value = ${VALUE_SQL}, option_ids = ${OPTIONS_SQL}
+  UPDATE sync_category_answers SET value = ${VALUE_SQL}, option_ids = ${OPTIONS_SQL}
   WHERE ${where} AND (value IS NOT ${VALUE_SQL} OR option_ids IS NOT ${OPTIONS_SQL});`;
 
 /** `NOT EXISTS`, not `OR IGNORE`: the conflict rule of the write that fired a trigger replaces the trigger's own. */
@@ -48,7 +52,7 @@ function followSql(source: string, event: string, row: 'NEW' | 'OLD'): string {
     CREATE TRIGGER IF NOT EXISTS ${triggerName(source, event)} AFTER ${event} ON ${source}
     BEGIN
       ${add}
-      ${refreshSql(`answer.article_id = ${row}.article_id AND answer.category_id = ${row}.category_id`)}
+      ${refreshSql(`article_id = ${row}.article_id AND category_id = ${row}.category_id`)}
     END;`;
 }
 
@@ -62,6 +66,7 @@ export function followCategoryAnswers(db: Database.Database): void {
   db.exec(ANSWERS_TABLE_SQL);
   db.exec(addMissingSql(SOURCES.map((source) => `SELECT article_id, category_id FROM ${source}`).join(' UNION ')));
   db.exec(refreshSql('1 = 1'));
+  unfollowCategoryAnswers(db); // so a library that has an earlier version of the triggers gets these
   for (const source of SOURCES) {
     for (const { event, row } of EVENTS) db.exec(followSql(source, event, row));
   }
