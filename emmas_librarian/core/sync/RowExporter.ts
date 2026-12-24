@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import type { ChangeLog } from './ChangeLog';
 import type { FieldValue, RowFields } from './operations';
-import { syncedTable, type SyncedEntity } from './syncedTables';
+import { syncedTable, type SyncedEntity, type SyncedTable } from './syncedTables';
 
 /**
  * Reads a synced row in the shape a phone receives: no local id, no file paths of this computer, and every
@@ -24,10 +24,20 @@ export class RowExporter {
     const fields: RowFields = {};
     for (const [column, value] of Object.entries(row)) {
       if (column === 'id' || table.localOnlyColumns.includes(column)) continue;
-      const parent = table.parents.find((candidate) => candidate.column === column);
-      fields[column] = parent ? this.parentUuid(parent.parent, value) : value;
+      fields[column] = this.wireValue(table, column, value);
     }
     return fields;
+  }
+
+  private wireValue(table: SyncedTable, column: string, value: FieldValue): FieldValue {
+    const parent = table.parents.find((candidate) => candidate.column === column);
+    if (parent) return this.parentUuid(parent.parent, value);
+    if (table.listColumn?.column !== column || value === null) return value;
+    const { parent: listed } = table.listColumn;
+    return String(value)
+      .split(',')
+      .map((id) => this.log.uuidOf(listed, Number(id)))
+      .join(',');
   }
 
   private parentUuid(parent: SyncedEntity, value: FieldValue): FieldValue {

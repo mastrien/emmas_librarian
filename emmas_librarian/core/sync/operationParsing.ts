@@ -54,6 +54,7 @@ export function parseOperation(db: Database.Database, raw: unknown): SyncOperati
     throw new Error(`Operation must be an object, got ${JSON.stringify(raw)}`);
   const input = raw as { [key: string]: unknown };
   const entity = syncedTable(requireText(input.entity, 'entity')).entity;
+  if (syncedTable(entity).readOnlyOnPhone) throw new Error(`A phone may not change ${entity}; it only receives it`);
   const kind = KINDS.find((candidate) => candidate === input.kind);
   if (!kind) throw new Error(`Operation kind must be one of ${KINDS.join(', ')}, got ${JSON.stringify(input.kind)}`);
   return {

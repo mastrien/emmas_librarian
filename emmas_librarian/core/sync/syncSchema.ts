@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'crypto';
+import { followCategoryAnswers, unfollowCategoryAnswers } from './categoryAnswers';
 import { SYNCED_TABLES, type SyncedTable } from './syncedTables';
 
 /**
@@ -125,11 +126,13 @@ function logLiveRowsMissingFromLog(db: Database.Database, table: SyncedTable): v
 export function installSyncSchema(db: Database.Database): void {
   db.transaction(() => {
     db.exec(SYNC_TABLES_SQL);
+    followCategoryAnswers(db);
     const logWasEmpty = db.prepare('SELECT 1 FROM sync_changes LIMIT 1').get() === undefined;
     for (const table of SYNCED_TABLES) {
       db.exec(captureTriggersSql(table));
-      assignMissingUuids(db, table);
+      // First, so the log follows the ids: the phone shows options in the order they arrive (#269 review).
       if (logWasEmpty) logLiveRowsMissingFromLog(db, table);
+      assignMissingUuids(db, table);
     }
   })();
 }
@@ -147,6 +150,7 @@ export function removeSyncCapture(db: Database.Database): void {
   db.transaction(() => {
     const installed = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_changes'").get();
     if (!installed) return;
+    unfollowCategoryAnswers(db);
     for (const { entity } of SYNCED_TABLES) {
       for (const suffix of CAPTURE_SUFFIXES) db.exec(`DROP TRIGGER IF EXISTS sync_${entity}_${suffix}`);
     }

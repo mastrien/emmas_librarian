@@ -17,7 +17,7 @@ import {
 import { LocalLibrary, type LibraryClock } from './LocalLibrary';
 import { describePending, type PendingChange } from './describePending';
 import { LocalProjectReader } from './LocalProjectReader';
-import { emptyState, type LibraryState, type UndoneChange } from './libraryState';
+import { emptyState, withEveryEntity, type LibraryState, type UndoneChange } from './libraryState';
 import type { PdfStorage, StateStorage } from './storage';
 import { errorText } from '../errorText';
 
@@ -75,7 +75,7 @@ export class LocalWorkspace {
   public static async open(env: WorkspaceEnvironment): Promise<LocalWorkspace> {
     const desktop = await env.identity.loadIdentity();
     const saved = await env.state.load();
-    const state: LibraryState = saved ?? emptyState(desktop?.deviceId ?? env.clock.newUuid());
+    const state: LibraryState = saved ? withEveryEntity(saved) : emptyState(desktop?.deviceId ?? env.clock.newUuid());
     // The saved copy is written after every change; a failed write is reported on the next sync, not here.
     let opened: LocalWorkspace | null = null;
     const library = new LocalLibrary(state, env.clock, () => {

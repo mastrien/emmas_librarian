@@ -20,6 +20,9 @@ export function valueFor(values: ArticleCategory[], category: ProjectCategory): 
   return mine.find((value) => value.option_ids) ?? mine[0];
 }
 
+/** How the computer stores the answer of a yes or no category. */
+const YES_NO: { [value: string]: string } = { true: 'Sim', false: 'Não' };
+
 const chosenIds = (current: ArticleCategory | undefined) => (current?.option_ids ?? []).map(String);
 
 /**
@@ -28,7 +31,9 @@ const chosenIds = (current: ArticleCategory | undefined) => (current?.option_ids
  * @example categoryText({ option_names: ['Survey', 'Estudo de caso'], ... }) // 'Survey, Estudo de caso'
  */
 export function categoryText(current: ArticleCategory | undefined): string {
-  return (current?.option_names?.join(', ') || current?.value || '').trim() || '—';
+  const text = (current?.option_names?.join(', ') || current?.value || '').trim();
+  // A text from before the category became yes or no says neither, as on the computer.
+  return (current?.type === 'boolean' ? YES_NO[text] : text) || '—';
 }
 
 const TextField: React.FC<CategoryFieldProps> = ({ category, current, onChange }) => {

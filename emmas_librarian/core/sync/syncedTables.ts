@@ -9,7 +9,10 @@ export type SyncedEntity =
   | 'annotations'
   | 'highlights'
   | 'project_diary'
-  | 'project_documents';
+  | 'project_documents'
+  | 'project_categories'
+  | 'project_category_options'
+  | 'sync_category_answers';
 
 /** A column holding the local id of a row in another synced table; on the wire it becomes that row's uuid. */
 export interface ParentColumn {
@@ -22,6 +25,10 @@ export interface SyncedTable {
   parents: readonly ParentColumn[];
   /** Columns that describe this computer (file paths) and so are never sent to a phone. */
   localOnlyColumns: readonly string[];
+  /** A column with several local ids separated by commas; on the wire, the uuids of those rows. */
+  listColumn?: ParentColumn;
+  /** The phone receives these rows and may not change them (yet). */
+  readOnlyOnPhone?: true;
 }
 
 export const SYNCED_TABLES: readonly SyncedTable[] = [
@@ -52,6 +59,29 @@ export const SYNCED_TABLES: readonly SyncedTable[] = [
     entity: 'project_documents',
     parents: [{ column: 'project_id', parent: 'projects' }],
     localOnlyColumns: ['local_file_path'],
+  },
+  {
+    entity: 'project_categories',
+    parents: [{ column: 'project_id', parent: 'projects' }],
+    localOnlyColumns: [],
+    readOnlyOnPhone: true,
+  },
+  {
+    entity: 'project_category_options',
+    parents: [{ column: 'category_id', parent: 'project_categories' }],
+    localOnlyColumns: [],
+    readOnlyOnPhone: true,
+  },
+  {
+    // Not a table of the library: see categoryAnswers.ts.
+    entity: 'sync_category_answers',
+    parents: [
+      { column: 'article_id', parent: 'articles' },
+      { column: 'category_id', parent: 'project_categories' },
+    ],
+    localOnlyColumns: [],
+    listColumn: { column: 'option_ids', parent: 'project_category_options' },
+    readOnlyOnPhone: true,
   },
 ];
 

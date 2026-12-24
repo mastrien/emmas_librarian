@@ -31,12 +31,17 @@ describe('installSyncSchema', () => {
 
   it('can run twice without duplicating uuids or triggers', () => {
     const before = log.uuidOf('projects', 1);
+    const triggers = (): string[] =>
+      (db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all() as { name: string }[]).map(
+        ({ name }) => name,
+      );
+    const installed = triggers();
+
     installSyncSchema(db);
+
     expect(log.uuidOf('projects', 1)).toBe(before);
-    const triggers = db
-      .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync_%'")
-      .get() as { n: number };
-    expect(triggers.n).toBe(18);
+    expect(installed).toContain('sync_projects_ai');
+    expect(triggers()).toEqual(installed);
   });
 
   it('logs rows that existed before sync was enabled as inserts, so the phone receives the library', () => {

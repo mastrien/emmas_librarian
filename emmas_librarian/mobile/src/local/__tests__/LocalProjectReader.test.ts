@@ -74,9 +74,22 @@ describe('reading', () => {
     expect(Array.from((await reader.readPdf(1)) ?? [])).toEqual([1, 2, 3]);
   });
 
-  it('has no categories yet, because they do not sync', async () => {
-    expect(await reader.listCategories(1)).toEqual([]);
-    expect(await reader.listArticleCategories(1)).toEqual([]);
+  it('leaves out an option and a category this phone does not know', async () => {
+    library.applyRemote([
+      remote('project_categories', 'c1', { project_id: 'p1', name: 'Method', type: 'enum', position: null }),
+      remote('project_category_options', 'o1', { category_id: 'c1', name: 'Survey' }),
+      remote('sync_category_answers', 'x1', {
+        article_id: 'a1',
+        category_id: 'c1',
+        value: null,
+        option_ids: 'o1,gone',
+      }),
+      remote('sync_category_answers', 'x2', { article_id: 'a1', category_id: 'gone', value: 'x', option_ids: null }),
+    ]);
+
+    expect(await reader.listArticleCategories(1)).toEqual([
+      { category_id: 1, name: 'Method', type: 'enum', value: 'Survey', option_ids: [1], option_names: ['Survey'] },
+    ]);
   });
 });
 
@@ -136,7 +149,7 @@ describe('writing', () => {
     expect(reader.standingOf(project)).toEqual({ origin: 'own', pendingChanges: 0 });
   });
 
-  it('offers no way to change categories, which do not sync yet', () => {
+  it('offers no way to change categories, which only come from the computer', () => {
     expect(reader.writer.setArticleCategory).toBeUndefined();
   });
 
