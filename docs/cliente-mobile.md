@@ -17,8 +17,8 @@ O aplicativo guarda uma **biblioteca própria no aparelho**, sincronizada com o 
   marcação de trechos com nota.
 - **Diário:** uma página por vez, com calendário. Qualquer dia pode ser escrito.
 - **Acesso rápido:** links abrem no navegador, e dá para adicionar um.
-- **Categorias:** ainda não sincronizam, então não aparecem no celular. A tela que as mostra e edita já existe
-  (`CategoryFields.tsx`) e espera por `ProjectWriter.setArticleCategory`.
+- **Categorias:** as do projeto aparecem na página do artigo e podem ser preenchidas. Criar ou mudar as categorias em si
+  continua no computador.
 
 ## Como é feito
 
@@ -75,8 +75,8 @@ Para instalar:
 
 O workflow `Android APK` (`.github/workflows/android-apk.yml`) gera o APK de release e o assina. Rodado à mão na `main`,
 usa a chave verdadeira e guarda o APK como artefato da execução, sem publicar nada. Numa tag de versão, o workflow
-`Build and Release` chama este e põe o APK no rascunho da versão, junto com os instaladores. Em PRs e em outras branches, os
-mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é um passo separado da compilação
+`Build and Release` chama este e põe o APK no rascunho da versão, junto com os instaladores: confira se ele está lá antes
+de publicar. Em PRs e em outras branches, os mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é um passo separado da compilação
 (`mobile/android/signApk.sh`), para que nem o Gradle nem os pacotes do npm rodem com a senha no ambiente.
 
 **A chave não pode se perder.** O Android só instala uma atualização por cima se ela tiver a mesma assinatura. Sem a

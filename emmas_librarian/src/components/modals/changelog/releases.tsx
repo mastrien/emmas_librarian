@@ -12,8 +12,9 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     items: [
       <>
         <strong>Aplicativo para celular:</strong> agora dá para abrir a biblioteca no celular Android, ler os PDFs,
-        marcar trechos, preencher categorias e escrever no diário, mesmo longe do computador. O arquivo{' '}
-        <code>.apk</code> está na página da versão, junto com os instaladores. Ainda não há versão para iPhone.
+        marcar trechos, preencher categorias e escrever no diário. Longe do computador, abrem os PDFs que você já tiver
+        baixado no celular. O arquivo <code>.apk</code> está na página da versão, junto com os instaladores. Ainda não
+        há versão para iPhone.
       </>,
       <>
         <strong>Sincronização:</strong> em Configurações, &quot;Acesso pelo celular&quot;, ligue a sincronização e leia

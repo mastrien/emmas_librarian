@@ -18,6 +18,14 @@ jobs:
       - name: Check out Git repository
         uses: actions/checkout@v4
 
+      # Every file name comes from package.json; a tag of another version would only fail after the draft exists.
+      - name: Check that the tag is the version of package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version="$(node -p "require('./emmas_librarian/package.json').version")"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Tag $GITHUB_REF_NAME, but package.json says $version"; exit 1; }
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
@@ -35,7 +43,8 @@ jobs:
         working-directory: ./emmas_librarian
         run: npm test
 
-  # The phone app of the same version. It comes before the installers so that a version never gets a draft without it.
+  # The phone app of the same version. It comes before the installers: if it fails, no draft is created. The last job
+  # (release-apk) puts it in the draft, so a draft without the .apk is one that job did not finish.
   android:
     uses: ./.github/workflows/android-apk.yml
     secrets:
