@@ -39,11 +39,11 @@ describe('PDFs', () => {
     expect(await storage.get('nope')).toBeNull();
   });
 
-  it('lists the sizes and forgets a removed PDF', async () => {
+  it('lists the articles with a PDF and forgets a removed one', async () => {
     await storage.put('a', new Uint8Array(10));
     await storage.put('b', new Uint8Array(3));
     await storage.remove('a');
-    expect(await storage.sizes()).toEqual({ b: 3 });
+    expect(await storage.uuids()).toEqual(new Set(['b']));
   });
 
   it('forgets everything on clear', async () => {
@@ -51,7 +51,7 @@ describe('PDFs', () => {
     await storage.put('a', new Uint8Array(1));
     await storage.clear();
     expect(await storage.load()).toBeNull();
-    expect(await storage.sizes()).toEqual({});
+    expect(await storage.uuids()).toEqual(new Set());
   });
 });
 

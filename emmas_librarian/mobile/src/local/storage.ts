@@ -11,6 +11,6 @@ export interface PdfStorage {
   get(articleUuid: string): Promise<Uint8Array | null>;
   put(articleUuid: string, bytes: Uint8Array): Promise<void>;
   remove(articleUuid: string): Promise<void>;
-  /** uuid → size in bytes, for "PDF no celular · 2,4 MB" and the storage summary. */
-  sizes(): Promise<{ [articleUuid: string]: number }>;
+  /** The articles whose PDF is here. The files stay unread: a list needs to know this of every article. */
+  uuids(): Promise<Set<string>>;
 }

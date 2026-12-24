@@ -69,10 +69,8 @@ export class IndexedDbStorage implements StateStorage, PdfStorage, IdentityStora
     await request(this.store(PDF_STORE, 'readwrite').delete(articleUuid));
   }
 
-  public async sizes(): Promise<{ [articleUuid: string]: number }> {
-    const store = this.store(PDF_STORE, 'readonly');
-    const [keys, values] = await Promise.all([request(store.getAllKeys()), request(store.getAll())]);
-    return Object.fromEntries(keys.map((key, index) => [String(key), (values[index] as ArrayBuffer).byteLength]));
+  public async uuids(): Promise<Set<string>> {
+    return new Set((await request(this.store(PDF_STORE, 'readonly').getAllKeys())).map(String));
   }
 
   /** Forgets everything on this phone (unpairing): the state and every PDF. */

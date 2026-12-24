@@ -48,26 +48,26 @@ export class LocalProjectReader implements ProjectReader {
   }
 
   async listProjects(): Promise<Project[]> {
-    const sizes = await this.pdfs.sizes();
+    const withPdf = await this.pdfs.uuids();
     return this.library
       .rows('projects')
       .filter(isLive)
       .map((row) => ({
         ...typed<Project>(this.library, 'projects', row),
         ...this.standingOf(row.id),
-        ...this.countsOf(row.uuid, sizes),
+        ...this.countsOf(row.uuid, withPdf),
       }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
 
-  private countsOf(projectUuid: string, pdfSizes: { [articleUuid: string]: number }): ProjectCounts {
+  private countsOf(projectUuid: string, withPdf: Set<string>): ProjectCounts {
     const articles = childrenOf(this.library, 'articles', 'project_id', projectUuid);
     const highlights = articles.flatMap((article) =>
       childrenOf(this.library, 'highlights', 'article_id', article.uuid),
     );
     return {
       articles: articles.length,
-      offlinePdfs: articles.filter((article) => article.uuid in pdfSizes).length,
+      offlinePdfs: articles.filter((article) => withPdf.has(article.uuid)).length,
       highlights: highlights.length,
     };
   }
@@ -88,6 +88,13 @@ export class LocalProjectReader implements ProjectReader {
 
   async listArticles(projectId: number): Promise<Article[]> {
     return this.childrenTyped<Article>('articles', 'project_id', 'projects', projectId);
+  }
+
+  async offlineArticleIds(projectId: number): Promise<Set<number>> {
+    const project = rowById(this.library, 'projects', projectId);
+    const withPdf = await this.pdfs.uuids();
+    const articles = childrenOf(this.library, 'articles', 'project_id', project.uuid);
+    return new Set(articles.filter((article) => withPdf.has(article.uuid)).map((article) => article.id));
   }
 
   async getArticle(articleId: number): Promise<Article | null> {
@@ -121,8 +128,7 @@ export class LocalProjectReader implements ProjectReader {
   }
 
   async pdfSize(articleId: number): Promise<number | null> {
-    const uuid = rowById(this.library, 'articles', articleId).uuid;
-    return (await this.pdfs.sizes())[uuid] ?? null;
+    return (await this.readPdf(articleId))?.length ?? null;
   }
 
   async listDiary(projectId: number): Promise<DiaryEntry[]> {

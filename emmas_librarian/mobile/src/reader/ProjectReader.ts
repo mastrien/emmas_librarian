@@ -74,6 +74,8 @@ export interface ProjectReader {
   /** Where a project came from and its waiting changes. */
   standingOf(projectId: number): ProjectStanding;
   listArticles(projectId: number): Promise<Article[]>;
+  /** The articles of a project whose PDF is kept on the phone. */
+  offlineArticleIds(projectId: number): Promise<Set<number>>;
   getArticle(articleId: number): Promise<Article | null>;
   listHighlights(articleId: number): Promise<Highlight[]>;
   listAnnotations(articleId: number): Promise<Annotation[]>;

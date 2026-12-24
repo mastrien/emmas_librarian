@@ -20,6 +20,14 @@ export interface PhoneIdentity {
   deviceKey: Bytes;
 }
 
+/** The phone was unpaired while the computer answered: what it says no longer has where to go (Arca 479). */
+export class UnpairedMeanwhileError extends Error {
+  constructor() {
+    super('Este celular foi despareado enquanto o computador respondia. Nada foi guardado.');
+    this.name = 'UnpairedMeanwhileError';
+  }
+}
+
 /** A safety stop: 200 rounds of 500 changes is 100 thousand rows, more than a library has. */
 const MAX_ROUNDS = 200;
 
@@ -58,6 +66,8 @@ export class PhoneSyncClient {
     private readonly identity: PhoneIdentity,
     private readonly library: LocalLibrary,
     private readonly transport: SyncTransport,
+    /** Asked after each answer; false once the phone was unpaired. */
+    private readonly stillPaired: () => boolean = () => true,
   ) {}
 
   /**
@@ -95,7 +105,12 @@ export class PhoneSyncClient {
     const sealed = await opened.channel.seal(utf8(JSON.stringify(request)));
     const reply = await this.transport.pdf(opened.sessionId, sealed);
     const response = JSON.parse(new TextDecoder().decode(await opened.channel.unseal(reply))) as PdfResponse;
+    this.requirePaired();
     return response.found && response.data ? fromBase64Url(response.data) : null;
+  }
+
+  private requirePaired(): void {
+    if (!this.stillPaired()) throw new UnpairedMeanwhileError();
   }
 
   private async openChannel(): Promise<{ channel: SecureChannel; sessionId: string }> {
@@ -116,6 +131,7 @@ export class PhoneSyncClient {
     const sealed = await opened.channel.seal(utf8(JSON.stringify(request)));
     const reply = await this.transport.round(opened.sessionId, sealed);
     const plain = await opened.channel.unseal(reply);
+    this.requirePaired();
     return parseResponse(JSON.parse(new TextDecoder().decode(plain)));
   }
 

@@ -134,7 +134,7 @@ export class LocalWorkspace {
   /**
    * Looks for the same computer at another address, by syncing there. The address is kept only when that works: only
    * the paired computer can answer, so a wrong number never replaces one that may still be right (Arca 459). Until
-   * then nothing here changes, so unpairing meanwhile stays done (#265 review).
+   * then nothing here changes, and an unpairing meanwhile ends the attempt (`UnpairedMeanwhileError`).
    *
    * @throws Error with the reason in words for the screen; the phone then keeps the address it had
    */
@@ -146,7 +146,6 @@ export class LocalWorkspace {
         ? new NotThePairedComputerError(moved.baseUrl, error)
         : error;
     });
-    if (this.desktop !== before) return report;
     this.desktop = moved;
     this.changed();
     await this.env.identity.saveIdentity(moved);
@@ -211,7 +210,7 @@ export class LocalWorkspace {
   /** Forgets the pairing and the copy of the library (plan 2026-11-21); projects made here are lost too. */
   public async unpair(): Promise<void> {
     const forgotten = this.desktop;
-    // Before the wipe, not after: a `moveTo` ending while it runs would save the pairing again (#265 review).
+    // Before the wipe, not after: an answer arriving while it runs would be saved again (#265 review, Arca 479).
     this.desktop = null;
     await this.env.wipe().catch((failure: unknown) => {
       this.desktop = forgotten; // still on this phone, so the person can try again
@@ -230,7 +229,10 @@ export class LocalWorkspace {
 
   private clientFor(desktop: PairedDesktop): PhoneSyncClient {
     const transport = new HttpSyncTransport(desktop.baseUrl, this.env.send);
-    return new PhoneSyncClient(this.env.crypto, identityOf(desktop), this.library, transport);
+    // `desktop` may be an address being tried, so what must stay the same is the pairing this phone has now.
+    const paired = this.desktop;
+    const stillPaired = () => this.desktop === paired;
+    return new PhoneSyncClient(this.env.crypto, identityOf(desktop), this.library, transport, stillPaired);
   }
 
   /** Counts what the screens were told about; changes whenever `subscribe` listeners are called. */

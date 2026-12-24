@@ -42,6 +42,7 @@ beforeEach(() => {
   counter = 0;
   network.computerAt = '192.168.0.10:47811';
   network.answer = null;
+  network.hold = null;
 });
 
 afterEach(() => desktop.close());
@@ -124,6 +125,32 @@ describe('LocalWorkspace', () => {
     await workspace.unpair();
 
     expect(workspace.status()).toMatchObject({ lastError: null, unreachable: false, address: null });
+  });
+
+  it.each([
+    ['a sync', (workspace: LocalWorkspace) => workspace.syncNow()],
+    ['an attempt at another address', (workspace: LocalWorkspace) => workspace.moveTo('192.168.0.10:47811')],
+    ['a PDF', (workspace: LocalWorkspace) => workspace.downloadPdf(1)],
+  ])('keeps nothing of %s that the computer answers after the person unpaired (Arca 479)', async (_label, ask) => {
+    const project = desktop.run("INSERT INTO projects (name) VALUES ('P')");
+    const article = desktop.run('INSERT INTO articles (project_id, title) VALUES (?, ?)', project, 'A');
+    desktop.pdfs.set(desktop.log.uuidOf('articles', article), new Uint8Array([37]));
+    const workspace = await pairedWorkspace();
+    await workspace.syncNow();
+    desktop.run("INSERT INTO projects (name) VALUES ('Novo')");
+    let answer = (): void => undefined;
+    network.hold = new Promise<void>((resolve) => (answer = resolve));
+
+    const asked = expect(ask(workspace)).rejects.toThrow('despareado');
+    await workspace.unpair();
+    answer();
+    await asked;
+    await flush();
+
+    expect(workspace.library.rows('projects')).toEqual([]);
+    expect(await storage.load()).toBeNull();
+    expect(await storage.pdfs.uuids()).toEqual(new Set());
+    expect(workspace.status()).toMatchObject({ pairedTo: null, lastSyncAt: null, lastError: null, syncing: false });
   });
 
   it('shows no failure of a sync that ends after the person unpaired', async () => {
@@ -271,7 +298,7 @@ describe('LocalWorkspace when the computer changes address (Arca 459)', () => {
     const workspace = await LocalWorkspace.open({ ...environment(), wipe: slowWipe });
     network.computerAt = '192.168.0.12:47811';
 
-    const move = workspace.moveTo('192.168.0.12');
+    const move = workspace.moveTo('192.168.0.12').catch(() => undefined);
     const unpaired = workspace.unpair();
     await move;
     finishWipe();

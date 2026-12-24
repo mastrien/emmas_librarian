@@ -51,6 +51,19 @@ describe('ProjectsScreen', () => {
   });
 });
 
+describe('the articles of a project', () => {
+  it('tells which ones have their PDF on the phone', async () => {
+    const reader = new FakeProjectReader();
+    reader.articles = [anArticle({ id: 1, title: 'Baixado' }), anArticle({ id: 2, title: 'Sem PDF' })];
+    reader.pdfs.set(1, new Uint8Array([37]));
+
+    renderLibrary(reader, '/projects/1');
+
+    expect(await screen.findByRole('link', { name: /Baixado/ })).toHaveTextContent('PDF no celular');
+    expect(screen.getByRole('link', { name: /Sem PDF/ })).not.toHaveTextContent('PDF no celular');
+  });
+});
+
 describe('matchingArticles', () => {
   const articles = [
     anArticle({ id: 1, title: 'Revisão sistemática', authors: 'Silva, A.' }),
