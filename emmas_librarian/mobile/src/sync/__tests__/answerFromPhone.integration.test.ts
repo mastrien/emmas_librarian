@@ -102,6 +102,25 @@ describe('answering the categories on the phone', () => {
     expect(await onPhone()).toEqual(['Survey']);
   });
 
+  it('answers again, as a new answer, after one was taken back before a sync', async () => {
+    await answer(NOTE, 'reler');
+    await answer(NOTE, null);
+    await answer(NOTE, 'lido');
+
+    await decide('apply');
+
+    expect(onComputer()).toEqual(['lido']);
+  });
+
+  it('sees no change in the same options chosen in another order', async () => {
+    answers.setArticleCategory(article, method, options.slice(0, 2));
+    await workspace.syncNow();
+
+    await answer(METHOD, '2,1');
+
+    expect(waiting()).toEqual([]);
+  });
+
   it('makes nothing of clearing a category that was never answered', async () => {
     await answer(NOTE, null);
 

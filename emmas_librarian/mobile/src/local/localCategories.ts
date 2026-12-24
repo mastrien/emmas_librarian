@@ -61,17 +61,15 @@ function toArticleCategory(library: LocalLibrary, answer: LocalRow): ArticleCate
 
 /**
  * The answer of an article in a category. When both devices answered it for the first time there are two rows until
- * the computer decides: the one made here is what the person wrote, so it is the one to show and to edit.
+ * the computer decides. The one made here is always the first (it is only made when there is none), and it is what
+ * the person wrote, so it is the one to show and to edit.
  *
  * @example answerRow(library, articleUuid, categoryUuid)?.option_ids // 'o1,o2'
  */
 export function answerRow(library: LocalLibrary, articleUuid: string, categoryUuid: string): LocalRow | undefined {
-  const rows = childrenOf(library, 'sync_category_answers', 'article_id', articleUuid).filter(
+  return childrenOf(library, 'sync_category_answers', 'article_id', articleUuid).find(
     (row) => row.category_id === categoryUuid,
   );
-  const madeHere = (row: LocalRow) =>
-    library.state.outbox.some(({ operation }) => operation.kind === 'insert' && operation.uuid === row.uuid);
-  return rows.find(madeHere) ?? rows[0];
 }
 
 const YES_NO: { [value: string]: string } = { true: 'Sim', false: 'Não' };
