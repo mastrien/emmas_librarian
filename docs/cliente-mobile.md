@@ -59,7 +59,7 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.11.10-hotspot'
 $env:ANDROID_HOME = 'C:\Android\Sdk'
 npm run build:mobile
 npx cap add android          # só na primeira vez
-npm run android:prepare      # cleartext, CAMERA e módulo do leitor de QR no manifest
+npm run android:prepare      # cleartext, CAMERA e leitor de QR no manifest; versão do app no build.gradle
 npx cap sync android
 cd android
 .\gradlew.bat assembleDebug
@@ -70,6 +70,34 @@ Para instalar:
 
 - Com o celular em modo desenvolvedor, depuração USB ligada e cabo: `adb install -r app-debug.apk`.
 - Ou copie o arquivo para o celular, abra-o e permita a instalação de fontes desconhecidas quando o Android pedir.
+
+### Gerar o APK assinado
+
+O workflow `Android APK` (`.github/workflows/android-apk.yml`) gera o APK de release e o assina. Rodado à mão na `main`,
+usa a chave verdadeira e guarda o APK como artefato da execução, sem publicar nada. Em PRs e em outras branches, os
+mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é um passo separado da compilação
+(`mobile/android/signApk.sh`), para que nem o Gradle nem os pacotes do npm rodem com a senha no ambiente.
+
+**A chave não pode se perder.** O Android só instala uma atualização por cima se ela tiver a mesma assinatura. Sem a
+chave, quem já tem o app precisa desinstalar e perde o que ainda não sincronizou. Guarde o arquivo e a senha em dois
+lugares fora do repositório.
+
+Criar a chave e cadastrá-la uma única vez, numa janela do PowerShell, na pasta do repositório:
+
+```powershell
+$chave = "$HOME\emmas-librarian-android.p12"
+& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $chave -storetype PKCS12 -alias emmas-librarian `
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Emma's Librarian"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($chave)) | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+```
+
+O `keytool` pede para criar a senha, e o último comando pede a mesma senha de novo. Os dois a leem da janela: ela não
+fica no histórico do PowerShell. Para gerar o APK: `gh workflow run android-apk.yml --ref main`.
+
+O `versionCode`, que o Android compara para aceitar uma atualização, sai da versão do `package.json` (1.5.0 vira 10500).
+O APK de teste tem outra assinatura: para trocar um pelo outro é preciso desinstalar, com tudo já sincronizado, e
+parear de novo.
 
 ### Testar no aparelho
 

@@ -5,7 +5,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * WebView. Cleartext is allowed because the app talks to the computer's sync port over plain HTTP on the
  * local network; everything of value on it is already sealed by the secure channel (core/sync/crypto).
  *
- * Build and run (needs the Android SDK, which is not part of this repository's CI):
+ * Build and run (needs the Android SDK; the signed APK comes from .github/workflows/android-apk.yml):
  *   npm run build:mobile && npx cap add android && npx cap sync android && npx cap open android
  */
 const config: CapacitorConfig = {
