@@ -17,6 +17,9 @@ const NOUNS: { [entity in SyncedEntity]: { added: string; changed: string; remov
   highlights: { added: 'Marcação nova', changed: 'Marcação alterada', removed: 'Excluir marcação' },
   project_diary: { added: 'Página do diário', changed: 'Página do diário', removed: 'Excluir página do diário' },
   project_documents: { added: 'Link novo', changed: 'Link alterado', removed: 'Excluir link' },
+  project_categories: { added: 'Categoria nova', changed: 'Categoria alterada', removed: 'Excluir categoria' },
+  project_category_options: { added: 'Opção nova', changed: 'Opção alterada', removed: 'Excluir opção' },
+  sync_category_answers: { added: 'Categoria', changed: 'Categoria', removed: 'Limpar categoria' },
 };
 
 /** "Oliveira 2022" where the article says who and when, else its title. */
@@ -31,7 +34,8 @@ const diaryDay = (isoDate: string) =>
 /** What the change is about, in the words of the row it touches. */
 function subjectOf(library: LocalLibrary, entity: SyncedEntity, row: LocalRow): string {
   if (entity === 'project_diary') return diaryDay(String(row.entry_date));
-  if (entity === 'projects') return String(row.name);
+  if (entity === 'projects' || entity === 'project_categories' || entity === 'project_category_options')
+    return String(row.name);
   if (entity === 'articles' || entity === 'project_documents') return String(row.title);
   const article = library.find('articles', String(row.article_id));
   const page = entity === 'highlights' ? highlightPage(row.position_data) : null;

@@ -32,6 +32,13 @@ describe('parseOperation', () => {
     expect(() => parseOperation(db, { ...valid, opId: '' })).toThrow('"opId" must be a non-empty string, got ""');
   });
 
+  it.each(['project_categories', 'project_category_options', 'sync_category_answers'])(
+    'refuses a change to %s, which a phone only receives',
+    (entity) => {
+      expect(() => parseOperation(db, { ...valid, entity })).toThrow(`A phone may not change ${entity}`);
+    },
+  );
+
   it('refuses an insert without fields', () => {
     expect(() => parseOperation(db, { ...valid, fields: null })).toThrow('needs a fields object');
   });

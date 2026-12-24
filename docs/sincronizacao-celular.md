@@ -66,7 +66,9 @@ Biblioteca própria em IndexedDB (`LocalLibrary`: linhas por uuid, fila de envio
 computador entram na fila de envio; projetos feitos no celular nunca. Rejeitado ou pulado pelo computador, o item é desfeito
 no celular. Cada item guarda como a linha era antes dele, e isso acompanha o que acontece por baixo (`pendingUndo.ts`):
 um item anterior recusado, ou uma edição ou exclusão feita no computador. Uma linha apagada no celular continua fora da
-tela enquanto o computador não confirma, mesmo que ele a edite. Parear de novo ou desparear apaga a cópia local. Categorias ainda não sincronizam.
+tela enquanto o computador não confirma, mesmo que ele a edite. Parear de novo ou desparear apaga a cópia local. Categorias vêm do
+computador, só para leitura: o que cada artigo tem em cada uma ganha uma linha própria em `sync_category_answers`
+(`categoryAnswers.ts`), porque as tabelas da biblioteca não dão identidade a essas respostas.
 
 ## Testes
 

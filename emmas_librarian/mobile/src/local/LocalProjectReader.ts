@@ -14,6 +14,7 @@ import { LocalLibrary } from './LocalLibrary';
 import { LocalWriter } from './LocalWriter';
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
 import { projectUuidOf } from './rowTree';
+import { answersOf, categoriesOf } from './localCategories';
 import { childrenOf, isLive, rowById, typed } from './localRows';
 
 function parsePosition(value: unknown): unknown {
@@ -150,13 +151,12 @@ export class LocalProjectReader implements ProjectReader {
     return this.childrenTyped<ProjectDocument>('project_documents', 'project_id', 'projects', projectId);
   }
 
-  // Categories are not part of the sync yet (docs/planos/2026-11-21_mobile_robusto.md), so there are none here.
-  async listCategories(_projectId: number): Promise<ProjectCategory[]> {
-    return [];
+  async listCategories(projectId: number): Promise<ProjectCategory[]> {
+    return categoriesOf(this.library, projectId);
   }
 
-  async listArticleCategories(_articleId: number): Promise<ArticleCategory[]> {
-    return [];
+  async listArticleCategories(articleId: number): Promise<ArticleCategory[]> {
+    return answersOf(this.library, articleId);
   }
 
   private projectOfOperation(entity: Parameters<LocalLibrary['find']>[0], uuid: string): string | null {

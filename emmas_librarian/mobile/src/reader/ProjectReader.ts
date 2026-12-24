@@ -22,7 +22,8 @@ export interface ProjectWriter {
   markDocumentOpened(documentId: number): Promise<void>;
   /**
    * `value` is the text of a text category, or the chosen option ids joined by commas; null clears it.
-   * Absent until categories are part of the sync (docs/sincronizacao-celular.md); the screens then show them as text.
+   * Absent where categories only come from the computer (docs/sincronizacao-celular.md); the screens then show them
+   * as text.
    */
   setArticleCategory?(articleId: number, categoryId: number, value: string | null): Promise<void>;
   createProject(name: string): Promise<number>;

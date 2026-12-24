@@ -64,6 +64,19 @@ function perEntity<T>(make: () => T): { [entity in SyncedEntity]: T } {
   return result;
 }
 
+/**
+ * A copy saved by an older app, with room for the tables that started to sync after it.
+ *
+ * @example withEveryEntity(saved).rows.project_categories // [] until the next sync brings them
+ */
+export function withEveryEntity(saved: LibraryState): LibraryState {
+  return {
+    ...saved,
+    nextId: { ...perEntity(() => 1), ...saved.nextId },
+    rows: { ...perEntity<LocalRow[]>(() => []), ...saved.rows },
+  };
+}
+
 export function emptyState(deviceId: string): LibraryState {
   return {
     version: 1,

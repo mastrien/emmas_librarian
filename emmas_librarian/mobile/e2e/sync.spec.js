@@ -72,6 +72,19 @@ test('pairs, copies the computer’s library, and keeps it after a reload', asyn
   await expect(page.getByRole('link', { name: /Revisão sistemática/ })).toBeVisible({ timeout: 15000 });
 });
 
+test('shows the categories the article has on the computer', async ({ page, request }) => {
+  await pairAndSync(page, request);
+  await page.getByRole('link', { name: 'Projetos' }).click();
+  await page.getByRole('link', { name: /Revisão sistemática/ }).click();
+  await page.getByRole('link', { name: /Revisões sistemáticas assistidas/ }).click();
+
+  const field = (name) => page.locator('.m-field').filter({ hasText: name });
+  await expect(page.getByRole('heading', { name: 'Categorias' })).toBeVisible();
+  await expect(field('Método')).toContainText('Estudo de caso');
+  await expect(field('Método')).not.toContainText('Survey');
+  await expect(field('Nota')).toContainText('—');
+});
+
 test('a diary page written offline reaches the computer only after the person applies it', async ({
   page,
   request,

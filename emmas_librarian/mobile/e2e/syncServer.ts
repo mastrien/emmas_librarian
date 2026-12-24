@@ -68,6 +68,12 @@ const controls: { [route: string]: Handler } = {
       csl_json: '{}',
     });
     desktop.db.updateArticleFilePath(article, pdfCopy);
+    const method = desktop.db.createProjectCategory(project.id, 'Método', 'multiselect', [
+      { name: 'Survey' },
+      { name: 'Estudo de caso' },
+    ]);
+    desktop.db.setArticleCategory(article, method, 'Estudo de caso');
+    desktop.db.createProjectCategory(project.id, 'Nota', 'text');
     desktop.db.saveDiaryEntry(project.id, '2026-11-20', 'Escrito no computador.', null);
     return { projectId: project.id, articleId: article };
   },
