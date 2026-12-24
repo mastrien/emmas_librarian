@@ -72,7 +72,7 @@ test('pairs, copies the computer’s library, and keeps it after a reload', asyn
   await expect(page.getByRole('link', { name: /Revisão sistemática/ })).toBeVisible({ timeout: 15000 });
 });
 
-test('shows the categories the article has on the computer', async ({ page, request }) => {
+test('shows the categories of an article, and answers them once the computer accepts', async ({ page, request }) => {
   await pairAndSync(page, request);
   await page.getByRole('link', { name: 'Projetos' }).click();
   await page.getByRole('link', { name: /Revisão sistemática/ }).click();
@@ -80,9 +80,28 @@ test('shows the categories the article has on the computer', async ({ page, requ
 
   const field = (name) => page.locator('.m-field').filter({ hasText: name });
   await expect(page.getByRole('heading', { name: 'Categorias' })).toBeVisible();
-  await expect(field('Método')).toContainText('Estudo de caso');
-  await expect(field('Método')).not.toContainText('Survey');
-  await expect(field('Nota')).toContainText('—');
+  await expect(field('Método').getByLabel('Estudo de caso')).toBeChecked();
+  await expect(field('Método').getByLabel('Survey')).not.toBeChecked();
+  await expect(page.getByLabel('Nota')).toHaveValue('');
+
+  // Answered here: two taps and a text are two things to confirm, and the computer names them.
+  await field('Método').getByText('Survey').click();
+  await field('Método').getByText('Estudo de caso').click();
+  await expect(field('Método').getByLabel('Estudo de caso')).not.toBeChecked();
+  await page.getByLabel('Nota').fill('citar na introdução');
+  await page.getByRole('link', { name: 'Voltar' }).click();
+  await page.goto('/#/sync');
+  await syncNow(page);
+  await expect(page.getByText(/Aguardando confirmação no computador \(2\)/)).toBeVisible();
+  const pending = await control(request, 'GET', 'pending');
+  expect(pending.map(({ answer }) => [answer.category, answer.now, answer.sent])).toEqual([
+    ['Método', 'Estudo de caso', 'Survey'],
+    ['Nota', null, 'citar na introdução'],
+  ]);
+
+  await control(request, 'POST', 'apply');
+  await syncNow(page);
+  await expect(page.getByText('Nada aguardando o computador.')).toBeVisible();
 });
 
 test('a diary page written offline reaches the computer only after the person applies it', async ({

@@ -69,6 +69,21 @@ describe('the answers of the articles, as rows the sync can follow', () => {
     expect(loggedAnswers()).not.toContain('delete');
   });
 
+  it('replaces the triggers of an earlier version, with SQL that an older SQLite can read (#270)', () => {
+    installSyncSchema(db);
+    const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync_answers_%'");
+    const [name] = names.pluck().all() as string[];
+    db.exec(`DROP TRIGGER ${name}`);
+    db.exec(`CREATE TRIGGER ${name} AFTER INSERT ON article_categories
+      BEGIN UPDATE sync_category_answers AS answer SET value = 'old' WHERE answer.id = 0; END`);
+
+    installSyncSchema(db);
+
+    const triggers = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger'").pluck().all() as string[];
+    expect(names.all()).toHaveLength(6);
+    expect(triggers.filter((sql) => /UPDATE\s+\w+\s+AS\b/i.test(sql))).toEqual([]);
+  });
+
   it('follows a text that is changed', () => {
     installSyncSchema(db);
     const category = projects.createProjectCategory(project, 'Nota', 'text');

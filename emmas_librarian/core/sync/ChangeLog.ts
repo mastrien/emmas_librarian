@@ -46,6 +46,12 @@ export class ChangeLog {
     }));
   }
 
+  /** Logs a row as changed here even while `whileApplying` runs, for the phone to receive it as it ended up. */
+  public logUpdate(entity: SyncedEntity, localId: number): void {
+    syncedTable(entity);
+    this.db.prepare("INSERT INTO sync_changes (entity, local_id, kind) VALUES (?, ?, 'update')").run(entity, localId);
+  }
+
   public latestSeq(): number {
     const row = this.db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM sync_changes').get() as { seq: number };
     return row.seq;

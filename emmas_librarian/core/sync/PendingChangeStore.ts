@@ -1,4 +1,6 @@
 import type Database from 'better-sqlite3';
+import { answerIdOf, answerTarget } from './answerOperations';
+import { AnswerReviewer, type AnswerReview } from './answerReview';
 import type { ChangeLog } from './ChangeLog';
 import { diaryPageOfDay } from './diaryPageOfDay';
 import { OperationApplier, type ApplyOutcome } from './OperationApplier';
@@ -12,12 +14,14 @@ export type PendingStatus = 'pending' | 'applied' | 'rejected' | 'skipped';
 export interface PendingChange {
   operation: SyncOperation;
   /**
-   * The row today on this computer, or null when there is none. For a new diary page, the page that day already has
-   * here: accepting takes its place.
+   * The row today on this computer, or null when there is none. For a new diary page or a new answer, the one that
+   * day or that article already has here: accepting takes its place.
    */
   current: RowFields | null;
   /** For a change to a row that does not exist here yet: the pending addition it follows, to name it by. */
   addition: RowFields | null;
+  /** An answer in a category, in words; null for any other change. */
+  answer: AnswerReview | null;
 }
 
 /** What happened to a change the phone sent; the phone undoes the ones that were not applied. */
@@ -50,6 +54,7 @@ interface PendingRow {
  */
 export class PendingChangeStore {
   private readonly applier: OperationApplier;
+  private readonly reviewer: AnswerReviewer;
 
   constructor(
     private readonly db: Database.Database,
@@ -57,6 +62,7 @@ export class PendingChangeStore {
     private readonly exporter: RowExporter,
   ) {
     this.applier = new OperationApplier(db, log);
+    this.reviewer = new AnswerReviewer(db, log);
   }
 
   /** Validates and stores operations; returns how many were new (a repeated opId is ignored). */
@@ -76,6 +82,7 @@ export class PendingChangeStore {
       operation,
       current: this.currentRowOf(operation),
       addition: operation.kind === 'insert' ? null : (added.get(operation.uuid) ?? null),
+      answer: this.reviewer.review(operation, added),
     }));
   }
 
@@ -157,13 +164,17 @@ export class PendingChangeStore {
   }
 
   private currentRowOf(operation: SyncOperation): RowFields | null {
-    const localId = this.log.localIdOf(operation.entity, operation.uuid) ?? this.pageReplacedBy(operation);
+    const localId = this.log.localIdOf(operation.entity, operation.uuid) ?? this.replacedBy(operation);
     return localId === undefined ? null : this.exporter.exportRow(operation.entity, localId);
   }
 
-  /** The local id of the page a new diary page would take the place of (Arca 460). */
-  private pageReplacedBy({ entity, kind, fields }: SyncOperation): number | undefined {
-    if (entity !== 'project_diary' || kind !== 'insert') return undefined;
+  /** The local id of the row a new diary page (Arca 460) or a new answer would take the place of. */
+  private replacedBy(operation: SyncOperation): number | undefined {
+    const { entity, kind, fields } = operation;
+    if (kind !== 'insert') return undefined;
+    if (entity === 'sync_category_answers')
+      return answerIdOf(this.db, answerTarget(this.db, this.log, operation, fields));
+    if (entity !== 'project_diary') return undefined;
     const projectId = this.log.localIdOf('projects', String(fields?.project_id));
     return diaryPageOfDay(this.db, projectId, fields?.entry_date)?.id;
   }

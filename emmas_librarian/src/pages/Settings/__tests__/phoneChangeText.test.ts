@@ -9,6 +9,7 @@ const change = (partial: Partial<PendingPhoneChange>): PendingPhoneChange => ({
   fields: null,
   current: null,
   addition: null,
+  answer: null,
   changedAt: 't',
   ...partial,
 });
@@ -94,6 +95,22 @@ describe('describePhoneChange', () => {
     expect(text.entity).toBe('mystery');
     expect(text.detail).toHaveLength(141);
     expect(text.detail.endsWith('…')).toBe(true);
+  });
+
+  it.each([
+    ['Adicionar', null, 'Survey', 'Método: Survey, em “Stress”', null, false],
+    ['Alterar', 'Caso', 'Survey', 'Método: Survey, em “Stress”', 'Caso', false],
+    ['Limpar', 'Caso', null, 'Método, em “Stress”', 'Caso', true],
+    ['Limpar', null, null, 'Método, em “Stress”', null, false],
+  ])('says in words an answer in a category: %s (%s → %s)', (kind, now, sent, detail, before, destructive) => {
+    const answer = { article: 'Stress', category: 'Método', now, sent };
+    expect(describePhoneChange(change({ entity: 'sync_category_answers', answer }))).toEqual({
+      kind,
+      entity: 'Categoria',
+      detail,
+      before,
+      destructive,
+    });
   });
 
   it('says there is no text when the row has none', () => {

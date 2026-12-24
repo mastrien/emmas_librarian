@@ -149,10 +149,6 @@ describe('writing', () => {
     expect(reader.standingOf(project)).toEqual({ origin: 'own', pendingChanges: 0 });
   });
 
-  it('offers no way to change categories, which only come from the computer', () => {
-    expect(reader.writer.setArticleCategory).toBeUndefined();
-  });
-
   it('lists the notes of an article, hiding the ones in the trash', async () => {
     library.applyRemote([
       remote('annotations', 'n1', { article_id: 'a1', content_markdown: 'kept', created_at: 't', deleted_at: null }),

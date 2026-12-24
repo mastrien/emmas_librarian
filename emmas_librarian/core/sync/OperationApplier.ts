@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { keepDiaryVersion } from '../database/diaryVersions';
+import { applyAnswer } from './answerOperations';
 import type { ChangeLog } from './ChangeLog';
 import { diaryPageOfDay } from './diaryPageOfDay';
 import type { RowFields, SyncOperation } from './operations';
@@ -18,6 +19,7 @@ const APPLIED: ApplyOutcome = { status: 'applied' };
  *
  * Rules the plan fixed (2026-11-21):
  * - a delete of a table that has `deleted_at` goes to the trash instead of dropping the row;
+ * - an answer in a category goes to the library's own tables (`applyAnswer`);
  * - a diary page that already exists keeps its old text in `project_diary_history` and takes the new one.
  */
 export class OperationApplier {
@@ -36,6 +38,8 @@ export class OperationApplier {
 
   private applyUnchecked(operation: SyncOperation): ApplyOutcome {
     const localId = this.log.localIdOf(operation.entity, operation.uuid);
+    const alreadyMade = operation.kind === 'insert' && localId !== undefined;
+    if (operation.entity === 'sync_category_answers' && !alreadyMade) return applyAnswer(this.db, this.log, operation);
     if (operation.kind === 'insert') return this.insert(operation, localId);
     if (localId === undefined) return missingRow(operation);
     return operation.kind === 'delete' ? this.remove(operation.entity, localId) : this.update(operation, localId);

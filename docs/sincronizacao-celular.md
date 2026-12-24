@@ -9,8 +9,8 @@ O desktop só instala as tabelas e os gatilhos de sincronização na primeira ve
 
 - **Tabelas laterais** (`sync_ids`, `sync_changes`, `sync_state`, `sync_pending_ops`, `sync_category_answers`): não mudam nenhuma coluna da biblioteca.
   O release 1.2.0 foi retirado por falha de migração (issue #22); por isso o uuid de cada linha fica numa tabela à parte.
-- **Entidades sincronizadas** (`syncedTables.ts`): projetos, artigos, anotações, marca-textos, diário, links de acesso rápido e,
-  só do computador para o celular, categorias, suas opções e as respostas de cada artigo.
+- **Entidades sincronizadas** (`syncedTables.ts`): projetos, artigos, anotações, marca-textos, diário, links de acesso rápido
+  e as respostas de cada artigo nas categorias. As categorias e suas opções vão só do computador para o celular.
   Caminhos de arquivo do computador (`local_file_path`) nunca saem.
 - **Captura de mudanças:** gatilhos de SQLite gravam em `sync_changes` toda inserção, alteração e exclusão. Escritas feitas pela
   própria sincronização ficam de fora (`sync_state.applying`), para não voltarem ao celular como se fossem do usuário.
@@ -67,9 +67,15 @@ Biblioteca própria em IndexedDB (`LocalLibrary`: linhas por uuid, fila de envio
 computador entram na fila de envio; projetos feitos no celular nunca. Rejeitado ou pulado pelo computador, o item é desfeito
 no celular. Cada item guarda como a linha era antes dele, e isso acompanha o que acontece por baixo (`pendingUndo.ts`):
 um item anterior recusado, ou uma edição ou exclusão feita no computador. Uma linha apagada no celular continua fora da
-tela enquanto o computador não confirma, mesmo que ele a edite. Parear de novo ou desparear apaga a cópia local. Categorias vêm do
-computador, só para leitura: o que cada artigo tem em cada uma ganha uma linha própria em `sync_category_answers`
-(`categoryAnswers.ts`), porque as tabelas da biblioteca não dão identidade a essas respostas.
+tela enquanto o computador não confirma, mesmo que ele a edite. Parear de novo ou desparear apaga a cópia local. Categorias
+e opções são feitas no computador; o celular só as responde. O que cada artigo tem em cada uma ganha uma linha própria em
+`sync_category_answers` (`categoryAnswers.ts`), porque as tabelas da biblioteca não dão identidade a essas respostas.
+
+- **Resposta feita no celular:** vai só a coluna que o tipo da categoria usa (`value` ou `option_ids`). Escolhas seguidas na
+  mesma categoria, antes de uma troca, viram um item só (`unsentChanges.ts`); depois de enviado, um item não muda mais.
+- **Aplicada no computador** (`answerOperations.ts`): grava nas tabelas da biblioteca e volta ao celular como ficou. É pulada
+  se a categoria mudou de tipo ou se uma das opções foi removida.
+- **Os dois responderam pela primeira vez:** o celular mostra a sua até o computador decidir; aceita, toma o lugar da outra.
 
 ## Testes
 

@@ -27,7 +27,7 @@ export interface SyncedTable {
   localOnlyColumns: readonly string[];
   /** A column with several local ids separated by commas; on the wire, the uuids of those rows. */
   listColumn?: ParentColumn;
-  /** The phone receives these rows and may not change them (yet). */
+  /** The phone receives these rows and may not change them. */
   readOnlyOnPhone?: true;
 }
 
@@ -81,7 +81,6 @@ export const SYNCED_TABLES: readonly SyncedTable[] = [
     ],
     localOnlyColumns: [],
     listColumn: { column: 'option_ids', parent: 'project_category_options' },
-    readOnlyOnPhone: true,
   },
 ];
 

@@ -23,6 +23,8 @@ export interface OutboxEntry {
   undo: UndoStep;
   /** Its row is gone and the person was already told, with their last text; its own decision has nothing to add. */
   told?: boolean;
+  /** Never sent, so it can still be rewritten; absent once a sync carried it (and in copies saved before this). */
+  unsent?: boolean;
 }
 
 /** A change the computer did not take, kept until the person has seen it: undoing it erased what they wrote. */

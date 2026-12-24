@@ -1,6 +1,7 @@
 import type { NewArticleInput, NewHighlightInput, ProjectWriter } from '../reader/ProjectReader';
 import { DiaryConflictError } from '../reader/diaryConflict';
 import type { LocalLibrary } from './LocalLibrary';
+import { answerColumns, answerRow } from './localCategories';
 import { rowById } from './localRows';
 
 /**
@@ -39,6 +40,19 @@ export class LocalWriter implements ProjectWriter {
   async markDocumentOpened(documentId: number): Promise<void> {
     const document = rowById(this.library, 'project_documents', documentId);
     this.library.touch('project_documents', document.uuid, { last_opened_at: new Date().toISOString() });
+  }
+
+  /** Writes only the column the category uses: clearing one never answered leaves nothing to confirm. */
+  async setArticleCategory(articleId: number, categoryId: number, value: string | null): Promise<void> {
+    const article = rowById(this.library, 'articles', articleId);
+    const category = rowById(this.library, 'project_categories', categoryId);
+    const columns = answerColumns(this.library, category, value);
+    const answer = answerRow(this.library, article.uuid, category.uuid);
+    if (answer) this.library.update('sync_category_answers', answer.uuid, columns);
+    else if (value !== null) {
+      const pair = { article_id: article.uuid, category_id: category.uuid };
+      this.library.create('sync_category_answers', { ...pair, value: null, option_ids: null, ...columns });
+    }
   }
 
   async createProject(name: string): Promise<number> {

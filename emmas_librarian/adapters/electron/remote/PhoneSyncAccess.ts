@@ -99,13 +99,14 @@ export class PhoneSyncAccess {
   public listPending(): PendingPhoneChange[] {
     const parts = this.partsForReview();
     if (!parts) return [];
-    return parts.store.listPending().map(({ operation, current, addition }) => ({
+    return parts.store.listPending().map(({ operation, current, addition, answer }) => ({
       opId: operation.opId,
       entity: operation.entity,
       kind: operation.kind,
       fields: operation.fields,
       current,
       addition,
+      answer,
       changedAt: operation.changedAt,
     }));
   }

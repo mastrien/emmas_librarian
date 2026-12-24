@@ -1,4 +1,5 @@
 import type { ArticleCategory, CategoryOption, ProjectCategory } from '../../../src/types';
+import type { RowFields } from '../../../core/sync/operations';
 import type { LocalLibrary } from './LocalLibrary';
 import type { LocalRow } from './libraryState';
 import { childrenOf, rowById, typed } from './localRows';
@@ -59,13 +60,58 @@ function toArticleCategory(library: LocalLibrary, answer: LocalRow): ArticleCate
 }
 
 /**
+ * The answer of an article in a category. When both devices answered it for the first time there are two rows until
+ * the computer decides. The one made here is always the first (it is only made when there is none), and it is what
+ * the person wrote, so it is the one to show and to edit.
+ *
+ * @example answerRow(library, articleUuid, categoryUuid)?.option_ids // 'o1,o2'
+ */
+export function answerRow(library: LocalLibrary, articleUuid: string, categoryUuid: string): LocalRow | undefined {
+  return childrenOf(library, 'sync_category_answers', 'article_id', articleUuid).find(
+    (row) => row.category_id === categoryUuid,
+  );
+}
+
+const YES_NO: { [value: string]: string } = { true: 'Sim', false: 'Não' };
+
+/**
+ * What an answer says, in words, from its row or from the columns a change wrote; null for an empty one.
+ *
+ * @example answerText(library, categoryUuid, { option_ids: 'o1,o2' }) // 'Survey, Estudo de caso'
+ */
+export function answerText(library: LocalLibrary, categoryUuid: string, fields: RowFields): string | null {
+  const names = String(fields.option_ids ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((uuid) => String(library.find('project_category_options', uuid)?.name ?? 'opção removida'));
+  const type = library.find('project_categories', categoryUuid)?.type;
+  const value = fields.value ? String(fields.value) : null;
+  const text = value && type === 'boolean' ? (YES_NO[value] ?? value) : value;
+  const isList = type === 'enum' || type === 'multiselect';
+  return isList ? names.join(', ') || text : text || names.join(', ') || null;
+}
+
+/**
+ * The columns to write for an answer given on the screen: the text, or the ids of the options joined by commas.
+ *
+ * @example answerColumns(library, category, '2,1') // { option_ids: 'uuid-1,uuid-2' }
+ */
+export function answerColumns(library: LocalLibrary, category: LocalRow, value: string | null): RowFields {
+  if (category.type !== 'enum' && category.type !== 'multiselect') return { value };
+  const ids = (value ?? '').split(',').filter(Boolean).map(Number);
+  // In the order the computer sends them, so choosing the same options again is no change.
+  const uuids = ids.sort((a, b) => a - b).map((id) => rowById(library, 'project_category_options', id).uuid);
+  return { option_ids: uuids.join(',') || null };
+}
+
+/**
  * What an article has in each category; one with nothing is left out.
  *
  * @example answersOf(library, 7) // [{ category_id: 2, name: 'Método', value: 'Survey', option_ids: [1], … }]
  */
 export function answersOf(library: LocalLibrary, articleId: number): ArticleCategory[] {
   const article = rowById(library, 'articles', articleId);
-  return childrenOf(library, 'sync_category_answers', 'article_id', article.uuid).flatMap((answer) =>
-    toArticleCategory(library, answer),
-  );
+  return childrenOf(library, 'sync_category_answers', 'article_id', article.uuid)
+    .filter((answer) => answerRow(library, article.uuid, String(answer.category_id)) === answer)
+    .flatMap((answer) => toArticleCategory(library, answer));
 }
