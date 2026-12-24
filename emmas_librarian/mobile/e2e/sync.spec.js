@@ -52,6 +52,19 @@ test('the opening screen shows the name and logo, then the projects', async ({ p
   await expect(page.getByRole('heading', { name: 'Projetos' })).toBeVisible({ timeout: 15000 });
 });
 
+test('the page keeps the color of the opening screen until the look is on it', async ({ page }) => {
+  await page.route('**/*.js', (route) => route.abort());
+  await page.goto('/');
+
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+
+  await page.unroute('**/*.js');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme');
+  await expect(page.locator('body')).not.toHaveCSS('background-color', 'rgb(15, 23, 42)');
+});
+
 test('uses the desktop’s fonts and tokens, and its appearance choices', async ({ page }) => {
   await openAjustes(page);
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain('Lexend');

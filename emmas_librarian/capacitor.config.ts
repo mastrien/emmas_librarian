@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
   appId: 'app.emmaslibrarian.mobile',
   appName: "Emma's Librarian",
   webDir: 'dist-mobile',
+  // The opening screen's color (mobile/android/res), so the wait for the page is not a black screen.
+  backgroundColor: '#0F172A',
   server: {
     // Served from https://localhost inside the WebView; the sync calls go out to http://<computer>:<port>.
     androidScheme: 'https',

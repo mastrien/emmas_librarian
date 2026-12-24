@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { DEFAULT_APPEARANCE } from '../../../src/theme/appearance';
 import { applyLook, saveLook, type Appearance } from '../theme';
 
@@ -25,7 +25,8 @@ interface LookProviderProps {
  */
 export const LookProvider: React.FC<LookProviderProps> = ({ initial, storage, root, children }) => {
   const [look, setLookState] = useState(initial);
-  useEffect(() => applyLook(root, look), [root, look]);
+  // Before the first paint: an effect after it would show the light look for a moment on a dark phone.
+  useLayoutEffect(() => applyLook(root, look), [root, look]);
   const setLook = (next: Appearance) => {
     try {
       saveLook(storage, next);
