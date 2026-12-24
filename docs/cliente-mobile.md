@@ -17,8 +17,8 @@ O aplicativo guarda uma **biblioteca própria no aparelho**, sincronizada com o 
   marcação de trechos com nota.
 - **Diário:** uma página por vez, com calendário. Qualquer dia pode ser escrito.
 - **Acesso rápido:** links abrem no navegador, e dá para adicionar um.
-- **Categorias:** ainda não sincronizam, então não aparecem no celular. A tela que as mostra e edita já existe
-  (`CategoryFields.tsx`) e espera por `ProjectWriter.setArticleCategory`.
+- **Categorias:** as do projeto aparecem na página do artigo e podem ser preenchidas. Criar ou mudar as categorias em si
+  continua no computador.
 
 ## Como é feito
 
@@ -74,8 +74,9 @@ Para instalar:
 ### Gerar o APK assinado
 
 O workflow `Android APK` (`.github/workflows/android-apk.yml`) gera o APK de release e o assina. Rodado à mão na `main`,
-usa a chave verdadeira e guarda o APK como artefato da execução, sem publicar nada. Em PRs e em outras branches, os
-mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é um passo separado da compilação
+usa a chave verdadeira e guarda o APK como artefato da execução, sem publicar nada. Numa tag de versão, o workflow
+`Build and Release` chama este e põe o APK no rascunho da versão, junto com os instaladores: confira se ele está lá antes
+de publicar. Em PRs e em outras branches, os mesmos passos rodam com uma chave descartável, criada na hora. A assinatura é um passo separado da compilação
 (`mobile/android/signApk.sh`), para que nem o Gradle nem os pacotes do npm rodem com a senha no ambiente.
 
 **A chave não pode se perder.** O Android só instala uma atualização por cima se ela tiver a mesma assinatura. Sem a
@@ -114,8 +115,7 @@ Num celular novo, a biblioteca volta do computador ao parear; o que não foi sin
 1. Computador e celular na mesma rede Wi-Fi. O firewall do Windows pode pedir para liberar as portas do aplicativo:
    permita em redes privadas.
 2. No desktop, em Configurações › Acesso pelo celular, ligue "Permitir sincronização pela rede local" e clique em
-   "Parear um celular para sincronizar" para mostrar o QR. Use a versão de desenvolvimento: a publicada só mostra
-   "Em breve".
+   "Parear um celular para sincronizar" para mostrar o QR.
 3. No app, em Projetos, abra Sincronização (o botão no alto da tela) e leia o QR (aceite a permissão da câmera).
 4. Sincronize e confira que a biblioteca do computador aparece no celular.
 5. Crie algo no celular (uma página do diário ou um destaque), sincronize de novo e, no desktop, aplique a mudança

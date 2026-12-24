@@ -25,19 +25,18 @@ vi.mock('../../../../core/services/ExportService', () =>
 );
 
 describe('phone access in the composition root', () => {
-  beforeEach(() => {
-    resetIpcHarness();
-    harness.db.getSetting.mockImplementation((key: string) => (key === 'remote_access_enabled' ? 'true' : null));
-  });
+  beforeEach(resetIpcHarness);
 
   it.each([
-    ['a published build never offers it, even when it was left on', true, false],
-    ['a development run follows what the person chose', false, true],
-  ])('%s', (_name, isPackaged, enabled) => {
+    ['a published build', true, 'true'],
+    ['a published build', true, null],
+    ['a development run', false, 'true'],
+  ])('%s (packaged: %s) follows what the person chose: %s', (_name, isPackaged, saved) => {
     Object.assign(harness.app, { isPackaged });
+    harness.db.getSetting.mockImplementation((key: string) => (key === 'remote_access_enabled' ? saved : null));
 
     const { remoteAccess } = setupIpcRegistries();
 
-    expect(remoteAccess.status().enabled).toBe(enabled);
+    expect(remoteAccess.status().enabled).toBe(saved === 'true');
   });
 });

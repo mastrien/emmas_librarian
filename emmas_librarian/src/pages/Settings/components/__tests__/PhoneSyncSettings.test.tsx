@@ -68,6 +68,20 @@ beforeEach(() => {
 });
 
 describe('pairing', () => {
+  it('says where the phone app comes from until a phone is paired', async () => {
+    await show(REMOTE_ACCESS_OFF);
+
+    const link = screen.getByRole('link', { name: 'github.com/mastrien/emmas_librarian/releases/latest' });
+    expect(link).toHaveAttribute('href', 'https://github.com/mastrien/emmas_librarian/releases/latest');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('does not repeat where the app comes from once a phone is paired', async () => {
+    await show(PAIRED);
+
+    expect(screen.queryByText(/Ainda não tem o aplicativo/)).not.toBeInTheDocument();
+  });
+
   it('starts off, offering no pairing', async () => {
     await show(REMOTE_ACCESS_OFF);
     expect(syncToggle()).not.toBeChecked();

@@ -17,8 +17,6 @@ export interface RemoteAccessSettings {
 }
 
 export interface RemoteAccessHost {
-  /** False in a published build while the phone app is in development: nothing listens, whatever was saved. */
-  offered: boolean;
   userData: string;
   secrets: SecretStore;
   settings: RemoteAccessSettings;
@@ -57,7 +55,7 @@ export class RemoteAccessService {
   }
 
   private isEnabled(): boolean {
-    return this.host.offered && this.host.settings.getSetting(ENABLED_KEY) === 'true';
+    return this.host.settings.getSetting(ENABLED_KEY) === 'true';
   }
 
   status(): RemoteAccessStatus {

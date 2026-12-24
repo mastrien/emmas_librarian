@@ -46,7 +46,6 @@ let settings: FakeSettings;
 
 const newService = (overrides: Partial<RemoteAccessHost> = {}) =>
   new RemoteAccessService({
-    offered: true,
     userData: dir,
     secrets,
     settings,
@@ -317,14 +316,5 @@ describe('turning the sync on and off', () => {
     await service.startIfEnabled();
 
     await expect(service.startSyncPairing()).rejects.toThrow('address=nenhum');
-  });
-
-  it('opens nothing in a published build, even when the library says it was left on', async () => {
-    service.stop();
-    service = newService({ offered: false });
-
-    expect(await service.startIfEnabled()).toMatchObject({ enabled: false, port: null });
-    expect(await service.setEnabled(true)).toMatchObject({ enabled: false, port: null });
-    await expect(service.startSyncPairing()).rejects.toThrow('ERR_SYNC_NOT_RUNNING');
   });
 });
