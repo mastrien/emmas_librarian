@@ -1,6 +1,8 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { LocalWorkspace } from '../../../local/LocalWorkspace';
+import type { FakeWorkspaceSignal } from './FakeWorkspaceSignal';
 import type { ProjectReader } from '../../../reader/ProjectReader';
 import { SessionProvider } from '../../../session/SessionContext';
 import { CurrentProjectRedirect } from '../../CurrentProjectRedirect';
@@ -16,6 +18,8 @@ const Whereabouts: React.FC = () => {
 };
 
 interface LibraryOptions {
+  /** To say, with `announce`, that a sync changed the library. */
+  workspace?: FakeWorkspaceSignal;
   openPdf?: PdfOpener;
 }
 
@@ -27,7 +31,7 @@ interface LibraryOptions {
  */
 export function renderLibrary(reader: ProjectReader, at: string, options: LibraryOptions = {}) {
   return render(
-    <SessionProvider reader={reader}>
+    <SessionProvider reader={reader} workspace={options.workspace as unknown as LocalWorkspace | undefined}>
       <MemoryRouter initialEntries={[at]}>
         <Whereabouts />
         <Routes>

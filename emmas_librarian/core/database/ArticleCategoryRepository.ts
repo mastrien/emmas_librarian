@@ -122,7 +122,8 @@ export class ArticleCategoryRepository {
     return [...textAndBool, ...Array.from(selMap.values())];
   }
 
-  public setArticleCategory(articleId: number, categoryId: number, value: string | null): void {
+  /** `value` is the text, or for a list the option names or ids joined by commas, or the exact option ids. */
+  public setArticleCategory(articleId: number, categoryId: number, value: string | number[] | null): void {
     const pc = this.db.prepare('SELECT type FROM project_categories WHERE id = ?').get(categoryId) as
       | { type: string }
       | undefined;

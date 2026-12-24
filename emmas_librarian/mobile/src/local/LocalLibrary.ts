@@ -11,6 +11,7 @@ import {
 } from './libraryState';
 import { forgetRemovedRow, laterChanges, rowRemovedHere, undoUpdate } from './pendingUndo';
 import { findByUuid, originOf } from './rowTree';
+import { mergeIntoUnsentAnswer } from './unsentChanges';
 
 /** What the library needs from the outside, so tests can fix the time and the ids. */
 export interface LibraryClock {
@@ -20,6 +21,12 @@ export interface LibraryClock {
 
 /** Rows of these tables go to the trash (`deleted_at`) on the computer instead of vanishing. */
 const SOFT_DELETE: readonly SyncedEntity[] = ['projects', 'articles', 'annotations'];
+
+/** The computer keeps one row for each combination of these columns: one page a day, one answer a category. */
+const ONE_ROW_FOR: { [entity in SyncedEntity]?: readonly string[] } = {
+  project_diary: ['project_id', 'entry_date'],
+  sync_category_answers: ['article_id', 'category_id'],
+};
 
 function wireFields(row: LocalRow): RowFields {
   const { id: _id, uuid: _uuid, ...fields } = row;
@@ -89,6 +96,10 @@ export class LocalLibrary {
     if (Object.keys(changed).length === 0) return row;
     const before = { ...row };
     Object.assign(row, changed);
+    if (mergeIntoUnsentAnswer(this.state, row, changed)) {
+      this.onChange();
+      return row;
+    }
     // Only what changed travels: a whole row would overwrite what the computer edited meanwhile (#211).
     this.queue(entity, row, 'update', { action: 'restore', entity, row: before }, changed);
     this.onChange();
@@ -115,6 +126,12 @@ export class LocalLibrary {
     return this.state.outbox.map((entry) => entry.operation);
   }
 
+  /** From here on the computer may have these as they are: a new edit needs a change of its own. */
+  public markSent(): void {
+    for (const entry of this.state.outbox) delete entry.unsent;
+    this.onChange();
+  }
+
   public hasPending(): boolean {
     return this.state.outbox.length > 0;
   }
@@ -122,7 +139,7 @@ export class LocalLibrary {
   /** The computer applied these: nothing to undo, nothing more to send. */
   public confirm(opIds: string[]): void {
     for (const { operation } of this.state.outbox) {
-      if (opIds.includes(operation.opId)) this.dropPagesReplacedBy(operation);
+      if (opIds.includes(operation.opId)) this.dropRowsReplacedBy(operation);
     }
     this.settle(opIds);
   }
@@ -130,14 +147,15 @@ export class LocalLibrary {
   /**
    * When both devices wrote the same new day, the phone holds two pages. Accepting the phone's makes the computer
    * call its own page by the phone's uuid, and nothing would ever say the other uuid is gone (#250). Only for a new
-   * page: an accepted edit says nothing about another page of that day still waiting for its own answer.
+   * page: an accepted edit says nothing about another page of that day still waiting for its own answer. The same
+   * goes for the answer of an article in a category.
    */
-  private dropPagesReplacedBy(operation: SyncOperation): void {
-    if (operation.kind !== 'insert') return;
-    const accepted = this.find('project_diary', operation.uuid);
-    if (!accepted) return;
-    this.state.rows.project_diary = this.state.rows.project_diary.filter(
-      (row) => row === accepted || row.project_id !== accepted.project_id || row.entry_date !== accepted.entry_date,
+  private dropRowsReplacedBy({ entity, kind, uuid }: SyncOperation): void {
+    const pair = ONE_ROW_FOR[entity];
+    const accepted = this.find(entity, uuid);
+    if (kind !== 'insert' || !pair || !accepted) return;
+    this.state.rows[entity] = this.state.rows[entity].filter(
+      (row) => row === accepted || pair.some((column) => row[column] !== accepted[column]),
     );
   }
 
@@ -241,7 +259,7 @@ export class LocalLibrary {
       fields,
       changedAt: this.clock.now(),
     };
-    const entry: OutboxEntry = { operation, undo };
+    const entry: OutboxEntry = { operation, undo, unsent: true };
     this.state.outbox.push(entry);
   }
 

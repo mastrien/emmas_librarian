@@ -33,6 +33,8 @@ export interface PendingPhoneChange {
   current: { [column: string]: string | number | null } | null;
   /** The pending addition this change follows, when its row is not on this computer yet. */
   addition: { [column: string]: string | number | null } | null;
+  /** An answer in a category, in words (`null` in `now` and `sent` is an empty one); null for any other change. */
+  answer: { article: string; category: string; now: string | null; sent: string | null } | null;
   changedAt: string;
 }
 

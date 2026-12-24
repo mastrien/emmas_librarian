@@ -1,9 +1,10 @@
-import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { ProjectCategory } from '../../../../src/types';
 import type { PdfPages } from '../../pdf/pdfDocument';
 import { categoryText, valueFor } from '../CategoryFields';
 import { anArticle, FakeProjectReader } from './fakes/FakeProjectReader';
+import { FakeWorkspaceSignal } from './fakes/FakeWorkspaceSignal';
 import { renderLibrary } from './fakes/renderLibrary';
 
 const address = () => screen.getByTestId('address').textContent;
@@ -179,15 +180,55 @@ describe('ArticleScreen', () => {
       await waitFor(() => expect(reader.written).toEqual(['setArticleCategory(5, 12, citar na introdução)']));
     });
 
-    it('shows the values as text while the library cannot save them', async () => {
-      delete reader.writer.setArticleCategory;
+    it('saves a text that was typed when the screen goes away without leaving the field', async () => {
+      const { unmount } = renderLibrary(reader, '/articles/5');
+      fireEvent.change(await screen.findByLabelText('Observação'), { target: { value: 'citar' } });
+
+      unmount();
+
+      expect(reader.written).toEqual(['setArticleCategory(5, 12, citar)']);
+    });
+
+    it('answers a yes or no category, and clears it', async () => {
+      reader.categories.push(category({ id: 13, name: 'Lido', type: 'boolean' }));
+      reader.articleCategories.push({ article_id: 5, category_id: 13, name: 'Lido', type: 'boolean', value: 'false' });
+      renderLibrary(reader, '/articles/5');
+      const field = await screen.findByLabelText('Lido');
+      expect(field).toHaveDisplayValue('Não');
+
+      fireEvent.change(field, { target: { value: 'true' } });
+      fireEvent.change(field, { target: { value: '' } });
+
+      await waitFor(() =>
+        expect(reader.written).toEqual(['setArticleCategory(5, 13, true)', 'setArticleCategory(5, 13, null)']),
+      );
+    });
+
+    it('shows a list with no options as text, for there is nothing to choose', async () => {
+      reader.categories.push(category({ id: 14, name: 'Vazia', type: 'enum', parsedOptions: [] }));
       renderLibrary(reader, '/articles/5');
 
-      expect(await screen.findByText('Survey')).toBeInTheDocument();
-      expect(screen.getByText('reler')).toBeInTheDocument();
-      expect(screen.getByText('—')).toBeInTheDocument();
-      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(await screen.findByText('Vazia')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Vazia')).not.toBeInTheDocument();
+    });
+
+    it('follows what a sync brought, but keeps what is being typed', async () => {
+      const workspace = new FakeWorkspaceSignal();
+      renderLibrary(reader, '/articles/5', { workspace });
+      const note = await screen.findByLabelText('Observação');
+      const setNote = (value: string) => {
+        reader.articleCategories[1] = { ...reader.articleCategories[1], value };
+        reader.articleCategories[0] = { ...reader.articleCategories[0], option_ids: [value === 'a' ? 2 : 1] };
+        act(() => workspace.announce());
+      };
+
+      setNote('a');
+      await waitFor(() => expect(note).toHaveValue('a'));
+      fireEvent.change(note, { target: { value: 'digitando' } });
+      setNote('b');
+      await waitFor(() => expect(screen.getByLabelText('Método')).toHaveValue('1'));
+
+      expect(note).toHaveValue('digitando');
     });
   });
 });

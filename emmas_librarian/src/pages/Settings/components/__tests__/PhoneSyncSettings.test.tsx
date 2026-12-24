@@ -29,6 +29,7 @@ const CHANGES: PendingPhoneChange[] = [
     fields: { entry_date: '2026-11-21', content: 'Página nova' },
     current: null,
     addition: null,
+    answer: null,
     changedAt: 't',
   },
   {
@@ -38,6 +39,7 @@ const CHANGES: PendingPhoneChange[] = [
     fields: null,
     current: { content_markdown: 'Escala diferente' },
     addition: null,
+    answer: null,
     changedAt: 't',
   },
 ];

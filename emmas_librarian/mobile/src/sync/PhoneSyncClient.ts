@@ -94,6 +94,7 @@ export class PhoneSyncClient {
       operations: this.library.pendingOperations(),
       processed: this.library.takeProcessed(),
     };
+    this.library.markSent();
     const response = await this.exchange(channel, request);
     return this.absorb(request, response);
   }

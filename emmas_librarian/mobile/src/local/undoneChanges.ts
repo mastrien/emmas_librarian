@@ -1,6 +1,7 @@
 import type { DecidedChange } from '../../../core/sync/PendingChangeStore';
 import type { SyncedEntity } from '../../../core/sync/syncedTables';
 import { describeChange } from './describePending';
+import { answerText } from './localCategories';
 import type { LocalLibrary } from './LocalLibrary';
 import type { LocalRow, OutboxEntry, UndoneChange } from './libraryState';
 
@@ -19,7 +20,9 @@ const isVisible = (column: string): boolean => !INTERNAL_COLUMNS.includes(column
 
 type Fields = OutboxEntry['operation']['fields'] | LocalRow | undefined;
 
-function textIn(entity: SyncedEntity, fields: Fields): string | null {
+function textIn(library: LocalLibrary, entity: SyncedEntity, fields: Fields, row: LocalRow | undefined): string | null {
+  if (entity === 'sync_category_answers')
+    return fields ? answerText(library, String((row ?? fields).category_id), fields) : null;
   const column = TEXT_COLUMN[entity];
   const text = column ? fields?.[column] : null;
   return typeof text === 'string' && text.trim() !== '' ? text : null;
@@ -66,11 +69,13 @@ function lostSomething({ entries, refused, before }: WatchedRow, after: LocalRow
 }
 
 /** The last text the person wrote in the row, also in a change that still waits, unless the row still says it. */
-function lostText({ entries }: WatchedRow, after: LocalRow | undefined): string | null {
+function lostText(library: LocalLibrary, { entries, before }: WatchedRow, after: LocalRow | undefined): string | null {
   const { entity } = entries[0].operation;
-  const written = entries.map(({ operation }) => textIn(entity, operation.fields)).filter((text) => text !== null);
+  const written = entries
+    .map(({ operation }) => textIn(library, entity, operation.fields, before))
+    .filter((text) => text !== null);
   const text = written[written.length - 1] ?? null;
-  return text === textIn(entity, after) ? null : text;
+  return text === textIn(library, entity, after, after) ? null : text;
 }
 
 /**
@@ -102,7 +107,7 @@ export function watchUndone(
       const { entity, uuid } = row.refused[0].operation;
       const after = library.find(entity, uuid);
       if (!lostSomething(row, after)) return [];
-      const notice = { ...row.notice, text: lostText(row, after) };
+      const notice = { ...row.notice, text: lostText(library, row, after) };
       if (!after) for (const entry of row.entries) entry.told = true;
       return [notice];
     });

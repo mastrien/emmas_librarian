@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import type { Annotation, Article, ArticleCategory, Highlight, ProjectCategory } from '../../../src/types';
 import { Await, Empty, ScreenHeader } from '../components';
 import type { ProjectReader } from '../reader/ProjectReader';
-import { useReader } from '../session/SessionContext';
+import { useReader, useWorkspace } from '../session/SessionContext';
 import { useLoaded } from '../useLoaded';
 import { ArticleMarks } from './ArticleMarks';
 import { ArticleMenu } from './ArticleMenu';
@@ -62,7 +62,6 @@ const Heading: React.FC<{ article: Article }> = ({ article }) => (
 
 const Categories: React.FC<{ view: ArticleView; reload: () => void }> = ({ view, reload }) => {
   const { writer } = useReader();
-  const save = writer.setArticleCategory?.bind(writer);
   if (view.categories.length === 0) return null;
   return (
     <section className="m-card">
@@ -72,7 +71,7 @@ const Categories: React.FC<{ view: ArticleView; reload: () => void }> = ({ view,
           key={category.id}
           category={category}
           current={valueFor(view.values, category)}
-          onChange={save && ((value) => save(view.article.id, category.id, value).then(reload))}
+          onChange={(value) => writer.setArticleCategory(view.article.id, category.id, value).then(reload)}
         />
       ))}
     </section>
@@ -105,7 +104,7 @@ const ArticlePage: React.FC<{ view: ArticleView; reload: () => void }> = ({ view
 };
 
 /**
- * One article: metadata, the way into its PDF, its abstract, its categories (editable where writing is possible)
+ * One article: metadata, the way into its PDF, its abstract, its categories (to be answered here)
  * and what was marked and noted in it.
  *
  * @example <Route path="/articles/:articleId" element={<ArticleScreen />} />
@@ -113,7 +112,12 @@ const ArticlePage: React.FC<{ view: ArticleView; reload: () => void }> = ({ view
 export const ArticleScreen: React.FC = () => {
   const articleId = Number(useParams().articleId);
   const reader = useReader();
-  const view = useLoaded(useCallback(() => loadArticleView(reader, articleId), [reader, articleId]));
+  // A sync can end with the article open, and a choice made over old options would undo the computer's.
+  const changes = useWorkspace().workspace?.changeCount();
+  const view = useLoaded(
+    useCallback(() => loadArticleView(reader, articleId), [reader, articleId]),
+    changes,
+  );
   const reload = view.state === 'ready' ? view.reload : () => undefined;
   const found = view.state === 'ready' ? view.value : null;
   return (

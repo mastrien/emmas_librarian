@@ -19,7 +19,7 @@ const NOUNS: { [entity in SyncedEntity]: { added: string; changed: string; remov
   project_documents: { added: 'Link novo', changed: 'Link alterado', removed: 'Excluir link' },
   project_categories: { added: 'Categoria nova', changed: 'Categoria alterada', removed: 'Excluir categoria' },
   project_category_options: { added: 'Opção nova', changed: 'Opção alterada', removed: 'Excluir opção' },
-  sync_category_answers: { added: 'Categoria', changed: 'Categoria', removed: 'Limpar categoria' },
+  sync_category_answers: { added: 'Categoria', changed: 'Categoria', removed: 'Excluir categoria do artigo' },
 };
 
 /** "Oliveira 2022" where the article says who and when, else its title. */
@@ -38,6 +38,10 @@ function subjectOf(library: LocalLibrary, entity: SyncedEntity, row: LocalRow): 
     return String(row.name);
   if (entity === 'articles' || entity === 'project_documents') return String(row.title);
   const article = library.find('articles', String(row.article_id));
+  if (entity === 'sync_category_answers') {
+    const category = library.find('project_categories', String(row.category_id));
+    return [category?.name, article && shortName(article)].filter(Boolean).join(', ');
+  }
   const page = entity === 'highlights' ? highlightPage(row.position_data) : null;
   return [article ? shortName(article) : null, page ? `p. ${page}` : null].filter(Boolean).join(', ');
 }

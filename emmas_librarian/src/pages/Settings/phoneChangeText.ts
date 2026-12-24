@@ -26,9 +26,10 @@ function headline(fields: PendingPhoneChange['fields'] | PendingPhoneChange['cur
     fields.content,
     fields.entry_date,
   ].find((value) => typeof value === 'string' && value.trim() !== '');
-  const shown = String(text ?? '');
-  return shown.length > 140 ? `${shown.slice(0, 140)}…` : shown;
+  return clipped(String(text ?? ''));
 }
+
+const clipped = (text: string): string => (text.length > 140 ? `${text.slice(0, 140)}…` : text);
 
 export interface PhoneChangeText {
   kind: string;
@@ -40,12 +41,26 @@ export interface PhoneChangeText {
   destructive: boolean;
 }
 
+/** "Método: Survey, em “Revisão sistemática”": the row only has ids, so the computer sends the names. */
+function describeAnswer({ article, category, now, sent }: NonNullable<PendingPhoneChange['answer']>): PhoneChangeText {
+  const where = `em “${clipped(article)}”`;
+  const cleared = sent === null;
+  return {
+    kind: cleared ? 'Limpar' : now === null ? 'Adicionar' : 'Alterar',
+    entity: 'Categoria',
+    detail: cleared ? `${category}, ${where}` : `${category}: ${clipped(sent)}, ${where}`,
+    before: now !== null && now !== sent ? clipped(now) : null,
+    destructive: cleared && now !== null,
+  };
+}
+
 /**
  * The words the review list shows for a change.
  *
  * @example describePhoneChange({ kind: 'update', entity: 'projects', fields: { name: 'Novo' }, current: { name: 'Antigo' }, … })
  */
 export function describePhoneChange(change: PendingPhoneChange): PhoneChangeText {
+  if (change.answer) return describeAnswer(change.answer);
   const entity = ENTITY_NAMES[change.entity] ?? change.entity;
   // A change carries only the columns it wrote (#211), so the rest of the name comes from the row itself.
   const sent = headline({ ...change.addition, ...change.current, ...change.fields });
