@@ -255,7 +255,16 @@ describe('articleAuthors', () => {
     ['only a suffix', 'Joseph Kairys', 'Jr.', { family: 'Kairys Jr.', given: 'Joseph' }],
     ['only a suffix that is a word', 'Pedro Lima', 'Neto', { family: 'Lima Neto', given: 'Pedro' }],
     ['the initials, swapped with the surname', 'Baron', 'EM', { family: 'Baron', given: 'E. M.' }],
-    ['the surname, but the given names are a title', 'Dr.', 'Rashmi Souza', { family: 'Souza', given: 'Dr. Rashmi' }],
+    ['the whole name after "Dr."', 'Dr.', 'Rashmi Souza', { family: 'Souza', given: 'Dr. Rashmi' }],
+    ['the whole name after "Mrs."', 'Mrs.', 'Ana Souza', { family: 'Souza', given: 'Mrs. Ana' }],
+    [
+      'the whole name after several titles',
+      'Assoc. Prof. Dr.',
+      'Ana Souza',
+      { family: 'Souza', given: 'Assoc. Prof. Dr. Ana' },
+    ],
+    ['the whole name again (10.55041)', 'Ana Lima', 'Ana  LIMA', { family: 'LIMA', given: 'Ana Lima Ana' }],
+    ['the given name again (10.33395)', 'Ana', 'Ana Lima', { family: 'Lima', given: 'Ana Ana' }],
   ])('reads the whole name when the family field holds %s', (_label, given, family, expected) => {
     expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
   });
@@ -270,10 +279,12 @@ describe('articleAuthors', () => {
   });
 
   it('reads the names itself when the family is only the last word of an OpenAlex name', () => {
-    const csl_json = { author: [{ given: 'Garcia Lopez,', family: 'Maria' }] };
+    // OpenAlex sends some lists as one name, which this app cuts at the last word.
+    const csl_json = { author: [{ given: 'Ana Silva; Bruno', family: 'Costa' }] };
 
-    expect(articleAuthors({ authors: 'Garcia Lopez, Maria', csl_json })).toEqual([
-      { family: 'Garcia Lopez', given: 'Maria' },
+    expect(articleAuthors({ authors: 'Ana Silva; Bruno Costa', csl_json })).toEqual([
+      { family: 'Silva', given: 'Ana' },
+      { family: 'Costa', given: 'Bruno' },
     ]);
   });
 

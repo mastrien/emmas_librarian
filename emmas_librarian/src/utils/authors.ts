@@ -180,7 +180,7 @@ interface SourceAuthor {
 
 /** One field of a Crossref name without the titles after its comma: "A., MD" is "A.". Null when a comma is left. */
 function withoutFieldTitles(field: string): string | null {
-  const [first, ...rest] = field.split(',').map((part) => part.trim());
+  const [first, ...rest] = field.split(',').map((part) => part.trim().replace(/\s+/g, ' '));
   return first && rest.every((part) => !part || isDegree(part)) ? first : null;
 }
 
@@ -190,6 +190,13 @@ function isMisfiledFamily(family: string): boolean {
   if (SUFFIX.test(family)) return true;
   return family.split(/\s+/).some((word) => SURE_INITIALS.test(word) && word !== 'St.');
 }
+
+// "Dr.", "Mrs." or "Assoc. Prof. Dr." alone: the whole name is then in the family field. Not "Md.", which is a name.
+const ONLY_HONORIFICS = /^(?:(?:Dr|Prof|Professor|Mrs?|Ms|Miss|Assoc|Asst|Smt|Shri|Er)\b\.?\s*)+$/i;
+
+/** Whether the given names hold no name of their own: a title, or what the family field says again ("Ana Lima" twice). */
+const isEmptyGiven = (given: string, family: string): boolean =>
+  ONLY_HONORIFICS.test(given) || `${family} `.toLowerCase().startsWith(`${given} `.toLowerCase());
 
 /**
  * The name as the publisher sent it to Crossref, which marks every author with a `sequence`; the "family" of an
@@ -201,7 +208,7 @@ function isMisfiledFamily(family: string): boolean {
 function sentName(person: { given?: string; family?: string; sequence?: string } | null): AuthorName | null {
   if (!person?.sequence || !person.given || !person.family) return null;
   const [family, given] = [withoutFieldTitles(person.family), withoutFieldTitles(person.given)];
-  if (!family || !given || isMisfiledFamily(family) || /^(?:Dr|Prof)\.?$/i.test(given)) return null;
+  if (!family || !given || isMisfiledFamily(family) || isEmptyGiven(given, family)) return null;
   return person.given.includes(',') && !SURE_INITIALS.test(given) ? null : { family, given };
 }
 

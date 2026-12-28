@@ -47,6 +47,14 @@ function renderInspector(extra: Partial<Article> = {}) {
 }
 
 describe('ArticleInspector', () => {
+  it('shows an author the base sent in one piece as one person (Arca 589)', () => {
+    const authors = 'Garcia Lopez, Maria Clara';
+
+    const { panel } = renderInspector({ authors, csl_json: { author: [{ literal: authors }] } });
+
+    expect(panel.getByText(authors)).toBeInTheDocument();
+  });
+
   it('shows the title, five authors with the count of the rest, and the venue', () => {
     const { panel } = renderInspector();
 
