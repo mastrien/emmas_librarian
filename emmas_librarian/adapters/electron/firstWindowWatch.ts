@@ -11,6 +11,8 @@ export interface FirstWindowOutcome {
 
 // The interface draws its first screen in a couple of seconds; a slow disk or an antivirus can stretch that.
 const BLANK_AFTER_MS = 30_000;
+// Longer than for a blank page: the first start after an install also reads every file for the first time.
+const LOADED_WITHIN_MS = 60_000;
 const POLL_MS = 500;
 const HAS_CONTENT = "(document.getElementById('root')?.childElementCount ?? 0) > 0";
 // A load replaced by another one (a reload) is reported as this error; the page is not broken.
@@ -30,6 +32,14 @@ async function drewSomething(page: WatchedPage): Promise<boolean> {
   return false;
 }
 
+// A page stuck while it loads reports neither success nor failure, so nothing else would ever speak up.
+function reportStuckLoad(page: WatchedPage, broken: (reason: string) => void): void {
+  const seconds = LOADED_WITHIN_MS / 1000;
+  const deadline = setTimeout(() => broken(`The page did not finish loading in ${seconds} s.`), LOADED_WITHIN_MS);
+  page.on('did-finish-load', () => clearTimeout(deadline));
+  page.on('destroyed', () => clearTimeout(deadline));
+}
+
 /**
  * Follows a window until it shows something or fails to, and tells which of the two, once. A window is only shown
  * after it loads, so without this a version whose interface does not load looks like an app that never opens (#21).
@@ -46,6 +56,7 @@ export function watchFirstWindow(page: WatchedPage, outcome: FirstWindowOutcome)
   };
   const broken = (reason: string) => settle(() => outcome.onBroken(reason));
 
+  reportStuckLoad(page, broken);
   page.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
     if (isMainFrame && code !== ERR_ABORTED) broken(`The page "${url}" did not load: ${description} (${code}).`);
   });

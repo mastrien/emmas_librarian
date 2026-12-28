@@ -1,6 +1,7 @@
 import type { UpdateSafetyService } from './services/UpdateSafetyService';
 import type { RecoveryService } from './services/RecoveryService';
 import type { UpdateStateRecord } from './services/UpdateTypes';
+import { isRecordedUpdateRunning } from './recordedUpdate';
 
 export type StartupRecoveryState = Pick<UpdateSafetyService, 'getUpdateState' | 'saveUpdateState'>;
 export type StartupRecoveryPrompt = Pick<RecoveryService, 'handlePostUpdateFailure'>;
@@ -29,12 +30,8 @@ export function offerRecoveryAfterFailedStartup(
   return true;
 }
 
-const VERSION_NUMBER = /^\d+\.\d+\.\d+/;
-
-// The updater sometimes reports no version ('unknown', 'latest'); the first start after that update, on a
-// version other than the one it replaced, is then the best match available.
+// Without a version number in the record, only the first start after that update is a safe match.
 function wasInstalledByRecordedUpdate(state: UpdateStateRecord, runningVersion: string): boolean {
-  if (state.targetVersion === runningVersion) return true;
-  const versionKnown = VERSION_NUMBER.test(state.targetVersion ?? '');
-  return !versionKnown && state.status === 'pending_verification' && state.fromVersion !== runningVersion;
+  if (!isRecordedUpdateRunning(state, runningVersion)) return false;
+  return state.targetVersion === runningVersion || state.status === 'pending_verification';
 }

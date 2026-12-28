@@ -260,6 +260,7 @@ function startDesktopApp(): void {
         }
 
         openWindowAfterUpdate(healthResult, () => createWindow().webContents as unknown as WatchedPage, {
+          runningVersion: app.getVersion(),
           safety: safetyService,
           recovery: new RecoveryService(safetyService),
           logError: (message) => log.error(message),
