@@ -51,6 +51,14 @@ export function joinAuthorNames(names: string[]): string {
   return names.join(names.some((name) => name.includes(',')) ? '; ' : ', ');
 }
 
+// OpenAlex sometimes sends every author inside one name: "D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two of
+// them joined by ";". Three or more parts, all of several words, are people; "Attia, Zachi, I" is one.
+function unbundleNames(name: string): string[] {
+  const parts = name.split(',').map((part) => part.trim());
+  const isList = name.includes(';') || (parts.length > 2 && parts.every((part) => part.includes(' ')));
+  return isList ? splitAuthorNames(name) : [name];
+}
+
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
 function sourceAuthorNames(cslJson: unknown): string[] {
   try {
@@ -73,7 +81,7 @@ function sourceAuthorNames(cslJson: unknown): string[] {
 export function articleAuthorNames(article: { authors?: string | null; csl_json?: unknown }): string[] {
   const names = article.csl_json ? sourceAuthorNames(article.csl_json) : [];
   const unedited = names.length > 0 && names.join(', ') === article.authors;
-  return unedited ? names.filter(Boolean) : splitAuthorNames(article.authors);
+  return unedited ? names.filter(Boolean).flatMap(unbundleNames) : splitAuthorNames(article.authors);
 }
 
 export interface AuthorName {

@@ -76,6 +76,27 @@ describe('articleAuthorNames', () => {
     expect(articleAuthorNames({ authors: 'Wei, Jason, Denny Zhou', csl_json })).toEqual(['Wei, Jason', 'Denny Zhou']);
   });
 
+  it.each([
+    [
+      'every author inside one name',
+      [{ given: 'D. MANJU , M. KOTESWARA RAO , PADMINI', family: 'DEBBARMA' }],
+      ['D. MANJU', 'M. KOTESWARA RAO', 'PADMINI DEBBARMA'],
+    ],
+    [
+      'two authors joined by a semicolon',
+      [
+        { given: 'Vaibhav M Gowda; Siddharth', family: 'Vijay' },
+        { given: 'Suhas A', family: 'P' },
+      ],
+      ['Vaibhav M Gowda', 'Siddharth Vijay', 'Suhas A P'],
+    ],
+    ['one name with two commas', [{ family: 'Attia, Zachi, I' }], ['Attia, Zachi, I']],
+  ])('reads a record with %s', (_label, author: { given?: string; family: string }[], expected) => {
+    const authors = author.map(({ given = '', family }) => `${given} ${family}`.trim()).join(', ');
+
+    expect(articleAuthorNames({ authors, csl_json: { author } })).toEqual(expected);
+  });
+
   it('follows the column once it was edited', () => {
     expect(articleAuthorNames({ authors: 'Lima, C.; Costa, B.', csl_json: oneAuthor })).toEqual([
       'Lima, C.',
