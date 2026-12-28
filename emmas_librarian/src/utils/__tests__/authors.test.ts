@@ -90,6 +90,19 @@ describe('articleAuthorNames', () => {
       ],
       ['Vaibhav M Gowda', 'Siddharth Vijay', 'Suhas A P'],
     ],
+    [
+      'several authors inside one name, one of them of a single word',
+      [{ given: 'Inayatullah, Nuzhat Hassan, Kevin Joseph', family: 'Borges' }],
+      ['Inayatullah', 'Nuzhat Hassan', 'Kevin Joseph Borges'],
+    ],
+    [
+      'a comma left at the end of a name (OpenAlex W4310027320)',
+      [
+        { given: 'Mohammed', family: 'AlQarni,' },
+        { given: 'Tariq S.', family: 'Nazer' },
+      ],
+      ['Mohammed AlQarni', 'Tariq S. Nazer'],
+    ],
     ['one name with two commas', [{ family: 'Attia, Zachi, I' }], ['Attia, Zachi, I']],
   ])('reads a record with %s', (_label, author: { given?: string; family: string }[], expected) => {
     const authors = author.map(({ given = '', family }) => `${given} ${family}`.trim()).join(', ');

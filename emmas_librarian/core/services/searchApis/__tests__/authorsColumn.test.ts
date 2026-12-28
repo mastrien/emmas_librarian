@@ -30,6 +30,10 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
     expect(normalize(['Ana Silva', 'Bruno Costa']).authors).toBe('Ana Silva, Bruno Costa');
   });
 
+  it('drops a comma left at the end of a name', () => {
+    expect(normalize(['Mohammed AlQarni,', 'Tariq S. Nazer']).authors).toBe('Mohammed AlQarni, Tariq S. Nazer');
+  });
+
   // OpenAlex W7216580124 sends twelve people as two names.
   it('gives back each person of a name that holds several', () => {
     const article = normalize(['D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA', 'John Smith']);

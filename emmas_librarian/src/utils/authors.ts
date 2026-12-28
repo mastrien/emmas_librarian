@@ -41,12 +41,15 @@ export function splitAuthorNames(authors?: string | null): string[] {
   return raw.map((name) => name.trim()).filter(Boolean);
 }
 
-// OpenAlex sometimes sends every author inside one name: "D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two of
-// them joined by ";". Three or more parts, all of several words, are people; "Attia, Zachi, I" is one.
+// What OpenAlex sends as one name may be several people ("D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two
+// joined by ";") or end in a comma ("Mohammed AlQarni,"). With three or more parts, most of them of several words,
+// they are people; "Attia, Zachi, I" is one.
 function unbundleNames(name: string): string[] {
-  const parts = name.split(',').map((part) => part.trim());
-  const isList = name.includes(';') || (parts.length > 2 && parts.every((part) => part.includes(' ')));
-  return isList ? splitAuthorNames(name) : [name];
+  const trimmed = name.replace(/[\s,]+$/, '');
+  const parts = trimmed.split(',').map((part) => part.trim());
+  const fullNames = parts.filter((part) => part.includes(' ')).length;
+  const isList = trimmed.includes(';') || (parts.length > 2 && fullNames > parts.length / 2);
+  return isList ? splitAuthorNames(trimmed) : [trimmed];
 }
 
 /**
