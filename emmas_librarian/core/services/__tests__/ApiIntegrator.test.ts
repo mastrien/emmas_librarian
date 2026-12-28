@@ -585,12 +585,6 @@ describe('ApiIntegrator', () => {
       await expect(api.searchOpenAlex('q', 'relevance')).rejects.toThrow('Erro 500 no OpenAlex');
     });
 
-    it('separates OpenAlex authors with semicolons when a name has a comma (Arca 463)', () => {
-      const authorships = ['Wei, Jason', 'Denny Zhou'].map((display_name) => ({ author: { display_name } }));
-
-      expect(normalizeOpenAlex({ authorships }).authors).toBe('Wei, Jason; Denny Zhou');
-    });
-
     it('normalizes articles with missing or strange values correctly', () => {
       // 1. normalizeOpenAlex
       const rawOpenAlex = {

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { articleAuthorNames } from '../../../../src/utils/authors';
+import type { NormalizedArticle } from '../../types';
+import { normalizeArxiv } from '../arxiv';
+import { normalizeCrossref } from '../crossref';
+import { normalizeEuropePmc } from '../europePmc';
+import { normalizeIeee } from '../ieee';
+import { normalizeOpenAlex } from '../openAlex';
+
+const arxivEntry = { id: 'http://arxiv.org/abs/2609.32552v1', title: 'T', summary: '', published: '2026-09-01' };
+
+// How each database sends the same list of names.
+const DATABASES: [string, (names: string[]) => NormalizedArticle][] = [
+  [
+    'OpenAlex',
+    (names) => normalizeOpenAlex({ authorships: names.map((display_name) => ({ author: { display_name } })) }),
+  ],
+  ['Crossref', (names) => normalizeCrossref({ author: names.map((family) => ({ family })) })],
+  ['Europe PMC', (names) => normalizeEuropePmc({ authorList: { author: names.map((fullName) => ({ fullName })) } })],
+  ['IEEE', (names) => normalizeIeee({ authors: { authors: names.map((full_name) => ({ full_name })) } })],
+  ['arXiv', (names) => normalizeArxiv({ ...arxivEntry, authors: names.map((name) => ({ name })) })],
+];
+
+describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
+  it('separates with semicolons when a name has a comma (Arca 463)', () => {
+    expect(normalize(['Wei, Jason', 'Denny Zhou']).authors).toBe('Wei, Jason; Denny Zhou');
+  });
+
+  it('keeps commas between full names', () => {
+    expect(normalize(['Ana Silva', 'Bruno Costa']).authors).toBe('Ana Silva, Bruno Costa');
+  });
+
+  // OpenAlex W7216580124 sends twelve people as two names.
+  it('gives back each person of a name that holds several', () => {
+    const article = normalize(['D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA', 'John Smith']);
+
+    expect(article.authors).toBe('D. MANJU, M. KOTESWARA RAO, PADMINI DEBBARMA, John Smith');
+    expect(articleAuthorNames(article)).toEqual(['D. MANJU', 'M. KOTESWARA RAO', 'PADMINI DEBBARMA', 'John Smith']);
+  });
+});

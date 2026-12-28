@@ -41,22 +41,23 @@ export function splitAuthorNames(authors?: string | null): string[] {
   return raw.map((name) => name.trim()).filter(Boolean);
 }
 
-/**
- * The `authors` column for a list of names. A comma inside a name ("Wei, Jason") would be lost among commas, so that
- * list is joined with ";".
- *
- * @example joinAuthorNames(['Wei, Jason', 'Denny Zhou']) // 'Wei, Jason; Denny Zhou'
- */
-export function joinAuthorNames(names: string[]): string {
-  return names.join(names.some((name) => name.includes(',')) ? '; ' : ', ');
-}
-
 // OpenAlex sometimes sends every author inside one name: "D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two of
 // them joined by ";". Three or more parts, all of several words, are people; "Attia, Zachi, I" is one.
 function unbundleNames(name: string): string[] {
   const parts = name.split(',').map((part) => part.trim());
   const isList = name.includes(';') || (parts.length > 2 && parts.every((part) => part.includes(' ')));
   return isList ? splitAuthorNames(name) : [name];
+}
+
+/**
+ * The `authors` column for the names a database sent. A comma inside a name ("Wei, Jason") would be lost among commas,
+ * so that list is joined with ";".
+ *
+ * @example joinAuthorNames(['Wei, Jason', 'Denny Zhou']) // 'Wei, Jason; Denny Zhou'
+ */
+export function joinAuthorNames(names: string[]): string {
+  const people = names.flatMap(unbundleNames);
+  return people.join(people.some((name) => name.includes(',')) ? '; ' : ', ');
 }
 
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
