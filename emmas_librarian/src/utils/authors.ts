@@ -45,10 +45,10 @@ export function splitAuthorNames(authors?: string | null): string[] {
 }
 
 // What OpenAlex sends as one name may be several people ("D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two
-// joined by ";") or end in a comma ("Mohammed AlQarni,"). Nobody has four parts; with three, "Attia, Zachi, I" is one
-// person, and full names are three.
+// joined by ";"), or have a comma left at an end ("Mohammed AlQarni,", ", C. Vignesh"). Nobody has four parts; with
+// three, "Attia, Zachi, I" is one person, and full names are three.
 function unbundleNames(name: string): string[] {
-  const trimmed = name.replace(/[\s,]+$/, '');
+  const trimmed = name.replace(/^[\s,;]+|[\s,;]+$/g, '');
   const parts = trimmed.split(',').map((part) => part.trim());
   const fullNames = parts.filter((part) => part.includes(' ') || WHOLE_NAME_SCRIPT.test(part)).length;
   const isList = trimmed.includes(';') || parts.length > 3 || (parts.length === 3 && fullNames > 1);
@@ -91,7 +91,7 @@ function sourceAuthorNames(cslJson: unknown): string[] {
 export function articleAuthorNames(article: { authors?: string | null; csl_json?: unknown }): string[] {
   const names = article.csl_json ? sourceAuthorNames(article.csl_json) : [];
   const unedited = names.length > 0 && names.join(', ') === article.authors;
-  return unedited ? names.filter(Boolean).flatMap(unbundleNames) : splitAuthorNames(article.authors);
+  return unedited ? names.flatMap(unbundleNames).filter(Boolean) : splitAuthorNames(article.authors);
 }
 
 export interface AuthorName {

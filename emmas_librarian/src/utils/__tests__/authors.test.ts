@@ -116,6 +116,14 @@ describe('articleAuthorNames', () => {
       ['Mohammed AlQarni', 'Tariq S. Nazer'],
     ],
     [
+      'a comma left at the start of a name (Crossref 10.55041/isjem07748)',
+      [
+        { given: 'R.', family: 'Javiprabha' },
+        { given: ', C.', family: 'Vignesh' },
+      ],
+      ['R. Javiprabha', 'C. Vignesh'],
+    ],
+    [
       'three Chinese names inside one (Crossref 10.69979/3029-2808.24.4.009)',
       [{ given: '盘洪军', family: '麦飞,区可嫦,陈思琪' }],
       ['盘洪军 麦飞', '区可嫦', '陈思琪'],

@@ -30,8 +30,12 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
     expect(normalize(['Ana Silva', 'Bruno Costa']).authors).toBe('Ana Silva, Bruno Costa');
   });
 
-  it('drops a comma left at the end of a name', () => {
-    expect(normalize(['Mohammed AlQarni,', 'Tariq S. Nazer']).authors).toBe('Mohammed AlQarni, Tariq S. Nazer');
+  it.each([
+    ['at the end', ['Mohammed AlQarni,', 'Tariq S. Nazer'], 'Mohammed AlQarni, Tariq S. Nazer'],
+    ['at the start', ['R. Javiprabha', ', C. Vignesh'], 'R. Javiprabha, C. Vignesh'],
+    ['before a semicolon', ['Mohammed AlQarni,;', 'Tariq S. Nazer'], 'Mohammed AlQarni, Tariq S. Nazer'],
+  ])('drops a separator left %s of a name', (_label, names, expected) => {
+    expect(normalize(names).authors).toBe(expected);
   });
 
   it('keeps apart two one-word names sent as one (OpenAlex W7137386724)', () => {
