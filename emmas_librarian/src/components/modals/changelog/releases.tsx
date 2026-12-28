@@ -12,8 +12,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     items: [
       <>
         <strong>Autores nas referências:</strong> alguns nomes eram separados de forma errada. &quot;Garcia Lopez, Maria
-        Clara&quot; virava duas pessoas, e em &quot;Smith, MD, PhD&quot; os títulos viravam autores. A correção vale
-        também para a ordem da lista de referências e para a exportação do Biblioshiny.
+        Clara&quot; virava duas pessoas, e em &quot;Howard Smith, MD, PhD&quot; os títulos viravam autores. A correção
+        vale também para a ordem da lista de referências e para a exportação do Biblioshiny.
       </>,
       <>
         <strong>Categorias de lista:</strong> em algumas bibliotecas, trocar ou limpar a resposta de um artigo não
@@ -21,11 +21,12 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         que foram criadas.
       </>,
       <>
-        <strong>Notas da versão:</strong> em Configurações, elas aparecem formatadas, e não mais com os códigos da
-        página.
+        <strong>Notas da versão:</strong> em Configurações, elas aparecem formatadas, sem códigos como{' '}
+        <code>&lt;h2&gt;</code> no meio do texto.
       </>,
       <>
-        <strong>Agenda:</strong> o aviso de prazos ficou com o texto menor e o ícone maior.
+        <strong>Tela inicial:</strong> o aviso de que não há prazos nos próximos dias ficou com o texto menor e o ícone
+        maior.
       </>,
     ],
   },
