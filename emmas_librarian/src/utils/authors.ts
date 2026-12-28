@@ -198,6 +198,17 @@ const ONLY_HONORIFICS = /^(?:(?:Dr|Prof|Professor|Mrs?|Ms|Miss|Assoc|Asst|Smt|Sh
 const isEmptyGiven = (given: string, family: string): boolean =>
   ONLY_HONORIFICS.test(given) || `${family} `.toLowerCase().startsWith(`${given} `.toLowerCase());
 
+// "da Silva", "de la Torre", "van der Goes". In capitals only the Portuguese ones, since "Di Fiore" and "El Khayati"
+// are filed under the particle.
+const LEADING_PARTICLE =
+  /^((?:[Dd](?:[AaEeOo]|[AaOo][Ss])|del|e|van|von|zu|zur|ten|ter)(?:\s(?:[Ll][Aa]|[Ll][AaOo][Ss]|den|der|de|['\u2018\u2019]t))?)\s(\p{L}.*)$/u;
+
+/** "da Silva, João" as "Silva, João da", the way references are written in Portuguese (ABNT) and `nameParts` reads it. */
+function particleAfterGiven({ family, given }: AuthorName): AuthorName {
+  const [, particle, surname] = LEADING_PARTICLE.exec(family) ?? [];
+  return particle ? { family: surname, given: `${given} ${particle}` } : { family, given };
+}
+
 /**
  * The name as the publisher sent it to Crossref, which marks every author with a `sequence`; the "family" of an
  * OpenAlex record is only the last word of the name (openAlex.ts), no better than what `nameParts` finds. Null when
@@ -209,7 +220,7 @@ function sentName(person: { given?: string; family?: string; sequence?: string }
   if (!person?.sequence || !person.given || !person.family) return null;
   const [family, given] = [withoutFieldTitles(person.family), withoutFieldTitles(person.given)];
   if (!family || !given || isMisfiledFamily(family) || isEmptyGiven(given, family)) return null;
-  return person.given.includes(',') && !SURE_INITIALS.test(given) ? null : { family, given };
+  return person.given.includes(',') && !SURE_INITIALS.test(given) ? null : particleAfterGiven({ family, given });
 }
 
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
@@ -251,7 +262,9 @@ export function articleAuthorNames(article: AuthoredRecord): string[] {
 export function articleAuthors(article: AuthoredRecord): AuthorName[] {
   const people = article.csl_json ? sourceAuthors(article.csl_json) : [];
   const names = people.map(({ name }) => name);
-  const unedited = article.authors === names.join(', ') || article.authors === joinAuthorNames(names);
+  // With ";" as "Resetar" writes them in the metadata of the citation (`citationFieldsFromCsl`).
+  const asSaved = [names.join(', '), names.join('; '), joinAuthorNames(names)];
+  const unedited = asSaved.includes(article.authors ?? '');
   if (!unedited || !people.some(({ sent }) => sent)) return articleAuthorNames(article).map(nameParts);
   return people.flatMap(({ sent, name, givenFirst }) =>
     sent ? [sent] : unbundleNames(name, givenFirst).filter(Boolean).map(nameParts),

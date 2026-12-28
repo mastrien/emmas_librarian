@@ -9,6 +9,7 @@ import {
   shortAuthorList,
   splitAuthorNames,
 } from '../authors';
+import { citationFieldsFromCsl } from '../cslMetadata';
 
 describe('splitAuthorNames', () => {
   it.each([
@@ -241,11 +242,24 @@ describe('articleAuthors', () => {
 
   it.each([
     ['two surnames', 'Maria', 'Garcia Lopez', { family: 'Garcia Lopez', given: 'Maria' }],
-    ['a particle', 'Maarten', 'de Wit', { family: 'de Wit', given: 'Maarten' }],
+    ['a particle inside the surname', 'Ana', 'Ramos da Silva', { family: 'Ramos da Silva', given: 'Ana' }],
+    ['a particle that belongs to the surname', 'Ana', 'El Khayati', { family: 'El Khayati', given: 'Ana' }],
     ['a surname that opens with "St."', 'Ana', 'St. John', { family: 'St. John', given: 'Ana' }],
     ['a degree with the given names', 'A., MD', 'Garcia Lopez', { family: 'Garcia Lopez', given: 'A.' }],
     ['degrees with the surname', 'Howard', 'Garcia Smith, MD, PhD', { family: 'Garcia Smith', given: 'Howard' }],
   ])('uses the surname Crossref sent apart: %s (Arca 594)', (_label, given, family, expected) => {
+    expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
+  });
+
+  it.each([
+    ['João', 'da Silva', { family: 'Silva', given: 'João da' }],
+    ['Maria', 'dos Santos Lima', { family: 'Santos Lima', given: 'Maria dos' }],
+    ['ANA', 'DE OLIVEIRA', { family: 'OLIVEIRA', given: 'ANA DE' }],
+    ['Ana', 'Do Nascimento', { family: 'Nascimento', given: 'Ana Do' }],
+    ['Ana', 'e Silva', { family: 'Silva', given: 'Ana e' }],
+    ['Ana', 'de la Torre', { family: 'Torre', given: 'Ana de la' }],
+    ['Maarten', 'van der Goes', { family: 'Goes', given: 'Maarten van der' }],
+  ])('writes the particle that opens the surname after the given names: %s %s', (given, family, expected) => {
     expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
   });
 
@@ -297,6 +311,13 @@ describe('articleAuthors', () => {
     expect(withSemicolons.authors).toContain(';');
     expect(articleAuthors(withSemicolons).map(({ family }) => family)).toEqual(families);
     expect(articleAuthors(withCommas).map(({ family }) => family)).toEqual(families);
+  });
+
+  it('keeps the surnames after the metadata are reset in the citation form (Arca 599)', () => {
+    const { csl_json } = saved(crossref('Maria', 'Garcia Lopez'), crossref('Ana', 'Ramos Lima'));
+    const { authors } = citationFieldsFromCsl(csl_json);
+
+    expect(articleAuthors({ authors, csl_json }).map(({ family }) => family)).toEqual(['Garcia Lopez', 'Ramos Lima']);
   });
 
   it('lets an edit of the column win over the record', () => {
