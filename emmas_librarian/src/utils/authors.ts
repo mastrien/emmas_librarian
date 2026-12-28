@@ -164,10 +164,45 @@ export function joinAuthorNames(names: string[]): string {
   return same ? column : people.join('; ');
 }
 
+/** What an article says of its authors: the column people read and edit, and the record the database sent. */
+export interface AuthoredRecord {
+  authors?: string | null;
+  csl_json?: unknown;
+}
+
 interface SourceAuthor {
+  /** Family and given names, when the publisher sent them apart. */
+  sent: AuthorName | null;
   name: string;
   /** The Web of Science only sends "Family, Given" in one piece; the others send the given names apart. */
   givenFirst: boolean;
+}
+
+/** One field of a Crossref name without the titles after its comma: "A., MD" is "A.". Null when a comma is left. */
+function withoutFieldTitles(field: string): string | null {
+  const [first, ...rest] = field.split(',').map((part) => part.trim());
+  return first && rest.every((part) => !part || isDegree(part)) ? first : null;
+}
+
+/** Whether a family field holds part of the given names ("P. Bonev", "(Bud) Craig", "TR") or no surname ("Jr."). */
+function isMisfiledFamily(family: string): boolean {
+  if (/^[^\p{L}'\u2018\u2019]/u.test(family) || TWO_CAPITALS.test(family)) return true;
+  if (SUFFIX.test(family) || isDegree(family)) return true;
+  return family.split(/\s+/).some((word) => SURE_INITIALS.test(word) && word !== 'St.');
+}
+
+/**
+ * The name as the publisher sent it to Crossref, which marks every author with a `sequence`; the "family" of an
+ * OpenAlex record is only the last word of the name (openAlex.ts), no better than what `nameParts` finds. Null when
+ * the fields hold something else, also when the journal swapped them: in "Li, MD" and "Tingting" (10.37015/audt) the
+ * title follows the surname.
+ */
+function sentName(person: { given?: string; family?: string; sequence?: string } | null): AuthorName | null {
+  if (!person?.sequence || !person.given || !person.family) return null;
+  const [family, given] = [withoutFieldTitles(person.family), withoutFieldTitles(person.given)];
+  if (!family || !given || isMisfiledFamily(family) || /^(?:Dr|Prof)\.?$/i.test(given)) return null;
+  const titleAfterGiven = /,\s*\S/.test(person.given);
+  return titleAfterGiven && !SURE_INITIALS.test(given) ? null : { family, given };
 }
 
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
@@ -177,6 +212,7 @@ function sourceAuthors(cslJson: unknown): SourceAuthor[] {
     const people: unknown = record?.author;
     if (!Array.isArray(people)) return [];
     return people.map((person) => ({
+      sent: sentName(person),
       name: person?.literal || `${person?.given || ''} ${person?.family || ''}`.trim(),
       givenFirst: !person?.literal && Boolean(person?.given),
     }));
@@ -192,11 +228,36 @@ function sourceAuthors(cslJson: unknown): SourceAuthor[] {
  *
  * @example articleAuthorNames({ authors: article.authors, csl_json: article.csl_json }) // ['Dall Pozzo, Bryan Rafael']
  */
-export function articleAuthorNames(article: { authors?: string | null; csl_json?: unknown }): string[] {
+export function articleAuthorNames(article: AuthoredRecord): string[] {
   const people = article.csl_json ? sourceAuthors(article.csl_json) : [];
   const unedited = people.length > 0 && people.map(({ name }) => name).join(', ') === article.authors;
   if (!unedited) return splitAuthorNames(article.authors);
   return people.flatMap(({ name, givenFirst }) => unbundleNames(name, givenFirst)).filter(Boolean);
+}
+
+/**
+ * Family and given names of each author of an article, for references. The surname the publisher sent wins over the
+ * one read from the text: "Maria Garcia Lopez" is "Garcia Lopez, Maria" only for who knows the name.
+ *
+ * @example articleAuthors({ authors: 'Souza, Ana; Lima, B.' }) // [{ family: 'Souza', given: 'Ana' }, ...]
+ */
+export function articleAuthors(article: AuthoredRecord): AuthorName[] {
+  const people = article.csl_json ? sourceAuthors(article.csl_json) : [];
+  const names = people.map(({ name }) => name);
+  const unedited = article.authors === names.join(', ') || article.authors === joinAuthorNames(names);
+  if (!unedited || !people.some(({ sent }) => sent)) return articleAuthorNames(article).map(nameParts);
+  return people.flatMap(({ sent, name, givenFirst }) =>
+    sent ? [sent] : unbundleNames(name, givenFirst).filter(Boolean).map(nameParts),
+  );
+}
+
+/**
+ * The family name of the first author of an article, or null when there are no authors.
+ *
+ * @example firstAuthorSurname({ authors: 'Ana Souza, Bruno Lima' }) // 'Souza'
+ */
+export function firstAuthorSurname(article: AuthoredRecord): string | null {
+  return articleAuthors(article)[0]?.family || null;
 }
 
 export interface AuthorName {
@@ -277,10 +338,10 @@ export function firstSurname(authors?: string | null): string | null {
  * The first authors and how many more, for one line under a title (boards 153 and 164); 'Autores desconhecidos'
  * when there are none.
  *
- * @example shortAuthorList('Silva, A.; Costa, B.; Lima, C.; Rocha, D.') // 'Silva, A.; Costa, B.; Lima, C.; +1'
+ * @example shortAuthorList({ authors: 'Silva, A.; Costa, B.; Lima, C.; Rocha, D.' }) // 'Silva, A.; Costa, B.; Lima, C.; +1'
  */
-export function shortAuthorList(authors?: string | null, visible = 3): string {
-  const names = splitAuthorNames(authors);
+export function shortAuthorList(article: AuthoredRecord, visible = 3): string {
+  const names = articleAuthorNames(article);
   if (names.length === 0) return 'Autores desconhecidos';
   const hidden = names.length - visible;
   return [...names.slice(0, visible), ...(hidden > 0 ? [`+${hidden}`] : [])].join('; ');

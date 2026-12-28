@@ -42,6 +42,14 @@ describe('ABNT reference of a journal article', () => {
     expect(generateCitation(article({ authors, csl_json }))).toMatch(new RegExp(`^${expected}`));
   });
 
+  it('writes the two surnames Crossref sent apart (Arca 594)', () => {
+    const author = [{ given: 'Maria', family: 'Garcia Lopez', sequence: 'first' }];
+
+    const cite = generateCitation(article({ authors: 'Maria Garcia Lopez', csl_json: JSON.stringify({ author }) }));
+
+    expect(cite).toMatch(/^GARCIA LOPEZ, Maria\. /);
+  });
+
   it('leaves the degrees of the authors out (Crossref 10.5693/djo.02.2021.06.001)', () => {
     const author = [
       { given: 'Hiroshi', family: 'Kunikata, MD, PhD' },

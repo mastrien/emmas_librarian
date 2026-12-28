@@ -19,8 +19,8 @@ describe('accessName', () => {
 
 describe('authorsPreview', () => {
   it('shows five authors and counts the rest', () => {
-    expect(authorsPreview('A; B; C; D; E; F; G')).toEqual({ shown: ['A', 'B', 'C', 'D', 'E'], hidden: 2 });
-    expect(authorsPreview('')).toEqual({ shown: [], hidden: 0 });
+    expect(authorsPreview({ authors: 'A; B; C; D; E; F; G' })).toEqual({ shown: ['A', 'B', 'C', 'D', 'E'], hidden: 2 });
+    expect(authorsPreview({ authors: '' })).toEqual({ shown: [], hidden: 0 });
   });
 });
 

@@ -54,6 +54,19 @@ describe('describePending', () => {
     expect(lines()).toEqual(['+ Marcação nova · Szidarovszky 2018, p. 1']);
   });
 
+  it('uses the surname the record of the base keeps apart (Arca 589)', () => {
+    synced('articles', 'a-3', {
+      project_id: project,
+      title: 'Clima',
+      authors: 'Garcia Lopez, Maria Clara',
+      csl_json: JSON.stringify({ author: [{ literal: 'Garcia Lopez, Maria Clara' }] }),
+      year: 2020,
+    });
+    library.create('highlights', { article_id: 'a-3', position_data: '{"boundingRect":{"pageNumber":1}}' });
+
+    expect(lines()).toEqual(['+ Marcação nova · Garcia Lopez 2020, p. 1']);
+  });
+
   it('tells a change from a removal, and still names what was removed', () => {
     const link = library.create('project_documents', { project_id: project, title: 'Trello' });
     library.confirm(library.pendingOperations().map((operation) => operation.opId));
