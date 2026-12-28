@@ -11,7 +11,13 @@ export interface CrossrefWork {
   DOI?: string;
   title?: string[];
   issued?: { 'date-parts'?: (number | undefined)[][] };
-  author?: { given?: string; family?: string; affiliation?: { name?: string }[] }[];
+  author?: {
+    given?: string;
+    family?: string;
+    /** Tells a name the publisher sent apart from one split here; `sentName` in utils/authors.ts reads it. */
+    sequence?: string;
+    affiliation?: { name?: string }[];
+  }[];
   abstract?: string;
   subject?: string[];
   'container-title'?: string[];

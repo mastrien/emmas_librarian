@@ -13,6 +13,12 @@ describe('articleByline', () => {
     expect(byline).toBe('A, A.; B, B.; C, C.; +2 · Nature');
   });
 
+  it('shows an author the base sent in one piece as one person (Arca 589)', () => {
+    const authors = 'Garcia Lopez, Maria Clara';
+
+    expect(articleByline({ authors, csl_json: { author: [{ literal: 'Garcia Lopez, Maria Clara' }] } })).toBe(authors);
+  });
+
   it('says so when there are no authors and leaves out a missing venue', () => {
     expect(articleByline({ authors: '' })).toBe('Autores desconhecidos');
     expect(articleByline({ authors: 'Silva, A.' })).toBe('Silva, A.');

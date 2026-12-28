@@ -24,6 +24,17 @@ describe('authorsPreview', () => {
   });
 });
 
+describe('authorsPreview with the record of the base', () => {
+  it('shows an author sent in one piece as one person (Arca 589)', () => {
+    const authors = 'Garcia Lopez, Maria Clara';
+
+    expect(authorsPreview({ authors, csl_json: { author: [{ literal: 'Garcia Lopez, Maria Clara' }] } })).toEqual({
+      shown: [authors],
+      hidden: 0,
+    });
+  });
+});
+
 describe('venueLine', () => {
   it('joins the venue and the year, leaving out what is missing', () => {
     expect(venueLine({ journal: 'Nature', year: 2020 })).toBe('Nature · 2020');

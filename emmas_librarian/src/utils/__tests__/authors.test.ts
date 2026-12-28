@@ -253,14 +253,20 @@ describe('articleAuthors', () => {
     ['an initial of the given names', 'Pedro', 'P. Bonev', { family: 'Bonev', given: 'Pedro P.' }],
     ['a nickname', 'Ana', '(Bia) Craig', { family: 'Craig', given: 'Ana (Bia)' }],
     ['only a suffix', 'Joseph Kairys', 'Jr.', { family: 'Kairys Jr.', given: 'Joseph' }],
+    ['only a suffix that is a word', 'Pedro Lima', 'Neto', { family: 'Lima Neto', given: 'Pedro' }],
     ['the initials, swapped with the surname', 'Baron', 'EM', { family: 'Baron', given: 'E. M.' }],
     ['the surname, but the given names are a title', 'Dr.', 'Rashmi Souza', { family: 'Souza', given: 'Dr. Rashmi' }],
   ])('reads the whole name when the family field holds %s', (_label, given, family, expected) => {
     expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
   });
 
-  it('does not take the given name for the surname when the journal swapped the fields (10.37015/audt)', () => {
-    expect(articleAuthors(saved(crossref('Li, MD', 'Tingting')))[0].family).toBe('Li');
+  it.each([
+    ['Li, MD', 'Tingting', 'Li'],
+    ['Garcia Lopez,', 'Ana', 'Garcia Lopez'],
+    ['Kim,', 'Hyun-Jae', 'Kim'],
+    ['Luong Thanh Binh,', 'LLM', 'Binh'],
+  ])('does not swap the names when the journal did: %s and %s (10.14378, 10.37015)', (given, family, surname) => {
+    expect(articleAuthors(saved(crossref(given, family)))[0].family).toBe(surname);
   });
 
   it('reads the names itself when the family is only the last word of an OpenAlex name', () => {
@@ -272,10 +278,10 @@ describe('articleAuthors', () => {
   });
 
   it('keeps the surnames in both ways the column was saved, with commas and with ";"', () => {
-    const people = [crossref('Wei,', 'Garcia Lopez'), crossref('Denny', 'de Wit')];
+    const people = [crossref('', 'UNESCO'), crossref('Ana', 'Garcia Lopez')];
     const withSemicolons = saved(...people);
-    const withCommas = { ...withSemicolons, authors: 'Wei, Garcia Lopez, Denny de Wit' };
-    const families = ['Garcia Lopez', 'de Wit'];
+    const withCommas = { ...withSemicolons, authors: 'UNESCO, Ana Garcia Lopez' };
+    const families = ['UNESCO', 'Garcia Lopez'];
 
     expect(withSemicolons.authors).toContain(';');
     expect(articleAuthors(withSemicolons).map(({ family }) => family)).toEqual(families);

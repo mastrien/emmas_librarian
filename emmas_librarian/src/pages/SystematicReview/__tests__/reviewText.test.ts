@@ -39,6 +39,14 @@ describe('reviewByline', () => {
     expect(reviewByline(article)).toBe('Shi, X.; Li, Y.; Wu, Z.; +1 · 2015 · NeurIPS');
   });
 
+  it('shows an author the base sent in one piece as one person (Arca 589)', () => {
+    const authors = 'Garcia Lopez, Maria Clara';
+
+    expect(
+      reviewByline(article({ authors, csl_json: { author: [{ literal: 'Garcia Lopez, Maria Clara' }] }, year: 2020 })),
+    ).toBe(`${authors} · 2020`);
+  });
+
   it('marks a missing year', () => {
     expect(reviewByline({ authors: 'Shi, X.', year: null, journal: null } as unknown as Article)).toBe(
       'Shi, X. · s/ ano',

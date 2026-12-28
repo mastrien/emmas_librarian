@@ -187,22 +187,22 @@ function withoutFieldTitles(field: string): string | null {
 /** Whether a family field holds part of the given names ("P. Bonev", "(Bud) Craig", "TR") or no surname ("Jr."). */
 function isMisfiledFamily(family: string): boolean {
   if (/^[^\p{L}'\u2018\u2019]/u.test(family) || TWO_CAPITALS.test(family)) return true;
-  if (SUFFIX.test(family) || isDegree(family)) return true;
+  if (SUFFIX.test(family)) return true;
   return family.split(/\s+/).some((word) => SURE_INITIALS.test(word) && word !== 'St.');
 }
 
 /**
  * The name as the publisher sent it to Crossref, which marks every author with a `sequence`; the "family" of an
  * OpenAlex record is only the last word of the name (openAlex.ts), no better than what `nameParts` finds. Null when
- * the fields hold something else, also when the journal swapped them: in "Li, MD" and "Tingting" (10.37015/audt) the
- * title follows the surname.
+ * the fields hold something else, also when the journal swapped them, which a comma after the "given" name tells:
+ * "Kim," and "Hyun-Jae" (10.14378/kacs.2017.61.61.15), "Li, MD" and "Tingting" (10.37015/audt). After initials it is
+ * only a title: "A., MD".
  */
 function sentName(person: { given?: string; family?: string; sequence?: string } | null): AuthorName | null {
   if (!person?.sequence || !person.given || !person.family) return null;
   const [family, given] = [withoutFieldTitles(person.family), withoutFieldTitles(person.given)];
   if (!family || !given || isMisfiledFamily(family) || /^(?:Dr|Prof)\.?$/i.test(given)) return null;
-  const titleAfterGiven = /,\s*\S/.test(person.given);
-  return titleAfterGiven && !SURE_INITIALS.test(given) ? null : { family, given };
+  return person.given.includes(',') && !SURE_INITIALS.test(given) ? null : { family, given };
 }
 
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
