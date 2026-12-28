@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   articleAuthorNames,
+  articleAuthors,
+  firstAuthorSurname,
   firstSurname,
   joinAuthorNames,
   nameParts,
   shortAuthorList,
   splitAuthorNames,
 } from '../authors';
+import { citationFieldsFromCsl } from '../cslMetadata';
 
 describe('splitAuthorNames', () => {
   it.each([
@@ -229,6 +232,117 @@ describe('articleAuthorNames', () => {
   });
 });
 
+describe('articleAuthors', () => {
+  const crossref = (given: string, family: string) => ({ given, family, sequence: 'first', affiliation: [] });
+  /** An article as the Crossref search saves it. */
+  const saved = (...author: ReturnType<typeof crossref>[]) => ({
+    authors: joinAuthorNames(author.map(({ given, family }) => `${given} ${family}`)),
+    csl_json: JSON.stringify({ author }),
+  });
+
+  it.each([
+    ['two surnames', 'Maria', 'Garcia Lopez', { family: 'Garcia Lopez', given: 'Maria' }],
+    ['a particle inside the surname', 'Ana', 'Ramos da Silva', { family: 'Ramos da Silva', given: 'Ana' }],
+    ['a particle that belongs to the surname', 'Ana', 'El Khayati', { family: 'El Khayati', given: 'Ana' }],
+    ['a surname that opens with "St."', 'Ana', 'St. John', { family: 'St. John', given: 'Ana' }],
+    ['a degree with the given names', 'A., MD', 'Garcia Lopez', { family: 'Garcia Lopez', given: 'A.' }],
+    ['degrees with the surname', 'Howard', 'Garcia Smith, MD, PhD', { family: 'Garcia Smith', given: 'Howard' }],
+  ])('uses the surname Crossref sent apart: %s (Arca 594)', (_label, given, family, expected) => {
+    expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
+  });
+
+  it.each([
+    ['João', 'da Silva', { family: 'Silva', given: 'João da' }],
+    ['Maria', 'dos Santos Lima', { family: 'Santos Lima', given: 'Maria dos' }],
+    ['ANA', 'DE OLIVEIRA', { family: 'OLIVEIRA', given: 'ANA DE' }],
+    ['Ana', 'Do Nascimento', { family: 'Nascimento', given: 'Ana Do' }],
+    ['Ana', 'e Silva', { family: 'Silva', given: 'Ana e' }],
+    ['Ana', 'de la Torre', { family: 'Torre', given: 'Ana de la' }],
+    ['Maarten', 'van der Goes', { family: 'Goes', given: 'Maarten van der' }],
+  ])('writes the particle that opens the surname after the given names: %s %s', (given, family, expected) => {
+    expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
+  });
+
+  it.each([
+    ['an initial of the given names', 'Pedro', 'P. Bonev', { family: 'Bonev', given: 'Pedro P.' }],
+    ['a nickname', 'Ana', '(Bia) Craig', { family: 'Craig', given: 'Ana (Bia)' }],
+    ['only a suffix', 'Joseph Kairys', 'Jr.', { family: 'Kairys Jr.', given: 'Joseph' }],
+    ['only a suffix that is a word', 'Pedro Lima', 'Neto', { family: 'Lima Neto', given: 'Pedro' }],
+    ['the initials, swapped with the surname', 'Baron', 'EM', { family: 'Baron', given: 'E. M.' }],
+    ['the whole name after "Dr."', 'Dr.', 'Rashmi Souza', { family: 'Souza', given: 'Dr. Rashmi' }],
+    ['the whole name after "Mrs."', 'Mrs.', 'Ana Souza', { family: 'Souza', given: 'Mrs. Ana' }],
+    [
+      'the whole name after several titles',
+      'Assoc. Prof. Dr.',
+      'Ana Souza',
+      { family: 'Souza', given: 'Assoc. Prof. Dr. Ana' },
+    ],
+    ['the whole name again (10.55041)', 'Ana Lima', 'Ana  LIMA', { family: 'LIMA', given: 'Ana Lima Ana' }],
+    ['the given name again (10.33395)', 'Ana', 'Ana Lima', { family: 'Lima', given: 'Ana Ana' }],
+  ])('reads the whole name when the family field holds %s', (_label, given, family, expected) => {
+    expect(articleAuthors(saved(crossref(given, family)))).toEqual([expected]);
+  });
+
+  it.each([
+    ['Li, MD', 'Tingting', 'Li'],
+    ['Garcia Lopez,', 'Ana', 'Garcia Lopez'],
+    ['Kim,', 'Hyun-Jae', 'Kim'],
+    ['Luong Thanh Binh,', 'LLM', 'Binh'],
+  ])('does not swap the names when the journal did: %s and %s (10.14378, 10.37015)', (given, family, surname) => {
+    expect(articleAuthors(saved(crossref(given, family)))[0].family).toBe(surname);
+  });
+
+  it('reads the names itself when the family is only the last word of an OpenAlex name', () => {
+    // OpenAlex sends some lists as one name, which this app cuts at the last word.
+    const csl_json = { author: [{ given: 'Ana Silva; Bruno', family: 'Costa' }] };
+
+    expect(articleAuthors({ authors: 'Ana Silva; Bruno Costa', csl_json })).toEqual([
+      { family: 'Silva', given: 'Ana' },
+      { family: 'Costa', given: 'Bruno' },
+    ]);
+  });
+
+  it('keeps the surnames in both ways the column was saved, with commas and with ";"', () => {
+    const people = [crossref('', 'UNESCO'), crossref('Ana', 'Garcia Lopez')];
+    const withSemicolons = saved(...people);
+    const withCommas = { ...withSemicolons, authors: 'UNESCO, Ana Garcia Lopez' };
+    const families = ['UNESCO', 'Garcia Lopez'];
+
+    expect(withSemicolons.authors).toContain(';');
+    expect(articleAuthors(withSemicolons).map(({ family }) => family)).toEqual(families);
+    expect(articleAuthors(withCommas).map(({ family }) => family)).toEqual(families);
+  });
+
+  it('keeps the surnames after the metadata are reset in the citation form (Arca 599)', () => {
+    const { csl_json } = saved(crossref('Maria', 'Garcia Lopez'), crossref('Ana', 'Ramos Lima'));
+    const { authors } = citationFieldsFromCsl(csl_json);
+
+    expect(articleAuthors({ authors, csl_json }).map(({ family }) => family)).toEqual(['Garcia Lopez', 'Ramos Lima']);
+  });
+
+  it('lets an edit of the column win over the record', () => {
+    const article = { ...saved(crossref('Maria', 'Garcia Lopez')), authors: 'Lima, Carla' };
+
+    expect(articleAuthors(article)).toEqual([{ family: 'Lima', given: 'Carla' }]);
+  });
+
+  it('keeps an author of the same record that has no given names', () => {
+    const csl_json = { author: [crossref('Maria', 'Garcia Lopez'), { family: 'UNESCO', sequence: 'additional' }] };
+
+    expect(articleAuthors({ authors: 'Maria Garcia Lopez, UNESCO', csl_json })).toEqual([
+      { family: 'Garcia Lopez', given: 'Maria' },
+      { family: 'UNESCO', given: '' },
+    ]);
+  });
+});
+
+describe('firstAuthorSurname', () => {
+  it('is the surname of the first author, or null without authors', () => {
+    expect(firstAuthorSurname({ authors: 'Ana Souza, Bruno Lima' })).toBe('Souza');
+    expect(firstAuthorSurname({ authors: '' })).toBeNull();
+  });
+});
+
 describe('nameParts', () => {
   it.each([
     ['Souza, Ana', 'Souza', 'Ana'],
@@ -301,12 +415,23 @@ describe('firstSurname', () => {
 });
 
 describe('shortAuthorList', () => {
+  it('shows an author the base sent in one piece as one person (Arca 589)', () => {
+    const article = {
+      authors: 'Garcia Lopez, Maria Clara',
+      csl_json: { author: [{ literal: 'Garcia Lopez, Maria Clara' }] },
+    };
+
+    expect(shortAuthorList(article)).toBe('Garcia Lopez, Maria Clara');
+  });
+
   it('keeps the first three authors and counts the rest', () => {
-    expect(shortAuthorList('Silva, A.; Costa, B.; Lima, C.; Rocha, D.')).toBe('Silva, A.; Costa, B.; Lima, C.; +1');
-    expect(shortAuthorList('Silva, A.; Costa, B.')).toBe('Silva, A.; Costa, B.');
+    expect(shortAuthorList({ authors: 'Silva, A.; Costa, B.; Lima, C.; Rocha, D.' })).toBe(
+      'Silva, A.; Costa, B.; Lima, C.; +1',
+    );
+    expect(shortAuthorList({ authors: 'Silva, A.; Costa, B.' })).toBe('Silva, A.; Costa, B.');
   });
 
   it('says when there are no authors', () => {
-    expect(shortAuthorList(null)).toBe('Autores desconhecidos');
+    expect(shortAuthorList({ authors: null })).toBe('Autores desconhecidos');
   });
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { LabeledField } from '../LabeledField';
-import { FULL_NAMES_HINT } from '../articleFieldHints';
+import { AUTHORS_SEPARATOR_HINT } from '../articleFieldHints';
 import type { CitationFields } from '../../../utils/cslMetadata';
 
 interface CitationMetadataFieldsProps {
@@ -36,7 +36,7 @@ export const CitationMetadataFields: React.FC<CitationMetadataFieldsProps> = ({ 
         name="authors"
         value={fields.authors}
         onChange={(value) => onChange('authors', value)}
-        hint={FULL_NAMES_HINT}
+        hint={AUTHORS_SEPARATOR_HINT}
       />
       <div style={row('1fr 1fr')}>
         {field('year', 'Ano', 'number')}

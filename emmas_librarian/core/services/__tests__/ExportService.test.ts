@@ -218,6 +218,14 @@ describe('ExportService', () => {
   });
 
   describe('Private/Helper logic via public flows', () => {
+    it('writes the surname Crossref sent apart whole (Arca 594)', () => {
+      const csl_json = JSON.stringify({ author: [{ given: 'Maria', family: 'Garcia Lopez', sequence: 'first' }] });
+
+      const csv = exportService.exportToBiblioshiny([{ ...mockArticles[0], authors: 'Maria Garcia Lopez', csl_json }]);
+
+      expect(csv).toContain('"Garcia Lopez M."');
+    });
+
     it('handles various author structures in formatAuthors', () => {
       // Test author format details through a single article export to Biblioshiny
       const runAuthorFormatTest = (authors: string, csl_json = '') => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { articleAuthorNames } from '../../../../src/utils/authors';
+import { articleAuthorNames, articleAuthors } from '../../../../src/utils/authors';
 import type { NormalizedArticle } from '../../types';
 import { normalizeArxiv } from '../arxiv';
 import { normalizeCrossref } from '../crossref';
@@ -76,5 +76,13 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
 
     expect(article.authors).toBe('D. MANJU, M. KOTESWARA RAO, PADMINI DEBBARMA, John Smith');
     expect(articleAuthorNames(article)).toEqual(['D. MANJU', 'M. KOTESWARA RAO', 'PADMINI DEBBARMA', 'John Smith']);
+  });
+});
+
+describe('the surname Crossref sends apart', () => {
+  it('is still there for the references after the search saves the article (Arca 594)', () => {
+    const work = { author: [{ given: 'Maria', family: 'Garcia Lopez', sequence: 'first' }] };
+
+    expect(articleAuthors(normalizeCrossref(work))).toEqual([{ family: 'Garcia Lopez', given: 'Maria' }]);
   });
 });

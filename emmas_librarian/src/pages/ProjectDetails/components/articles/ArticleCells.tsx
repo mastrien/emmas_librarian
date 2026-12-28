@@ -9,8 +9,8 @@ import { openAccessMessage, type OpenAccessRowState } from './openAccessText';
  *
  * @example articleByline({ authors: 'Silva, A.; Costa, B.', journal: 'Nature' } as Article) // 'Silva, A.; Costa, B. · Nature'
  */
-export function articleByline(article: Pick<Article, 'authors' | 'journal'>): string {
-  const authors = shortAuthorList(article.authors);
+export function articleByline(article: Pick<Article, 'authors' | 'csl_json' | 'journal'>): string {
+  const authors = shortAuthorList(article);
   return article.journal ? `${authors} · ${article.journal}` : authors;
 }
 

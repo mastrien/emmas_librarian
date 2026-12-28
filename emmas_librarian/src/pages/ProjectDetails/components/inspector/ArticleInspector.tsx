@@ -18,9 +18,9 @@ export interface ArticleInspectorProps {
   outsideSearch?: boolean;
 }
 
-const Authors: React.FC<{ authors?: string }> = ({ authors }) => {
+const Authors: React.FC<{ article: Article }> = ({ article }) => {
   const [all, setAll] = useState(false);
-  const { shown, hidden } = authorsPreview(authors, all ? Number.MAX_SAFE_INTEGER : 5);
+  const { shown, hidden } = authorsPreview(article, all ? Number.MAX_SAFE_INTEGER : 5);
   if (shown.length === 0) return <p className="inspector-muted">Autores desconhecidos</p>;
   return (
     <p className="inspector-muted">
@@ -123,7 +123,7 @@ export const ArticleInspector: React.FC<ArticleInspectorProps> = (props) => {
       <div className="article-inspector__body">
         <div>
           <h2 className="article-inspector__title">{article.title}</h2>
-          <Authors authors={article.authors} />
+          <Authors article={article} />
           {venueLine(article) && <p className="inspector-venue">{venueLine(article)}</p>}
         </div>
         <Actions article={article} handlers={props.handlers} />

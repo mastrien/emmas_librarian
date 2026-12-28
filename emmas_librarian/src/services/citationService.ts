@@ -1,5 +1,5 @@
 import Cite from 'citation-js';
-import { articleAuthorNames, nameParts } from '../utils/authors';
+import { articleAuthors } from '../utils/authors';
 import abntCsl from '../assets/csl/abnt.csl?raw';
 import ptBrLocale from '../assets/csl/locales-pt-BR.xml?raw';
 
@@ -15,10 +15,9 @@ export type CitationStyle = 'abnt' | 'apa' | 'vancouver' | 'harvard1' | 'ieee';
 export type CitationOutputFormat = 'text' | 'html' | 'bibtex';
 
 export function parseAuthors(authorsStr: string, cslJson?: unknown): any[] {
-  return articleAuthorNames({ authors: authorsStr, csl_json: cslJson }).map((name) => {
-    const { family, given } = nameParts(name);
-    return given ? { family, given } : { literal: family };
-  });
+  return articleAuthors({ authors: authorsStr, csl_json: cslJson }).map(({ family, given }) =>
+    given ? { family, given } : { literal: family },
+  );
 }
 
 // How each database names a conference paper: "proceedings-article" (OpenAlex, Crossref), "Conference Paper" (Scopus),

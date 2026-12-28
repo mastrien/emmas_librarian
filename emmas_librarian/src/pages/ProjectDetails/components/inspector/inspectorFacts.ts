@@ -1,5 +1,5 @@
 import type { Article } from '../../../../types';
-import { splitAuthorNames } from '../../../../utils/authors';
+import { articleAuthorNames, type AuthoredRecord } from '../../../../utils/authors';
 
 // The facts of the article details panel (board 153), as text: each one says color, icon AND label in the panel,
 // so these labels are what a screen reader reads.
@@ -33,10 +33,10 @@ export interface AuthorsPreview {
 /**
  * The first five authors and how many more (board 153: "… Horányi A. +36 autores").
  *
- * @example authorsPreview('A; B; C; D; E; F') // { shown: ['A', 'B', 'C', 'D', 'E'], hidden: 1 }
+ * @example authorsPreview({ authors: 'A; B; C; D; E; F' }) // { shown: ['A', 'B', 'C', 'D', 'E'], hidden: 1 }
  */
-export function authorsPreview(authors?: string | null, visible = 5): AuthorsPreview {
-  const names = splitAuthorNames(authors);
+export function authorsPreview(article: AuthoredRecord, visible = 5): AuthorsPreview {
+  const names = articleAuthorNames(article);
   return { shown: names.slice(0, visible), hidden: Math.max(0, names.length - visible) };
 }
 

@@ -21,6 +21,20 @@ describe('sortCitableArticles', () => {
     expect(ids(sortCitableArticles(list, 'author'))).toEqual([2, 3, 1]);
   });
 
+  it('files "da Silva" under S and "Garcia Lopez" under G (Arca 594)', () => {
+    const fromCrossref = (id: number, given: string, family: string) => ({
+      ...citable(id, `${given} ${family}`),
+      csl_json: { author: [{ given, family, sequence: 'first' }] },
+    });
+    const list = [
+      fromCrossref(1, 'João', 'da Silva'),
+      citable(2, 'Ana Lima'),
+      fromCrossref(3, 'Maria', 'Garcia Lopez'),
+    ];
+
+    expect(ids(sortCitableArticles(list, 'author'))).toEqual([3, 2, 1]);
+  });
+
   it('orders by the surname the database gave when the column is ambiguous (Arca 467)', () => {
     const pozzo = {
       ...citable(1, 'Dall Pozzo, Bryan Rafael'),

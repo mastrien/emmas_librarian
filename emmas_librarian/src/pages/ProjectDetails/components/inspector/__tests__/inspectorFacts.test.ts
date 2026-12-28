@@ -19,8 +19,19 @@ describe('accessName', () => {
 
 describe('authorsPreview', () => {
   it('shows five authors and counts the rest', () => {
-    expect(authorsPreview('A; B; C; D; E; F; G')).toEqual({ shown: ['A', 'B', 'C', 'D', 'E'], hidden: 2 });
-    expect(authorsPreview('')).toEqual({ shown: [], hidden: 0 });
+    expect(authorsPreview({ authors: 'A; B; C; D; E; F; G' })).toEqual({ shown: ['A', 'B', 'C', 'D', 'E'], hidden: 2 });
+    expect(authorsPreview({ authors: '' })).toEqual({ shown: [], hidden: 0 });
+  });
+});
+
+describe('authorsPreview with the record of the base', () => {
+  it('shows an author sent in one piece as one person (Arca 589)', () => {
+    const authors = 'Garcia Lopez, Maria Clara';
+
+    expect(authorsPreview({ authors, csl_json: { author: [{ literal: 'Garcia Lopez, Maria Clara' }] } })).toEqual({
+      shown: [authors],
+      hidden: 0,
+    });
   });
 });
 

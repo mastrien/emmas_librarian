@@ -1,18 +1,12 @@
-import { articleAuthorNames, nameParts } from '../../../utils/authors';
+import { firstAuthorSurname } from '../../../utils/authors';
 import type { CitableArticle } from '../../../utils/cslMetadata';
 
 export type CitationSortOrder = 'author' | 'year';
 
-// Bibliographies are ordered by surname, so compare the first author's family name (literal for institutions).
-function firstAuthorSurname(article: CitableArticle): string {
-  const [first] = articleAuthorNames(article);
-  return first ? nameParts(first).family : '';
-}
-
-// The surnames are read once each, not at every comparison.
+// Bibliographies are ordered by surname. Each one is read once, not at every comparison.
 function sortedByAuthor(articles: CitableArticle[]): CitableArticle[] {
   return articles
-    .map((article) => ({ article, surname: firstAuthorSurname(article) }))
+    .map((article) => ({ article, surname: firstAuthorSurname(article) ?? '' }))
     .sort((a, b) => a.surname.localeCompare(b.surname, 'pt-BR'))
     .map(({ article }) => article);
 }

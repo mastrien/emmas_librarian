@@ -1,5 +1,5 @@
 import { Article, ProjectCategory } from '../../src/types';
-import { articleAuthorNames, nameParts } from '../../src/utils/authors';
+import { articleAuthors } from '../../src/utils/authors';
 import * as xlsx from 'xlsx';
 import type { ScreeningExportRow } from '../database/ScreeningDecisionRepository';
 
@@ -220,11 +220,8 @@ export class ExportService {
 
   private formatAuthors(article: AuthoredArticle, abbreviate: boolean): string {
     if (!article.authors) return '';
-    const names = articleAuthorNames(article);
-
-    const formatted = names
-      .map((name) => {
-        const { family: lastName, given: firstName } = nameParts(name);
+    const formatted = articleAuthors(article)
+      .map(({ family: lastName, given: firstName }) => {
         if (abbreviate) {
           const initials = firstName
             .split(/[\s-]+/)

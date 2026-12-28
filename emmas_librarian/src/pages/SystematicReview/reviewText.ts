@@ -42,7 +42,7 @@ export function articleMeta(article: Article): string {
  *   // 'Shi, X.; Li, Y.; Wu, Z.; +1 · 2015 · NeurIPS'
  */
 export function reviewByline(article: Article): string {
-  return [shortAuthorList(article.authors), article.year ?? 's/ ano', article.journal].filter(Boolean).join(' · ');
+  return [shortAuthorList(article), article.year ?? 's/ ano', article.journal].filter(Boolean).join(' · ');
 }
 
 /**
