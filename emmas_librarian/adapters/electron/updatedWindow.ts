@@ -1,10 +1,12 @@
 import type { WatchedPage } from './firstWindowWatch';
 import { watchFirstWindow } from './firstWindowWatch';
+import { isRecordedUpdateRunning } from './recordedUpdate';
 import type { RecoveryService } from './services/RecoveryService';
 import type { UpdateSafetyService } from './services/UpdateSafetyService';
 import type { HealthCheckResult, UpdateStateRecord } from './services/UpdateTypes';
 
 export interface UpdatedWindowDeps {
+  runningVersion: string;
   safety: Pick<UpdateSafetyService, 'saveUpdateState'>;
   recovery: Pick<RecoveryService, 'handleWindowFailure'>;
   logError: (message: string) => void;
@@ -33,6 +35,13 @@ function confirmWindow(state: UpdateStateRecord, deps: UpdatedWindowDeps): void 
   saveState(state.rolledBack ? confirmed : { ...confirmed, status: 'verified', error: undefined }, deps);
 }
 
+// A window that opens in the previous version, put back by hand, says nothing about the one that failed: the record stays
+// as it is, and the update is followed again if it is ever reinstalled.
+function shouldWatch(health: HealthCheckResult, state: UpdateStateRecord, runningVersion: string): boolean {
+  if (health.needed) return true;
+  return Boolean(state.windowPending) && isRecordedUpdateRunning(state, runningVersion);
+}
+
 /**
  * Opens the first window. From the first start after an update until its window has worked once, a window that cannot
  * be created, does not load or stays blank offers the recovery options (#21): the health check looks only at the
@@ -40,14 +49,14 @@ function confirmWindow(state: UpdateStateRecord, deps: UpdatedWindowDeps): void 
  * window opens, because closing a blank window early says nothing, and the next start has to look again.
  *
  * Usage:
- *   openWindowAfterUpdate(healthResult, () => createWindow().webContents, { safety, recovery, logError });
+ *   openWindowAfterUpdate(healthResult, () => createWindow().webContents, { runningVersion, safety, recovery, logError });
  */
 export function openWindowAfterUpdate(
   health: HealthCheckResult,
   open: () => WatchedPage,
   deps: UpdatedWindowDeps,
 ): void {
-  if (!health.state || !(health.needed || health.state.windowPending)) {
+  if (!health.state || !shouldWatch(health, health.state, deps.runningVersion)) {
     open();
     return;
   }

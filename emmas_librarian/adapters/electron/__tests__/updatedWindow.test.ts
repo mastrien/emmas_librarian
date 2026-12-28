@@ -62,7 +62,7 @@ describe('openWindowAfterUpdate', () => {
     page = new FakePage();
     recovery = new FakeRecovery();
     file = new FakeStateFile();
-    deps = { safety: file, recovery, logError: () => undefined };
+    deps = { runningVersion: '1.5.0', safety: file, recovery, logError: () => undefined };
   });
 
   afterEach(() => vi.useRealTimers());
@@ -100,6 +100,40 @@ describe('openWindowAfterUpdate', () => {
     await vi.advanceTimersByTimeAsync(2_000);
 
     expect(recovery.failures[0].error).toContain('stayed blank');
+  });
+
+  it('offers them when the page never finishes loading', async () => {
+    openUpdated();
+
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(recovery.failures).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(recovery.failures[0].error).toContain('did not finish loading in 60 s');
+    expect(file.last()).toMatchObject({ status: 'failed', windowPending: true });
+  });
+
+  it('gives a page that loads late its full time to draw', async () => {
+    page.hasContent = false;
+    openUpdated();
+    await vi.advanceTimersByTimeAsync(55_000);
+    page.emit('did-finish-load');
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    page.hasContent = true;
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(recovery.failures).toEqual([]);
+    expect(file.last()).toEqual(verified);
+  });
+
+  it('says nothing when the window is closed while it still loads', async () => {
+    openUpdated();
+
+    page.emit('destroyed');
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(recovery.failures).toEqual([]);
   });
 
   it('offers them when the window cannot even be created', () => {
@@ -187,6 +221,21 @@ describe('openWindowAfterUpdate', () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(file.last()).toEqual({ ...verified, status: 'failed', error: windowFailed.error, rolledBack: true });
+  });
+
+  it.each([
+    ['the previous version', '1.4.0'],
+    ['a later version', '1.5.1'],
+  ])('leaves the failed update recorded when %s is installed by hand and opens', async (_name, runningVersion) => {
+    deps.runningVersion = runningVersion;
+    openUpdated(windowFailed, false);
+
+    page.emit('did-finish-load');
+    await vi.advanceTimersByTimeAsync(0);
+    page.emit('render-process-gone', CRASH);
+
+    expect(file.saved).toEqual([]);
+    expect(recovery.failures).toEqual([]);
   });
 
   it.each([

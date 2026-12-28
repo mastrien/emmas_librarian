@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
@@ -57,6 +58,21 @@ function takePreUpdateSnapshot(ws) {
 function recordUpdate(ws, { status, targetVersion, snapshotPath }) {
   const state = { status, fromVersion: '0.0.1', targetVersion, snapshotPath, timestamp: Date.now() };
   fs.writeFileSync(ws.statePath, JSON.stringify(state, null, 2));
+}
+
+/** Accepts connections and never answers, so a page asked from it loads forever without failing. */
+async function silentServer() {
+  const sockets = new Set();
+  const server = net.createServer((socket) => {
+    sockets.add(socket);
+    socket.on('error', () => undefined);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const stop = () => {
+    sockets.forEach((socket) => socket.destroy());
+    server.close();
+  };
+  return { port: server.address().port, stop };
 }
 
 const readState = (ws) => JSON.parse(fs.readFileSync(ws.statePath, 'utf-8'));
@@ -155,6 +171,39 @@ test.describe('Recovery after an update', () => {
       expect(readState(ws)).toMatchObject({ status: 'verified' });
       expect(readState(ws)).not.toHaveProperty('windowPending');
     } finally {
+      ws.cleanup();
+    }
+  });
+
+  test('U-04 a window stuck while it loads offers the recovery, and going back does not verify the update', async () => {
+    const ws = workspace();
+    const server = await silentServer();
+    try {
+      const version = await createLibraryWithProject(ws, 'Antes da Atualização');
+      const snapshotPath = takePreUpdateSnapshot(ws);
+      recordUpdate(ws, { status: 'pending_verification', targetVersion: version, snapshotPath });
+
+      // The app waits 60 s for the page before it speaks up.
+      const run = await runAppUntilExit(
+        { E2E_MOCK_RECOVERY_CHOICE: '0' },
+        {
+          userDataDir: ws.dataDir,
+          switches: [`--host-resolver-rules=MAP localhost 127.0.0.1:${server.port}`],
+          timeoutMs: 110000,
+        },
+      );
+
+      expect({ code: run.code, signal: run.signal }).toEqual({ code: 0, signal: null });
+      expect(run.stdout).toContain('did not finish loading');
+      expect(readState(ws)).toMatchObject({ status: 'failed', windowPending: true });
+
+      // The person installs the previous version: this same program, once the record says it is the one replaced.
+      const wentBack = { ...readState(ws), fromVersion: version, targetVersion: '999.0.0' };
+      fs.writeFileSync(ws.statePath, JSON.stringify(wentBack, null, 2));
+      await expectProjects(ws, { present: 'Antes da Atualização', absent: 'nunca existiu' });
+      expect(readState(ws)).toEqual(wentBack);
+    } finally {
+      server.stop();
       ws.cleanup();
     }
   });
