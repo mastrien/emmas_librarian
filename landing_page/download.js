@@ -11,11 +11,12 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EmmaDownload = api;
 })(typeof self !== "undefined" ? self : this, function () {
-  const MOBILE = /Android|iPhone|iPad|iPod/i;
+  const APPLE_MOBILE = /iPhone|iPad|iPod/i;
 
-  // Android reports "Linux" in its user agent, so the phone check has to come first.
+  // Android reports "Linux" in its user agent, so it has to be checked before Linux.
   function detectSystem(userAgent) {
-    if (MOBILE.test(userAgent)) return "mobile";
+    if (APPLE_MOBILE.test(userAgent)) return "ios";
+    if (/Android/i.test(userAgent)) return "android";
     if (/Windows/i.test(userAgent)) return "windows";
     if (/Macintosh|Mac OS X/i.test(userAgent)) return "mac";
     if (/Linux|X11/i.test(userAgent)) return "linux";
@@ -28,12 +29,14 @@
       label: "Linux (AppImage)",
       matches: (name) => /\.AppImage$/i.test(name),
     },
+    android: { label: "Android", matches: (name) => /\.apk$/i.test(name) },
   };
 
   const NOTES = {
     mac: "Ainda não há versão para Mac. As versões disponíveis são para Windows e Linux.",
-    mobile:
-      "A versão para celular está em desenvolvimento. Por enquanto, baixe o instalador no computador.",
+    android:
+      "O aplicativo recebe a biblioteca do seu computador, então instale o programa lá também.",
+    ios: "Não há versão para iPhone nem iPad. Baixe o instalador no computador.",
   };
 
   /** @returns {{system: string, asset: object | null, label: string, note: string}} */

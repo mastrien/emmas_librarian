@@ -138,3 +138,10 @@ A biblioteca do exemplo de 58 artigos ficava numa pasta temporária e não exist
 - **Falta refazer:** `cap3-aba-categorias` e `cap3-modelos` ainda não mostram o seletor "Tabela | Gráficos", o botão "Exportar gráficos…" nem a alça de arrastar. `cap3-modelos` também mostra o subtítulo antigo da janela Categorias.
 - **Capítulo 11:** `cap11-diario` e `cap11-versoes` (1440x900) usam um projeto descartável com trechos da página do autor de 27 de maio, sem a parte que cita pessoas. Não tirar essas capturas da biblioteca real.
 - **Fontes:** num worktree com `node_modules` por junction, o Vite recusa os arquivos de fonte e a captura sai com a fonte do sistema. Suba o Vite com `server.fs.strict: false`.
+
+## Versão 1.6.0 (2026-12-24)
+
+- **Capítulo 12:** `cap12-parear` e `cap12-revisao` (1440x900, computador) e `cap12-celular-biblioteca` e `cap12-celular-leitura` (três telas de celular lado a lado, 1520x1017).
+- **Como foram feitas:** Electron numa pasta temporária com o `.emmapcarc` de exemplo importado, e o build do celular (`npm run build:mobile`) num Chromium com tamanho de Pixel 7, pareado pelo endereço que `remoteAccess:startSyncPairing` devolve. O Chromium precisa de `--disable-web-security`, porque fora do Android não há `CapacitorHttp`. O navegador não mostra o botão "Ler QR code".
+- **Artigo aberto:** o do ERA5, que é de acesso aberto. Não usar artigo de licença exclusiva da editora em captura de PDF.
+- **Electron pela pasta do projeto**, não pelo `main.js`: senão Configurações mostra a versão do Electron no lugar da versão do app.
