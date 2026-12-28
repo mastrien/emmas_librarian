@@ -57,6 +57,16 @@ describe('DeadlineBanner (TDD)', () => {
 
     expect(mockOnToggleStatus).toHaveBeenCalledWith(101, 'completed');
   });
+
+  it('says there is no deadline and leads to the agenda', () => {
+    const openAgenda = vi.fn();
+    render(<DeadlineBanner venues={[]} onToggleMilestoneStatus={vi.fn()} onOpenAgenda={openAgenda} />);
+
+    expect(screen.getByText('Nenhum prazo pendente para os próximos dias.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda' }));
+
+    expect(openAgenda).toHaveBeenCalledOnce();
+  });
 });
 
 describe('deadlineSubline', () => {

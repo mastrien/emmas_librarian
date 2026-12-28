@@ -225,7 +225,7 @@ describe('UpdateSettings Component', () => {
         updateStatus={{
           ...baseStatus,
           status: 'available',
-          updateInfo: { version: '1.3.0', releaseNotes: 'Corrige o leitor' },
+          updateInfo: { version: '1.3.0', releaseNotes: '<p>Corrige o leitor</p>' },
         }}
         onCheckForUpdates={vi.fn()}
         onDownloadUpdate={vi.fn()}

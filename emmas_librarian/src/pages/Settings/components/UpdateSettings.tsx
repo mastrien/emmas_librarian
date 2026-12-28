@@ -4,6 +4,7 @@ import type { UpdateStatusResponse } from '../../../types';
 import { canOfferSnapshotRestore } from '../snapshotRestoreWindow';
 import { showsNotAppliedNotice } from '../updateNotice';
 import { SettingsCard } from './SettingsCard';
+import { ReleaseNotesText } from './ReleaseNotesText';
 import './updateSettings.css';
 
 interface UpdateSettingsProps {
@@ -43,7 +44,7 @@ const ReleaseNotesView: React.FC<{ notes?: string }> = ({ notes }) => {
         <FileText size={14} />
         {showNotes ? 'Ocultar notas da versão' : 'Ver notas da versão'}
       </button>
-      {showNotes && <div className="update-notes-text">{notes}</div>}
+      {showNotes && <ReleaseNotesText notes={notes} />}
     </div>
   );
 };

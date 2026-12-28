@@ -148,7 +148,7 @@ async function navigateTo(window, label) {
   const target = new RegExp(label);
 
   // Retry loop to handle DOM detachment from React re-renders during
-  // async data loading (e.g. Dashboard's DeadlineBanner "Ver Agenda"
+  // async data loading (e.g. Dashboard's DeadlineBanner "Agenda"
   // button gets detached when venue data finishes loading).
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
