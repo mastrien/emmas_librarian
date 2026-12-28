@@ -1,5 +1,5 @@
 import { Article, ProjectCategory } from '../../src/types';
-import { nameParts, splitAuthorNames } from '../../src/utils/authors';
+import { articleAuthorNames, nameParts } from '../../src/utils/authors';
 import * as xlsx from 'xlsx';
 import type { ScreeningExportRow } from '../database/ScreeningDecisionRepository';
 
@@ -7,6 +7,7 @@ type ExportCategory = Pick<ProjectCategory, 'id' | 'name'>;
 // getAllProjectArticleCategories rows carry article_id even though the shared ArticleCategory type omits it.
 type ExportCategoryValue = { article_id?: number; category_id: number; value?: string };
 type CellValue = string | number;
+type AuthoredArticle = Pick<Article, 'authors' | 'csl_json'>;
 
 interface TabularColumn {
   header: string;
@@ -156,8 +157,8 @@ export class ExportService {
       const pageEnd = a.pages?.split('-')[1] || '';
       const cleanedDoi = this.cleanDoi(a.doi || '');
       return [
-        this.escCsv(this.formatAuthors(a.authors || '', true)), //  1 Authors
-        this.escCsv(this.formatAuthors(a.authors || '', false)), //  2 Author full names
+        this.escCsv(this.formatAuthors(a, true)), //  1 Authors
+        this.escCsv(this.formatAuthors(a, false)), //  2 Author full names
         this.escCsv(''), //  3 Author(s) ID
         this.escCsv(a.title || ''), //  4 Title
         this.escCsv(a.year || ''), //  5 Year
@@ -171,7 +172,7 @@ export class ExportService {
         this.escCsv(cleanedDoi), // 13 DOI
         this.escCsv(cleanedDoi ? `https://doi.org/${cleanedDoi}` : ''), // 14 Link
         this.escCsv(a.affiliations || ''), // 15 Affiliations
-        this.escCsv(this.getAuthorsWithAffiliations(a.authors || '', a.affiliations || '')), // 16 Authors with affiliations
+        this.escCsv(this.getAuthorsWithAffiliations(a, a.affiliations || '')), // 16 Authors with affiliations
         this.escCsv(a.abstract || ''), // 17 Abstract
         this.escCsv(a.author_keywords || ''), // 18 Author Keywords
         this.escCsv(a.index_keywords || ''), // 19 Index Keywords
@@ -217,9 +218,9 @@ export class ExportService {
     return `"${str}"`;
   }
 
-  private formatAuthors(authorsStr: string, abbreviate: boolean): string {
-    if (!authorsStr) return '';
-    const names = splitAuthorNames(authorsStr);
+  private formatAuthors(article: AuthoredArticle, abbreviate: boolean): string {
+    if (!article.authors) return '';
+    const names = articleAuthorNames(article);
 
     const formatted = names
       .map((name) => {
@@ -246,9 +247,9 @@ export class ExportService {
     return formatted.join('; ');
   }
 
-  private getAuthorsWithAffiliations(authorsStr: string, affiliationsStr: string): string {
-    if (!authorsStr) return '';
-    const formattedAuthors = this.formatAuthors(authorsStr, true);
+  private getAuthorsWithAffiliations(article: AuthoredArticle, affiliationsStr: string): string {
+    if (!article.authors) return '';
+    const formattedAuthors = this.formatAuthors(article, true);
     if (!affiliationsStr) return '';
     const authorList = formattedAuthors
       .split(';')

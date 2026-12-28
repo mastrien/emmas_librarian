@@ -2,6 +2,7 @@ import type { NormalizedArticle } from '../types';
 import { SEARCH_LIMITS } from '../../../src/utils/searchLimits';
 import { collectPages, rateLimited, withNote, type Page, type PagedResult } from './paginate';
 import { logAndRethrow, type SortBy } from './shared';
+import { joinAuthorNames } from '../../../src/utils/authors';
 
 const IEEE_URL = 'https://ieeexploreapi.ieee.org/api/v1/search/articles';
 
@@ -118,7 +119,7 @@ export function normalizeIeee(raw: IeeeArticle): NormalizedArticle {
   return {
     doi: raw.doi || '',
     title: raw.title || '',
-    authors: authors.join(', '),
+    authors: joinAuthorNames(authors),
     year,
     abstract: raw.abstract || undefined,
     authorKeywords: joined(raw.index_terms?.author_terms?.terms),

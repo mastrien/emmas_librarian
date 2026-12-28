@@ -220,12 +220,12 @@ describe('ExportService', () => {
   describe('Private/Helper logic via public flows', () => {
     it('handles various author structures in formatAuthors', () => {
       // Test author format details through a single article export to Biblioshiny
-      const runAuthorFormatTest = (authors: string) => {
+      const runAuthorFormatTest = (authors: string, csl_json = '') => {
         const testArt: Article = {
           id: 99,
           project_id: 1,
           source_query: '',
-          csl_json: '',
+          csl_json,
           title: 'Test Authors',
           authors,
           year: 2026,
@@ -256,6 +256,13 @@ describe('ExportService', () => {
       const resSingleAuthorWithSemi = runAuthorFormatTest('  Mendes ,  Emma ;');
       expect(resSingleAuthorWithSemi.abbreviated).toBe('Mendes E.');
       expect(resSingleAuthorWithSemi.full).toBe('Mendes, Emma');
+
+      // 2c. One author the text alone reads as two: the record of the database tells (Arca 467)
+      const record = JSON.stringify({ author: [{ family: 'Dall Pozzo, Bryan Rafael' }] });
+      expect(runAuthorFormatTest('Dall Pozzo, Bryan Rafael', record)).toEqual({
+        abbreviated: 'Dall Pozzo BR.',
+        full: 'Dall Pozzo, Bryan Rafael',
+      });
 
       // 3. Multi-word author with no comma (e.g. John Albert Smith)
       const resMultiWord = runAuthorFormatTest('John Albert Smith');

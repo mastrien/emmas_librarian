@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { firstSurname, nameParts, shortAuthorList, splitAuthorNames } from '../authors';
+import {
+  articleAuthorNames,
+  firstSurname,
+  joinAuthorNames,
+  nameParts,
+  shortAuthorList,
+  splitAuthorNames,
+} from '../authors';
 
 describe('splitAuthorNames', () => {
   it.each([
@@ -12,10 +19,32 @@ describe('splitAuthorNames', () => {
     ['two full names with one comma', 'Ana Silva, Bruno Costa', ['Ana Silva', 'Bruno Costa']],
     ['one family-first name', 'Doe, John', ['Doe, John']],
     [
+      'full names with their degrees, which are no pairs',
+      'Hiroshi Kunikata, MD, PhD, Koji Nishiguchi, MD, PhD',
+      ['Hiroshi Kunikata', 'MD', 'PhD', 'Koji Nishiguchi', 'MD', 'PhD'],
+    ],
+    [
       'family and initials joined by commas',
       'Webster, PJ, Moore, A. M., Dupont, J.-P.',
       ['Webster, PJ', 'Moore, A. M.', 'Dupont, J.-P.'],
     ],
+    [
+      'family and given names joined by commas (Arca 463)',
+      'Szidarovszky, Tamas, Jono, Maho, Yamanouchi, Kaoru',
+      ['Szidarovszky, Tamas', 'Jono, Maho', 'Yamanouchi, Kaoru'],
+    ],
+    [
+      'the same with a surname of two words',
+      'Abad, Zahra Shakeri, Del Ser, Javier, Topol, Eric J.',
+      ['Abad, Zahra Shakeri', 'Del Ser, Javier', 'Topol, Eric J.'],
+    ],
+    [
+      'full names, two of them of one word',
+      'Platão, Ana Silva, Bruno Costa, Sócrates',
+      ['Platão', 'Ana Silva', 'Bruno Costa', 'Sócrates'],
+    ],
+    ['Chinese names, each a full one', '刘晋, 缪波, 胡强, 樊代和', ['刘晋', '缪波', '胡强', '樊代和']],
+    ['full names after an empty one', ', Ana Silva', ['Ana Silva']],
     ['an odd list, which cannot be pairs', 'Ana Silva, B, Carla Mendes', ['Ana Silva', 'B', 'Carla Mendes']],
     ['one name', 'Instituto Estadual de Meteorologia', ['Instituto Estadual de Meteorologia']],
     ['empty entries and spaces', ' Silva, A.; ; Costa, B. ;', ['Silva, A.', 'Costa, B.']],
@@ -23,6 +52,180 @@ describe('splitAuthorNames', () => {
     ['null', null, []],
   ])('splits %s', (_label, raw, expected) => {
     expect(splitAuthorNames(raw)).toEqual(expected);
+  });
+});
+
+describe('joinAuthorNames', () => {
+  it.each([
+    ['full names with commas', ['Ana Silva', 'Bruno Costa'], 'Ana Silva, Bruno Costa'],
+    ['with semicolons when a name has a comma', ['Wei, Jason', 'Denny Zhou'], 'Wei, Jason; Denny Zhou'],
+    [
+      'with semicolons one-word names that look like pairs',
+      ['Suharto', 'Sukarno', 'Ramya', 'Priya'],
+      'Suharto; Sukarno; Ramya; Priya',
+    ],
+    ['with semicolons two one-word names', ['蔡雅惠', '邱琬淳'], '蔡雅惠; 邱琬淳'],
+    ['nothing', [], ''],
+  ])('joins %s', (_label, names, column) => {
+    expect(joinAuthorNames(names)).toBe(column);
+    expect(splitAuthorNames(column)).toEqual(names);
+  });
+});
+
+describe('articleAuthorNames', () => {
+  const oneAuthor = JSON.stringify({ author: [{ family: 'Dall Pozzo, Bryan Rafael' }] });
+
+  it('keeps whole a name the text alone cannot tell from two (Arca 467)', () => {
+    expect(splitAuthorNames('Dall Pozzo, Bryan Rafael')).toHaveLength(2);
+    expect(articleAuthorNames({ authors: 'Dall Pozzo, Bryan Rafael', csl_json: oneAuthor })).toEqual([
+      'Dall Pozzo, Bryan Rafael',
+    ]);
+  });
+
+  it('reads given and family names, and literal ones, from a record already parsed', () => {
+    const csl_json = { author: [{ given: 'Wei,', family: 'Jason' }, { literal: 'Denny Zhou' }] };
+
+    expect(articleAuthorNames({ authors: 'Wei, Jason, Denny Zhou', csl_json })).toEqual(['Wei, Jason', 'Denny Zhou']);
+  });
+
+  it.each([
+    [
+      'every author inside one name',
+      [{ given: 'D. MANJU , M. KOTESWARA RAO , PADMINI', family: 'DEBBARMA' }],
+      ['D. MANJU', 'M. KOTESWARA RAO', 'PADMINI DEBBARMA'],
+    ],
+    [
+      'two authors joined by a semicolon',
+      [
+        { given: 'Vaibhav M Gowda; Siddharth', family: 'Vijay' },
+        { given: 'Suhas A', family: 'P' },
+      ],
+      ['Vaibhav M Gowda', 'Siddharth Vijay', 'Suhas A P'],
+    ],
+    [
+      'several authors inside one name, one of them of a single word',
+      [{ given: 'Inayatullah, Nuzhat Hassan, Kevin Joseph', family: 'Borges' }],
+      ['Inayatullah', 'Nuzhat Hassan', 'Kevin Joseph Borges'],
+    ],
+    [
+      'several "Family, Initials" inside one name (OpenAlex W7219934448)',
+      [{ given: 'RAVAL DHARA, A., DADAWALA, A.I., PATEL,', family: 'M.V.' }],
+      ['RAVAL DHARA, A.', 'DADAWALA, A.I.', 'PATEL, M.V.'],
+    ],
+    [
+      'a comma left at the end of a name (OpenAlex W4310027320)',
+      [
+        { given: 'Mohammed', family: 'AlQarni,' },
+        { given: 'Tariq S.', family: 'Nazer' },
+      ],
+      ['Mohammed AlQarni', 'Tariq S. Nazer'],
+    ],
+    [
+      'a comma left at the start of a name (Crossref 10.55041/isjem07748)',
+      [
+        { given: 'R.', family: 'Javiprabha' },
+        { given: ', C.', family: 'Vignesh' },
+      ],
+      ['R. Javiprabha', 'C. Vignesh'],
+    ],
+    [
+      'three Chinese names inside one (Crossref 10.69979/3029-2808.24.4.009)',
+      [{ given: '盘洪军', family: '麦飞,区可嫦,陈思琪' }],
+      ['盘洪军 麦飞', '区可嫦', '陈思琪'],
+    ],
+    [
+      'the degrees of each author (Crossref 10.5693/djo.02.2021.06.001)',
+      [
+        { given: 'Hiroshi', family: 'Kunikata, MD, PhD' },
+        { given: 'Koji M.', family: 'Nishiguchi, M.D., Ph.D' },
+      ],
+      ['Hiroshi Kunikata', 'Koji M. Nishiguchi'],
+    ],
+    ['a suffix and a degree', [{ given: 'Frank', family: 'Smith, Jr., MD' }], ['Frank Smith Jr.']],
+    [
+      'the suffix with the given names (Crossref 10.1086/126761)',
+      [
+        { given: 'Edward R., Jr.', family: 'Dyer' },
+        { given: 'George S., III', family: 'Mumford' },
+      ],
+      ['Edward R. Dyer Jr.', 'George S. Mumford III'],
+    ],
+    [
+      'what follows a degree (Crossref 10.5055/ajdm.2019.0313, 10.5055/jem.2019.0428, 10.7706/ijeb.v1i1.26)',
+      [
+        { given: 'Aman Allah', family: 'Zamani, PhD Candidate' },
+        { given: 'Tanmay', family: 'Das, PhD Candidate in Civil Engineering' },
+        { given: 'Gary', family: 'Jones, BSc (Econ)' },
+        { given: 'Jane', family: 'Roe, MD PhD MPH' },
+      ],
+      ['Aman Allah Zamani', 'Tanmay Das', 'Gary Jones', 'Jane Roe'],
+    ],
+    [
+      'titles that no list has (Crossref 10.5055/jem.0659, 10.5055/jom.2020.0578, 10.5055/jom.2010.0084)',
+      [
+        { given: 'Howard', family: 'Page, BAA' },
+        { given: 'Kazuki', family: 'Aogaki, BPharm' },
+        { given: 'Amadeo', family: 'Pesce, PhD, DABCC' },
+        { given: 'Viren', family: 'Vasandani, BS Student' },
+        { given: 'Shane W.', family: 'Kaski, BS, MD/PhD' },
+      ],
+      ['Howard Page', 'Kazuki Aogaki', 'Amadeo Pesce', 'Viren Vasandani', 'Shane W. Kaski'],
+    ],
+    ['a surname after a degree', [{ given: 'John P., PhD', family: 'Smith' }], ['John P., PhD Smith']],
+    ['a suffix and a degree with no comma', [{ given: 'Frank', family: 'Smith, Jr. MD' }], ['Frank Smith Jr.']],
+    ['degrees in small letters', [{ given: 'Laura', family: 'Mierlak, md, phd' }], ['Laura Mierlak']],
+    [
+      'a suffix after one given name (Crossref 10.1086/146563)',
+      [{ given: 'Albert, III', family: 'Boggess' }],
+      ['Albert Boggess III'],
+    ],
+    [
+      'titles of two letters in a row, and one before the comma (Crossref 10.55677/ijmspr/2026-3050-i102, 10.5055/jom.2017.0364)',
+      [
+        { given: 'Brenda B.', family: 'Policarpio, RN, RM, MN' },
+        { given: 'Michael D.', family: 'Kluger MD, MPH' },
+      ],
+      ['Brenda B. Policarpio', 'Michael D. Kluger'],
+    ],
+    ['a fourth of the name', [{ given: 'John', family: 'Smith, IV' }], ['John Smith IV']],
+    ['two people as pairs inside one name', [{ family: 'Webster, PJ, Moore, AM' }], ['Webster, PJ', 'Moore, AM']],
+    ['degrees after family and given names', [{ family: 'Attia, Zachi, MD, PhD' }], ['Attia, Zachi']],
+    ['one degree only', [{ given: 'Howard S.', family: 'Smith, MD' }], ['Howard S. Smith']],
+    ['a degree after a name in one piece', [{ family: 'Hiroshi Kunikata, MD, PhD' }], ['Hiroshi Kunikata']],
+    ['initials that look like a degree', [{ family: 'Moore, MD' }], ['Moore, MD']],
+    [
+      'such initials after two surnames (Web of Science)',
+      [{ family: 'Garcia Lopez, MA' }, { family: 'Webster, PJ' }],
+      ['Garcia Lopez, MA', 'Webster, PJ'],
+    ],
+    [
+      'two people, the last one with a degree',
+      [{ family: 'Ana Souza, Bruno Lima, MD' }],
+      ['Ana Souza', 'Bruno Lima', 'MD'],
+    ],
+    ['one Japanese name, family first', [{ family: '木村, 好美' }], ['木村, 好美']],
+    ['one name with two commas', [{ family: 'Attia, Zachi, I' }], ['Attia, Zachi, I']],
+  ])('reads a record with %s', (_label, author: { given?: string; family: string }[], expected) => {
+    const authors = author.map(({ given = '', family }) => `${given} ${family}`.trim()).join(', ');
+
+    expect(articleAuthorNames({ authors, csl_json: { author } })).toEqual(expected);
+  });
+
+  it('follows the column once it was edited', () => {
+    expect(articleAuthorNames({ authors: 'Lima, C.; Costa, B.', csl_json: oneAuthor })).toEqual([
+      'Lima, C.',
+      'Costa, B.',
+    ]);
+  });
+
+  it.each([
+    ['no record', undefined],
+    ['an empty record', '{}'],
+    ['a malformed record', '{"author":'],
+    ['authors that are not a list', '{"author":"Ana"}'],
+    ['a null record', 'null'],
+  ])('falls back to the column with %s', (_label, csl_json) => {
+    expect(articleAuthorNames({ authors: 'Ana Silva, Bruno Costa', csl_json })).toEqual(['Ana Silva', 'Bruno Costa']);
   });
 });
 
@@ -54,6 +257,11 @@ describe('nameParts', () => {
     ['Smith J. Sr.', 'Smith Sr.', 'J.'],
     ['Smith JA 3rd', 'Smith 3rd', 'J. A.'],
     ['Smith Jr.', 'Jr.', 'Smith'],
+    ['Martin Luther King, Jr.', 'King Jr.', 'Martin Luther'],
+    ['BERNARD SPENCER, JR.', 'SPENCER JR.', 'BERNARD'],
+    ['SILVA SOUZA, JR', 'SILVA SOUZA', 'JR'],
+    ['van Berg, JR', 'van Berg', 'JR'],
+    ['King, Jr.', 'King', 'Jr.'],
     // "Souza Lima JR" could be J. R. too; a first name, a surname and "Júnior" is the commoner reading.
     ['João Silva JR', 'Silva JR', 'João'],
     ['van der Berg J.', 'van der Berg', 'J.'],

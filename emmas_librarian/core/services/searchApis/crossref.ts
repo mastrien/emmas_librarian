@@ -2,6 +2,7 @@ import type { NormalizedArticle } from '../types';
 import { SEARCH_LIMITS } from '../../../src/utils/searchLimits';
 import { collectPages, rateLimited, type Page, type PageCursor, type PagedResult } from './paginate';
 import { logAndRethrow, type SortBy } from './shared';
+import { joinAuthorNames } from '../../../src/utils/authors';
 
 const CROSSREF_URL = 'https://api.crossref.org/works';
 
@@ -107,7 +108,7 @@ export function normalizeCrossref(raw: CrossrefWork): NormalizedArticle {
   return {
     doi: raw.DOI,
     title,
-    authors: (raw.author || []).map((a) => `${a.given || ''} ${a.family || ''}`.trim()).join(', '),
+    authors: joinAuthorNames((raw.author || []).map((a) => `${a.given || ''} ${a.family || ''}`.trim())),
     year: raw.issued?.['date-parts']?.[0]?.[0],
     abstract: raw.abstract ? raw.abstract.replace(/<[^>]*>/g, '').trim() : undefined,
     authorKeywords: raw.subject?.length ? raw.subject.join('; ') : undefined,

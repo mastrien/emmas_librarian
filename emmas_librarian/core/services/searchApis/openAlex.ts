@@ -2,6 +2,7 @@ import type { NormalizedArticle } from '../types';
 import { SEARCH_LIMITS } from '../../../src/utils/searchLimits';
 import { collectPages, rateLimited, type Page, type PageCursor, type PagedResult } from './paginate';
 import { logAndRethrow, openAccessFlag, type SortBy } from './shared';
+import { joinAuthorNames } from '../../../src/utils/authors';
 
 const OPENALEX_URL = 'https://api.openalex.org/works';
 
@@ -153,7 +154,7 @@ export function normalizeOpenAlex(raw: OpenAlexWork): NormalizedArticle {
   return {
     doi,
     title: raw.title || '',
-    authors: authors.map((a) => `${a.given || ''} ${a.family || ''}`.trim()).join(', '),
+    authors: joinAuthorNames(authors.map((a) => `${a.given || ''} ${a.family || ''}`.trim())),
     year,
     abstract: abstractFrom(raw.abstract_inverted_index),
     authorKeywords: raw.keywords?.length ? raw.keywords.map(keywordText).join('; ') : undefined,

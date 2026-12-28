@@ -1,5 +1,5 @@
 import Cite from 'citation-js';
-import { nameParts, splitAuthorNames } from '../utils/authors';
+import { articleAuthorNames, nameParts } from '../utils/authors';
 import abntCsl from '../assets/csl/abnt.csl?raw';
 import ptBrLocale from '../assets/csl/locales-pt-BR.xml?raw';
 
@@ -14,8 +14,8 @@ export type CitationStyle = 'abnt' | 'apa' | 'vancouver' | 'harvard1' | 'ieee';
 
 export type CitationOutputFormat = 'text' | 'html' | 'bibtex';
 
-export function parseAuthors(authorsStr: string): any[] {
-  return splitAuthorNames(authorsStr).map((name) => {
+export function parseAuthors(authorsStr: string, cslJson?: unknown): any[] {
+  return articleAuthorNames({ authors: authorsStr, csl_json: cslJson }).map((name) => {
     const { family, given } = nameParts(name);
     return given ? { family, given } : { literal: family };
   });
@@ -69,7 +69,7 @@ export function generateCitation(
     };
 
     if (article.authors) {
-      data.author = parseAuthors(article.authors);
+      data.author = parseAuthors(article.authors, article.csl_json);
     }
 
     if (article.year) {
