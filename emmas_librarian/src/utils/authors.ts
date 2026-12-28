@@ -50,7 +50,7 @@ export function splitAuthorNames(authors?: string | null): string[] {
 function unbundleNames(name: string): string[] {
   const trimmed = name.replace(/[\s,]+$/, '');
   const parts = trimmed.split(',').map((part) => part.trim());
-  const fullNames = parts.filter((part) => part.includes(' ')).length;
+  const fullNames = parts.filter((part) => part.includes(' ') || WHOLE_NAME_SCRIPT.test(part)).length;
   const isList = trimmed.includes(';') || parts.length > 3 || (parts.length === 3 && fullNames > 1);
   return isList ? splitAuthorNames(trimmed) : [trimmed];
 }
@@ -108,6 +108,8 @@ const ONE_INITIAL = /[-\u2010]?(?:\p{Lu}\p{Ll}(?=\.)|\p{L})/gu;
 // "PJ". Three capitals are more often a surname ("RAO").
 const TWO_CAPITALS = /^\p{Lu}{2}\.?$/u;
 const SUFFIX = /^(?:[js]r\.?|j[uú]nior|filho|neto|sobrinho|ii|iii|iv|2nd|3rd)$/iu;
+// Written so only as a suffix: "JR" may be the initials of "van Berg, JR".
+const SURE_SUFFIX = /^(?:[JS]r\.?|II|III)$/;
 // Suffixes people also carry as their only surname: "Maria C. Neto".
 const SURNAME_SUFFIX = /^(?:j[uú]nior|filho|neto|sobrinho)$/iu;
 
@@ -141,7 +143,11 @@ function endsInSuffix(words: string[]): boolean {
  */
 export function nameParts(name: string): AuthorName {
   const comma = name.indexOf(',');
-  if (comma > 0) return { family: name.slice(0, comma).trim(), given: name.slice(comma + 1).trim() };
+  if (comma > 0) {
+    const [family, given] = [name.slice(0, comma).trim(), name.slice(comma + 1).trim()];
+    // "Martin Luther King, Jr." is still written given name first.
+    return family.includes(' ') && SURE_SUFFIX.test(given) ? nameParts(`${family} ${given}`) : { family, given };
+  }
   const words = name.replace(/,/g, ' ').trim().split(/\s+/);
   if (endsInSuffix(words)) {
     const { family, given } = nameParts(words.slice(0, -1).join(' '));

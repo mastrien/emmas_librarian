@@ -115,6 +115,12 @@ describe('articleAuthorNames', () => {
       ],
       ['Mohammed AlQarni', 'Tariq S. Nazer'],
     ],
+    [
+      'three Chinese names inside one (Crossref 10.69979/3029-2808.24.4.009)',
+      [{ given: '盘洪军', family: '麦飞,区可嫦,陈思琪' }],
+      ['盘洪军 麦飞', '区可嫦', '陈思琪'],
+    ],
+    ['one Japanese name, family first', [{ family: '木村, 好美' }], ['木村, 好美']],
     ['one name with two commas', [{ family: 'Attia, Zachi, I' }], ['Attia, Zachi, I']],
   ])('reads a record with %s', (_label, author: { given?: string; family: string }[], expected) => {
     const authors = author.map(({ given = '', family }) => `${given} ${family}`.trim()).join(', ');
@@ -168,6 +174,9 @@ describe('nameParts', () => {
     ['Smith J. Sr.', 'Smith Sr.', 'J.'],
     ['Smith JA 3rd', 'Smith 3rd', 'J. A.'],
     ['Smith Jr.', 'Jr.', 'Smith'],
+    ['Martin Luther King, Jr.', 'King Jr.', 'Martin Luther'],
+    ['van Berg, JR', 'van Berg', 'JR'],
+    ['King, Jr.', 'King', 'Jr.'],
     // "Souza Lima JR" could be J. R. too; a first name, a surname and "Júnior" is the commoner reading.
     ['João Silva JR', 'Silva JR', 'João'],
     ['van der Berg J.', 'van der Berg', 'J.'],
