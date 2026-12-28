@@ -38,6 +38,11 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
     expect(normalize(names).authors).toBe(expected);
   });
 
+  it('drops the degrees, but not the initials after a particle', () => {
+    expect(normalize(['Howard S. Smith, MD', 'Jane Roe, RN, PhD']).authors).toBe('Howard S. Smith, Jane Roe');
+    expect(normalize(['van Berg, MD', 'Ana Souza']).authors).toBe('van Berg, MD; Ana Souza');
+  });
+
   it('keeps apart two one-word names sent as one (OpenAlex W7137386724)', () => {
     const article = normalize(['蔡雅惠;邱琬淳']);
 

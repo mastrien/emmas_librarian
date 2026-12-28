@@ -138,8 +138,14 @@ describe('articleAuthorNames', () => {
     ],
     ['a suffix and a degree', [{ given: 'Frank', family: 'Smith, Jr., MD' }], ['Frank Smith, Jr.']],
     ['degrees after family and given names', [{ family: 'Attia, Zachi, MD, PhD' }], ['Attia, Zachi']],
+    ['one degree only', [{ given: 'Howard S.', family: 'Smith, MD' }], ['Howard S. Smith']],
+    ['a degree after a name in one piece', [{ family: 'Hiroshi Kunikata, MD, PhD' }], ['Hiroshi Kunikata']],
     ['initials that look like a degree', [{ family: 'Moore, MD' }], ['Moore, MD']],
-    ['such initials after a particle', [{ family: 'van Berg, MD' }], ['van Berg, MD']],
+    [
+      'such initials after two surnames (Web of Science)',
+      [{ family: 'Garcia Lopez, MA' }, { family: 'Webster, PJ' }],
+      ['Garcia Lopez, MA', 'Webster, PJ'],
+    ],
     [
       'two people, the last one with a degree',
       [{ family: 'Ana Souza, Bruno Lima, MD' }],
@@ -201,6 +207,7 @@ describe('nameParts', () => {
     ['Smith Jr.', 'Jr.', 'Smith'],
     ['Martin Luther King, Jr.', 'King Jr.', 'Martin Luther'],
     ['BERNARD SPENCER, JR.', 'SPENCER JR.', 'BERNARD'],
+    ['SILVA SOUZA, JR', 'SILVA SOUZA', 'JR'],
     ['van Berg, JR', 'van Berg', 'JR'],
     ['King, Jr.', 'King', 'Jr.'],
     // "Souza Lima JR" could be J. R. too; a first name, a surname and "Júnior" is the commoner reading.

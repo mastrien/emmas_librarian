@@ -46,25 +46,32 @@ export function splitAuthorNames(authors?: string | null): string[] {
 
 // Degrees and fellowships, without their dots, as clinical journals send them inside the family name.
 const DEGREE =
-  /^(?:MD|DO|MS|MA|BA|BS|RN|PhD|PHD|DPhil|MSc|BSc|MPH|MBA|DBA|DDS|DMD|DVM|DSc|ScD|DrPH|EdD|PsyD|PharmD|MBBS|MBChB|FRCP|FRCS|FACS|FACP|FACC)$/;
-const isDegree = (part: string): boolean => DEGREE.test(part.replace(/[.\s]/g, ''));
+  /^(?:PhD|PHD|DPhil|MPhil|MSc|BSc|MPH|MBA|MHA|MSN|MEd|DBA|DDS|DMD|DNP|DPT|DVM|DSc|ScD|DrPH|EdD|PsyD|PharmD|RPh|MBBS|MBChB|FRCP|FRCS|FACS|FACP|FACC|FAAN)$/;
+// Degrees too, but also what "Garcia Lopez, MA" has for initials in the Web of Science.
+const DEGREE_OR_INITIALS = /^(?:MD|DO|MS|MA|BA|BS|RN|PT|NP|PA|JD)$/;
+const withoutDots = (part: string): string => part.replace(/[.\s]/g, '');
 
 // Written so only as a suffix: "JR" may be the initials of "van Berg, JR" ...
 const SURE_SUFFIX = /^(?:[JS]r\.?|II|III)$/;
-// ... unless the whole name is in capitals: "BERNARD SPENCER, JR.".
-const CAPITAL_SUFFIX = /^[JS]R\.?$/;
+// ... unless the whole name is in capitals and it has a dot, which the initials of "SILVA SOUZA, JR" never have.
+const CAPITAL_SUFFIX = /^[JS]R\.$/;
 
 /** Whether what follows the comma of "Martin Luther King, Jr." is a suffix, so the name is written given name first. */
 const isSuffixOf = (name: string, afterComma: string): boolean =>
   name.includes(' ') && (SURE_SUFFIX.test(afterComma) || (CAPITAL_SUFFIX.test(afterComma) && !/\p{Ll}/u.test(name)));
 
 /**
- * "Hiroshi Kunikata, MD, PhD" without the degrees. "Moore, MD" and "van Berg, MD" stay: there they are initials.
- * When something else is left ("Webster, PJ, Moore, MD"), the commas separate people and nothing is dropped.
+ * "Hiroshi Kunikata, MD, PhD" without the degrees. When something else is left ("Webster, PJ, Moore, MD"), the commas
+ * separate people and nothing is dropped. `givenFirst` is whether the database puts the given names first; without
+ * that, two capitals alone are initials.
  */
-function withoutDegrees(parts: string[]): string[] {
-  const [first, second, ...others] = parts.slice(0, parts.map(isDegree).lastIndexOf(false) + 1);
+function withoutDegrees(parts: string[], givenFirst: boolean): string[] {
+  const isSure = parts.map((part) => DEGREE.test(withoutDots(part)));
+  const isDegree = parts.map((part, i) => isSure[i] || DEGREE_OR_INITIALS.test(withoutDots(part)));
+  if (!givenFirst && !isSure.includes(true)) return parts;
+  const [first, second, ...others] = parts.slice(0, isDegree.lastIndexOf(false) + 1);
   if (!first || others.length > 0) return parts;
+  // "Moore, MD" and "van Berg, MD" open with a surname, so there it is initials.
   if (second === undefined) return first.includes(' ') && !/^\p{Ll}/u.test(first) ? [first] : parts;
   return !first.includes(' ') || isSuffixOf(first, second) ? [first, second] : parts;
 }
@@ -72,35 +79,48 @@ function withoutDegrees(parts: string[]): string[] {
 // What OpenAlex sends as one name may be several people ("D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two
 // joined by ";"), or have a comma left at an end ("Mohammed AlQarni,", ", C. Vignesh"). Nobody has four parts; with
 // three, "Attia, Zachi, I" is one person, and full names are three.
-function unbundleNames(name: string): string[] {
+function unbundleNames(name: string, givenFirst: boolean): string[] {
   const trimmed = name.replace(/^[\s,;]+|[\s,;]+$/g, '');
-  const parts = withoutDegrees(trimmed.split(',').map((part) => part.trim()));
+  const parts = withoutDegrees(
+    trimmed.split(',').map((part) => part.trim()),
+    givenFirst,
+  );
   const fullNames = parts.filter((part) => part.includes(' ') || WHOLE_NAME_SCRIPT.test(part)).length;
   const isList = trimmed.includes(';') || parts.length > 3 || (parts.length === 3 && fullNames > 1);
   return isList ? splitAuthorNames(trimmed) : [parts.join(', ')];
 }
 
 /**
- * The `authors` column for the names a database sent: joined with "," when that text gives the same names back, and
- * with ";" when a comma would be read otherwise ("Wei, Jason", or four one-word names, which look like two pairs).
+ * The `authors` column for the names a database sent, given names first: joined with "," when that text gives the
+ * same names back, and with ";" when a comma would be read otherwise ("Wei, Jason", or four one-word names, which
+ * look like two pairs).
  *
  * @example joinAuthorNames(['Wei, Jason', 'Denny Zhou']) // 'Wei, Jason; Denny Zhou'
  */
 export function joinAuthorNames(names: string[]): string {
-  const people = names.flatMap(unbundleNames).filter(Boolean);
+  const people = names.flatMap((name) => unbundleNames(name, true)).filter(Boolean);
   const column = people.join(', ');
   const readBack = splitAuthorNames(column);
   const same = readBack.length === people.length && readBack.every((name, i) => name === people[i]);
   return same ? column : people.join('; ');
 }
 
+interface SourceAuthor {
+  name: string;
+  /** The Web of Science only sends "Family, Given" in one piece; the others send the given names apart. */
+  givenFirst: boolean;
+}
+
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
-function sourceAuthorNames(cslJson: unknown): string[] {
+function sourceAuthors(cslJson: unknown): SourceAuthor[] {
   try {
     const record = typeof cslJson === 'string' ? JSON.parse(cslJson) : cslJson;
     const people: unknown = record?.author;
     if (!Array.isArray(people)) return [];
-    return people.map((person) => person?.literal || `${person?.given || ''} ${person?.family || ''}`.trim());
+    return people.map((person) => ({
+      name: person?.literal || `${person?.given || ''} ${person?.family || ''}`.trim(),
+      givenFirst: !person?.literal && Boolean(person?.given),
+    }));
   } catch {
     // Malformed record: the column alone is still readable.
     return [];
@@ -114,9 +134,10 @@ function sourceAuthorNames(cslJson: unknown): string[] {
  * @example articleAuthorNames({ authors: article.authors, csl_json: article.csl_json }) // ['Dall Pozzo, Bryan Rafael']
  */
 export function articleAuthorNames(article: { authors?: string | null; csl_json?: unknown }): string[] {
-  const names = article.csl_json ? sourceAuthorNames(article.csl_json) : [];
-  const unedited = names.length > 0 && names.join(', ') === article.authors;
-  return unedited ? names.flatMap(unbundleNames).filter(Boolean) : splitAuthorNames(article.authors);
+  const people = article.csl_json ? sourceAuthors(article.csl_json) : [];
+  const unedited = people.length > 0 && people.map(({ name }) => name).join(', ') === article.authors;
+  if (!unedited) return splitAuthorNames(article.authors);
+  return people.flatMap(({ name, givenFirst }) => unbundleNames(name, givenFirst)).filter(Boolean);
 }
 
 export interface AuthorName {
