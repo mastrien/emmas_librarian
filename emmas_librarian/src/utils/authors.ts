@@ -8,11 +8,14 @@ function pairFamilyInitials(parts: string[]): string[] | null {
   return parts.filter((_, i) => i % 2 === 0).map((family, i) => `${family.trim()}, ${parts[i * 2 + 1].trim()}`);
 }
 
+// Chinese, Japanese and Korean names are written whole in one word.
+const WHOLE_NAME_SCRIPT = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
 // "Szidarovszky, Tamas, Jono, Maho": the same pairs with the given names written out. A list of full names ("Ana
 // Silva, Bruno Costa") has several words in every part, so most would-be surnames being one word tells them apart.
 function pairFamilyGiven(parts: string[]): string[] | null {
   const names = parts.map((part) => part.trim());
-  if (names.length % 2 !== 0) return null;
+  if (names.length % 2 !== 0 || names.some((name) => WHOLE_NAME_SCRIPT.test(name))) return null;
   const families = names.filter((_, i) => i % 2 === 0);
   const oneWord = families.filter((family) => !family.includes(' ')).length;
   if (oneWord <= families.length / 2) return null;
@@ -42,25 +45,28 @@ export function splitAuthorNames(authors?: string | null): string[] {
 }
 
 // What OpenAlex sends as one name may be several people ("D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two
-// joined by ";") or end in a comma ("Mohammed AlQarni,"). With three or more parts, most of them of several words,
-// they are people; "Attia, Zachi, I" is one.
+// joined by ";") or end in a comma ("Mohammed AlQarni,"). Nobody has four parts; with three, "Attia, Zachi, I" is one
+// person, and full names are three.
 function unbundleNames(name: string): string[] {
   const trimmed = name.replace(/[\s,]+$/, '');
   const parts = trimmed.split(',').map((part) => part.trim());
   const fullNames = parts.filter((part) => part.includes(' ')).length;
-  const isList = trimmed.includes(';') || (parts.length > 2 && fullNames > parts.length / 2);
+  const isList = trimmed.includes(';') || parts.length > 3 || (parts.length === 3 && fullNames > 1);
   return isList ? splitAuthorNames(trimmed) : [trimmed];
 }
 
 /**
- * The `authors` column for the names a database sent. A comma inside a name ("Wei, Jason") would be lost among commas,
- * so that list is joined with ";".
+ * The `authors` column for the names a database sent: joined with "," when that text gives the same names back, and
+ * with ";" when a comma would be read otherwise ("Wei, Jason", or four one-word names, which look like two pairs).
  *
  * @example joinAuthorNames(['Wei, Jason', 'Denny Zhou']) // 'Wei, Jason; Denny Zhou'
  */
 export function joinAuthorNames(names: string[]): string {
-  const people = names.flatMap(unbundleNames);
-  return people.join(people.some((name) => name.includes(',')) ? '; ' : ', ');
+  const people = names.flatMap(unbundleNames).filter(Boolean);
+  const column = people.join(', ');
+  const readBack = splitAuthorNames(column);
+  const same = readBack.length === people.length && readBack.every((name, i) => name === people[i]);
+  return same ? column : people.join('; ');
 }
 
 /** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */

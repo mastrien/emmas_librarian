@@ -38,6 +38,7 @@ describe('splitAuthorNames', () => {
       'Platão, Ana Silva, Bruno Costa, Sócrates',
       ['Platão', 'Ana Silva', 'Bruno Costa', 'Sócrates'],
     ],
+    ['Chinese names, each a full one', '刘晋, 缪波, 胡强, 樊代和', ['刘晋', '缪波', '胡强', '樊代和']],
     ['full names after an empty one', ', Ana Silva', ['Ana Silva']],
     ['an odd list, which cannot be pairs', 'Ana Silva, B, Carla Mendes', ['Ana Silva', 'B', 'Carla Mendes']],
     ['one name', 'Instituto Estadual de Meteorologia', ['Instituto Estadual de Meteorologia']],
@@ -53,6 +54,12 @@ describe('joinAuthorNames', () => {
   it.each([
     ['full names with commas', ['Ana Silva', 'Bruno Costa'], 'Ana Silva, Bruno Costa'],
     ['with semicolons when a name has a comma', ['Wei, Jason', 'Denny Zhou'], 'Wei, Jason; Denny Zhou'],
+    [
+      'with semicolons one-word names that look like pairs',
+      ['Suharto', 'Sukarno', 'Ramya', 'Priya'],
+      'Suharto; Sukarno; Ramya; Priya',
+    ],
+    ['with semicolons two one-word names', ['蔡雅惠', '邱琬淳'], '蔡雅惠; 邱琬淳'],
     ['nothing', [], ''],
   ])('joins %s', (_label, names, column) => {
     expect(joinAuthorNames(names)).toBe(column);
@@ -94,6 +101,11 @@ describe('articleAuthorNames', () => {
       'several authors inside one name, one of them of a single word',
       [{ given: 'Inayatullah, Nuzhat Hassan, Kevin Joseph', family: 'Borges' }],
       ['Inayatullah', 'Nuzhat Hassan', 'Kevin Joseph Borges'],
+    ],
+    [
+      'several "Family, Initials" inside one name (OpenAlex W7219934448)',
+      [{ given: 'RAVAL DHARA, A., DADAWALA, A.I., PATEL,', family: 'M.V.' }],
+      ['RAVAL DHARA, A.', 'DADAWALA, A.I.', 'PATEL, M.V.'],
     ],
     [
       'a comma left at the end of a name (OpenAlex W4310027320)',

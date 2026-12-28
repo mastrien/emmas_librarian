@@ -34,6 +34,13 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
     expect(normalize(['Mohammed AlQarni,', 'Tariq S. Nazer']).authors).toBe('Mohammed AlQarni, Tariq S. Nazer');
   });
 
+  it('keeps apart two one-word names sent as one (OpenAlex W7137386724)', () => {
+    const article = normalize(['蔡雅惠;邱琬淳']);
+
+    expect(article.authors).toBe('蔡雅惠; 邱琬淳');
+    expect(articleAuthorNames(article)).toEqual(['蔡雅惠', '邱琬淳']);
+  });
+
   // OpenAlex W7216580124 sends twelve people as two names.
   it('gives back each person of a name that holds several', () => {
     const article = normalize(['D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA', 'John Smith']);

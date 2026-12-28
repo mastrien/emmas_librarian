@@ -608,7 +608,7 @@ describe('ApiIntegrator', () => {
       };
       const normalizedCrossref = normalizeCrossref(rawCrossref);
       expect(normalizedCrossref.year).toBeUndefined();
-      expect(normalizedCrossref.authors).toBe('John Doe, Alice');
+      expect(normalizedCrossref.authors).toBe('John Doe; Alice');
       expect(normalizedCrossref.abstract).toBe('Abstract with no HTML tags');
 
       // 3. normalizeScopus creator fallback
@@ -657,7 +657,7 @@ describe('ApiIntegrator', () => {
       };
       const normAlex = normalizeOpenAlex(rawAlex);
       expect(normAlex.doi).toBe('10.1234/direct-doi');
-      expect(normAlex.authors).toBe('John Middle Doe, Single');
+      expect(normAlex.authors).toBe('John Middle Doe; Single');
       expect(normAlex.is_oa).toBe(0);
 
       // Crossref empty/invalid date and reference types
