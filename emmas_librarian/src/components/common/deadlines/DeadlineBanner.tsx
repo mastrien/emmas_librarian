@@ -18,11 +18,11 @@ const SHOWN_DEADLINES = 4;
 const NoDeadlines: React.FC<{ onOpenAgenda: () => void }> = ({ onOpenAgenda }) => (
   <div className="deadline-none">
     <div className="deadline-none-text">
-      <Calendar size={16} />
+      <Calendar size={22} />
       <span>Nenhum prazo pendente para os próximos dias.</span>
     </div>
     <button type="button" className="deadline-link" onClick={onOpenAgenda}>
-      Ver Agenda <ChevronRight size={16} />
+      Agenda <ChevronRight size={16} />
     </button>
   </div>
 );
