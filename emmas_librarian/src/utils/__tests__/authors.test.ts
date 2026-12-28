@@ -128,6 +128,23 @@ describe('articleAuthorNames', () => {
       [{ given: '盘洪军', family: '麦飞,区可嫦,陈思琪' }],
       ['盘洪军 麦飞', '区可嫦', '陈思琪'],
     ],
+    [
+      'the degrees of each author (Crossref 10.5693/djo.02.2021.06.001)',
+      [
+        { given: 'Hiroshi', family: 'Kunikata, MD, PhD' },
+        { given: 'Koji M.', family: 'Nishiguchi, M.D., Ph.D' },
+      ],
+      ['Hiroshi Kunikata', 'Koji M. Nishiguchi'],
+    ],
+    ['a suffix and a degree', [{ given: 'Frank', family: 'Smith, Jr., MD' }], ['Frank Smith, Jr.']],
+    ['degrees after family and given names', [{ family: 'Attia, Zachi, MD, PhD' }], ['Attia, Zachi']],
+    ['initials that look like a degree', [{ family: 'Moore, MD' }], ['Moore, MD']],
+    ['such initials after a particle', [{ family: 'van Berg, MD' }], ['van Berg, MD']],
+    [
+      'two people, the last one with a degree',
+      [{ family: 'Ana Souza, Bruno Lima, MD' }],
+      ['Ana Souza', 'Bruno Lima', 'MD'],
+    ],
     ['one Japanese name, family first', [{ family: '木村, 好美' }], ['木村, 好美']],
     ['one name with two commas', [{ family: 'Attia, Zachi, I' }], ['Attia, Zachi, I']],
   ])('reads a record with %s', (_label, author: { given?: string; family: string }[], expected) => {
@@ -183,6 +200,7 @@ describe('nameParts', () => {
     ['Smith JA 3rd', 'Smith 3rd', 'J. A.'],
     ['Smith Jr.', 'Jr.', 'Smith'],
     ['Martin Luther King, Jr.', 'King Jr.', 'Martin Luther'],
+    ['BERNARD SPENCER, JR.', 'SPENCER JR.', 'BERNARD'],
     ['van Berg, JR', 'van Berg', 'JR'],
     ['King, Jr.', 'King', 'Jr.'],
     // "Souza Lima JR" could be J. R. too; a first name, a surname and "Júnior" is the commoner reading.

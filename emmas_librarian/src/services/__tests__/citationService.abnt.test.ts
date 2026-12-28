@@ -42,6 +42,18 @@ describe('ABNT reference of a journal article', () => {
     expect(generateCitation(article({ authors, csl_json }))).toMatch(new RegExp(`^${expected}`));
   });
 
+  it('leaves the degrees of the authors out (Crossref 10.5693/djo.02.2021.06.001)', () => {
+    const author = [
+      { given: 'Hiroshi', family: 'Kunikata, MD, PhD' },
+      { given: 'Koji M.', family: 'Nishiguchi, MD, PhD' },
+    ];
+    const authors = 'Hiroshi Kunikata, MD, PhD, Koji M. Nishiguchi, MD, PhD';
+
+    const cite = generateCitation(article({ authors, csl_json: JSON.stringify({ author }) }));
+
+    expect(cite).toMatch(/^KUNIKATA, Hiroshi; NISHIGUCHI, Koji M\. /);
+  });
+
   it.each(['10.1590/abc', 'https://doi.org/10.1590/abc'])('gives the DOI %s once when there is no URL', (doi) => {
     const cite = generateCitation(article({ doi, accessed: '2026-12-12' }));
 
