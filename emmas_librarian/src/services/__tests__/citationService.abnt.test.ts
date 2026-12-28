@@ -54,6 +54,18 @@ describe('ABNT reference of a journal article', () => {
     expect(cite).toMatch(/^KUNIKATA, Hiroshi; NISHIGUCHI, Koji M\. /);
   });
 
+  it('keeps the family name when the suffix comes with the given names (Crossref 10.1086/126761)', () => {
+    const author = [
+      { given: 'Edward R., Jr.', family: 'Dyer' },
+      { given: 'George S., III', family: 'Mumford' },
+    ];
+    const authors = 'Edward R., Jr. Dyer, George S., III Mumford';
+
+    const cite = generateCitation(article({ authors, csl_json: JSON.stringify({ author }) }));
+
+    expect(cite).toMatch(/^DYER JR\., Edward R\.; MUMFORD III, George S\. /);
+  });
+
   it.each(['10.1590/abc', 'https://doi.org/10.1590/abc'])('gives the DOI %s once when there is no URL', (doi) => {
     const cite = generateCitation(article({ doi, accessed: '2026-12-12' }));
 

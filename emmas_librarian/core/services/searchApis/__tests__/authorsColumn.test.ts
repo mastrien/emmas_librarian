@@ -43,6 +43,12 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
     expect(normalize(['van Berg, MD', 'Ana Souza']).authors).toBe('van Berg, MD; Ana Souza');
   });
 
+  it('puts the suffix after the family name (Crossref 10.1086/126761)', () => {
+    const names = ['Edward R., Jr. Dyer', 'George S., III Mumford'];
+
+    expect(normalize(names).authors).toBe('Edward R. Dyer Jr., George S. Mumford III');
+  });
+
   it('keeps apart two one-word names sent as one (OpenAlex W7137386724)', () => {
     const article = normalize(['蔡雅惠;邱琬淳']);
 

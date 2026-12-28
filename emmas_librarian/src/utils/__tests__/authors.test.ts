@@ -19,6 +19,11 @@ describe('splitAuthorNames', () => {
     ['two full names with one comma', 'Ana Silva, Bruno Costa', ['Ana Silva', 'Bruno Costa']],
     ['one family-first name', 'Doe, John', ['Doe, John']],
     [
+      'full names with their degrees, which are no pairs',
+      'Hiroshi Kunikata, MD, PhD, Koji Nishiguchi, MD, PhD',
+      ['Hiroshi Kunikata', 'MD', 'PhD', 'Koji Nishiguchi', 'MD', 'PhD'],
+    ],
+    [
       'family and initials joined by commas',
       'Webster, PJ, Moore, A. M., Dupont, J.-P.',
       ['Webster, PJ', 'Moore, A. M.', 'Dupont, J.-P.'],
@@ -136,7 +141,18 @@ describe('articleAuthorNames', () => {
       ],
       ['Hiroshi Kunikata', 'Koji M. Nishiguchi'],
     ],
-    ['a suffix and a degree', [{ given: 'Frank', family: 'Smith, Jr., MD' }], ['Frank Smith, Jr.']],
+    ['a suffix and a degree', [{ given: 'Frank', family: 'Smith, Jr., MD' }], ['Frank Smith Jr.']],
+    [
+      'the suffix with the given names (Crossref 10.1086/126761)',
+      [
+        { given: 'Edward R., Jr.', family: 'Dyer' },
+        { given: 'George S., III', family: 'Mumford' },
+      ],
+      ['Edward R. Dyer Jr.', 'George S. Mumford III'],
+    ],
+    ['the degrees with the given names', [{ given: 'Hiroshi, MD, PhD', family: 'Kunikata' }], ['Hiroshi Kunikata']],
+    ['a fourth of the name', [{ given: 'John', family: 'Smith, IV' }], ['John Smith IV']],
+    ['two people as pairs inside one name', [{ family: 'Webster, PJ, Moore, AM' }], ['Webster, PJ', 'Moore, AM']],
     ['degrees after family and given names', [{ family: 'Attia, Zachi, MD, PhD' }], ['Attia, Zachi']],
     ['one degree only', [{ given: 'Howard S.', family: 'Smith, MD' }], ['Howard S. Smith']],
     ['a degree after a name in one piece', [{ family: 'Hiroshi Kunikata, MD, PhD' }], ['Hiroshi Kunikata']],

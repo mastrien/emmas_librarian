@@ -11,11 +11,19 @@ function pairFamilyInitials(parts: string[]): string[] | null {
 // Chinese, Japanese and Korean names are written whole in one word.
 const WHOLE_NAME_SCRIPT = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
+// Degrees and fellowships, without their dots, as clinical journals send them inside the family name.
+const DEGREE =
+  /^(?:PhD|PHD|DPhil|MPhil|MSc|BSc|MPH|MBA|MHA|MSN|MEd|DBA|DDS|DMD|DNP|DPT|DVM|DSc|ScD|DrPH|EdD|PsyD|PharmD|RPh|MBBS|MBChB|FRCP|FRCS|FACS|FACP|FACC|FAAN)$/;
+// Degrees too, but also what "Garcia Lopez, MA" has for initials in the Web of Science.
+const DEGREE_OR_INITIALS = /^(?:MD|DO|MS|MA|BA|BS|RN|PT|NP|PA|JD)$/;
+const withoutDots = (part: string): string => part.replace(/[.\s]/g, '');
+const isSureDegree = (part: string): boolean => DEGREE.test(withoutDots(part));
+
 // "Szidarovszky, Tamas, Jono, Maho": the same pairs with the given names written out. A list of full names ("Ana
 // Silva, Bruno Costa") has several words in every part, so most would-be surnames being one word tells them apart.
 function pairFamilyGiven(parts: string[]): string[] | null {
   const names = parts.map((part) => part.trim());
-  if (names.length % 2 !== 0 || names.some((name) => WHOLE_NAME_SCRIPT.test(name))) return null;
+  if (names.length % 2 !== 0 || names.some((name) => WHOLE_NAME_SCRIPT.test(name) || isSureDegree(name))) return null;
   const families = names.filter((_, i) => i % 2 === 0);
   const oneWord = families.filter((family) => !family.includes(' ')).length;
   if (oneWord <= families.length / 2) return null;
@@ -44,13 +52,6 @@ export function splitAuthorNames(authors?: string | null): string[] {
   return raw.map((name) => name.trim()).filter(Boolean);
 }
 
-// Degrees and fellowships, without their dots, as clinical journals send them inside the family name.
-const DEGREE =
-  /^(?:PhD|PHD|DPhil|MPhil|MSc|BSc|MPH|MBA|MHA|MSN|MEd|DBA|DDS|DMD|DNP|DPT|DVM|DSc|ScD|DrPH|EdD|PsyD|PharmD|RPh|MBBS|MBChB|FRCP|FRCS|FACS|FACP|FACC|FAAN)$/;
-// Degrees too, but also what "Garcia Lopez, MA" has for initials in the Web of Science.
-const DEGREE_OR_INITIALS = /^(?:MD|DO|MS|MA|BA|BS|RN|PT|NP|PA|JD)$/;
-const withoutDots = (part: string): string => part.replace(/[.\s]/g, '');
-
 // Written so only as a suffix: "JR" may be the initials of "van Berg, JR" ...
 const SURE_SUFFIX = /^(?:[JS]r\.?|II|III)$/;
 // ... unless the whole name is in capitals and it has a dot, which the initials of "SILVA SOUZA, JR" never have.
@@ -60,20 +61,40 @@ const CAPITAL_SUFFIX = /^[JS]R\.$/;
 const isSuffixOf = (name: string, afterComma: string): boolean =>
   name.includes(' ') && (SURE_SUFFIX.test(afterComma) || (CAPITAL_SUFFIX.test(afterComma) && !/\p{Ll}/u.test(name)));
 
+const isDegree = (part: string): boolean => isSureDegree(part) || DEGREE_OR_INITIALS.test(withoutDots(part));
+// Any way of writing it, for a name known to have the given names first.
+const GENERATION = /^(?:[JS]r\.?|[JS]R\.?|II|III|IV)$/;
+
+/** "Edward R., Jr. Dyer", from a base that keeps the suffix with the given names, as "Edward R. Dyer, Jr.". */
+function familyBeforeSuffix(parts: string[]): string[] {
+  const [first, ...rest] = parts;
+  const [, suffix, family] = /^(\S+)\s+(.+)$/.exec(rest[rest.length - 1] ?? '') ?? [];
+  if (!suffix || !(GENERATION.test(suffix) || isSureDegree(suffix))) return parts;
+  const before = rest.slice(0, -1);
+  if (!before.every((part) => GENERATION.test(part) || isDegree(part))) return parts;
+  return [`${first} ${family}`, ...before, suffix];
+}
+
 /**
- * "Hiroshi Kunikata, MD, PhD" without the degrees. When something else is left ("Webster, PJ, Moore, MD"), the commas
- * separate people and nothing is dropped. `givenFirst` is whether the database puts the given names first; without
- * that, two capitals alone are initials.
+ * A name with the given names first, without its degrees and with the suffix after the surname: "Hiroshi Kunikata,
+ * MD, PhD" is "Hiroshi Kunikata", and "Frank Smith, Jr., MD" is "Frank Smith Jr.". When something else is left
+ * ("Webster, PJ, Moore, MD"), the commas separate people and nothing changes.
  */
-function withoutDegrees(parts: string[], givenFirst: boolean): string[] {
-  const isSure = parts.map((part) => DEGREE.test(withoutDots(part)));
-  const isDegree = parts.map((part, i) => isSure[i] || DEGREE_OR_INITIALS.test(withoutDots(part)));
-  if (!givenFirst && !isSure.includes(true)) return parts;
-  const [first, second, ...others] = parts.slice(0, isDegree.lastIndexOf(false) + 1);
-  if (!first || others.length > 0) return parts;
+function plainGivenFirst(parts: string[]): string[] {
+  const [first, ...rest] = familyBeforeSuffix(parts);
   // "Moore, MD" and "van Berg, MD" open with a surname, so there it is initials.
-  if (second === undefined) return first.includes(' ') && !/^\p{Ll}/u.test(first) ? [first] : parts;
-  return !first.includes(' ') || isSuffixOf(first, second) ? [first, second] : parts;
+  if (!first.includes(' ') || /^\p{Ll}/u.test(first)) return withoutSureDegrees(parts);
+  const others = rest.filter((part) => !isDegree(part));
+  if (others.length === 0) return [first];
+  return others.length === 1 && GENERATION.test(others[0]) ? [`${first} ${others[0]}`] : parts;
+}
+
+/** "Attia, Zachi, MD, PhD" as "Attia, Zachi". Two capitals alone are initials here ("Garcia Lopez, MA"). */
+function withoutSureDegrees(parts: string[]): string[] {
+  if (!parts.some(isSureDegree)) return parts;
+  const kept = parts.slice(0, parts.map(isDegree).lastIndexOf(false) + 1);
+  const onePerson = kept.length === 1 ? kept[0].includes(' ') : kept.length === 2 && !kept[0].includes(' ');
+  return onePerson ? kept : parts;
 }
 
 // What OpenAlex sends as one name may be several people ("D. MANJU , M. KOTESWARA RAO , PADMINI DEBBARMA", or two
@@ -81,10 +102,8 @@ function withoutDegrees(parts: string[], givenFirst: boolean): string[] {
 // three, "Attia, Zachi, I" is one person, and full names are three.
 function unbundleNames(name: string, givenFirst: boolean): string[] {
   const trimmed = name.replace(/^[\s,;]+|[\s,;]+$/g, '');
-  const parts = withoutDegrees(
-    trimmed.split(',').map((part) => part.trim()),
-    givenFirst,
-  );
+  const pieces = trimmed.split(',').map((part) => part.trim());
+  const parts = givenFirst ? plainGivenFirst(pieces) : withoutSureDegrees(pieces);
   const fullNames = parts.filter((part) => part.includes(' ') || WHOLE_NAME_SCRIPT.test(part)).length;
   const isList = trimmed.includes(';') || parts.length > 3 || (parts.length === 3 && fullNames > 1);
   return isList ? splitAuthorNames(trimmed) : [parts.join(', ')];
