@@ -1,6 +1,37 @@
 import type { Database } from 'better-sqlite3';
 import { ArticleCategory } from '../../src/types';
 
+type AnswerRow = ArticleCategory & { article_id: number };
+type SelectionRow = AnswerRow & { option_id: number; option_name: string };
+type ChosenOptions = AnswerRow & { option_ids: number[]; option_names: string[] };
+
+const isList = (type: string): boolean => type === 'enum' || type === 'multiselect';
+const pairKey = (row: AnswerRow): string => `${row.article_id}-${row.category_id}`;
+
+/** One entry for each article and category, with every option chosen there. */
+function groupSelections(selections: SelectionRow[]): Map<string, ChosenOptions> {
+  const chosen = new Map<string, ChosenOptions>();
+  for (const { option_id, option_name, ...pair } of selections) {
+    const entry = chosen.get(pairKey(pair)) ?? { ...pair, option_ids: [], option_names: [] };
+    entry.option_ids.push(option_id);
+    entry.option_names.push(option_name);
+    entry.value = entry.option_names.join(', ');
+    chosen.set(pairKey(pair), entry);
+  }
+  return chosen;
+}
+
+/**
+ * An article may have both a text and options in a category: its type changed, or the library is from when lists
+ * were kept as text. The one that the type uses wins; the other shows only when it is all there is (Arca 482).
+ */
+function oneAnswerEach(texts: AnswerRow[], selections: SelectionRow[]): ArticleCategory[] {
+  const chosen = groupSelections(selections);
+  const shownTexts = texts.filter((text) => !isList(text.type) || !chosen.has(pairKey(text)));
+  const answeredInText = new Set(shownTexts.map(pairKey));
+  return [...shownTexts, ...[...chosen.values()].filter((entry) => !answeredInText.has(pairKey(entry)))];
+}
+
 /**
  * Per-article values of the project's custom categories (text/boolean values and enum/multiselect options).
  *
@@ -10,116 +41,47 @@ import { ArticleCategory } from '../../src/types';
 export class ArticleCategoryRepository {
   constructor(private db: Database) {}
 
+  /** What an article has in each category, once each. */
   public getArticleCategories(articleId: number): ArticleCategory[] {
-    const textAndBool = this.db
-      .prepare(
-        `
-      SELECT ac.category_id, ac.value, pc.name, pc.type
-      FROM article_categories ac
-      JOIN project_categories pc ON ac.category_id = pc.id
-      WHERE ac.article_id = ?
-    `,
-      )
-      .all(articleId) as ArticleCategory[];
-
-    const selections = this.db
-      .prepare(
-        `
-      SELECT acs.category_id, acs.option_id, pco.name as option_name, pc.name, pc.type
-      FROM article_category_selections acs
-      JOIN project_categories pc ON acs.category_id = pc.id
-      JOIN project_category_options pco ON acs.option_id = pco.id
-      WHERE acs.article_id = ?
-    `,
-      )
-      .all(articleId) as {
-      category_id: number;
-      option_id: number;
-      option_name: string;
-      name: string;
-      type: ArticleCategory['type'];
-    }[];
-
-    const selMap = new Map<number, ArticleCategory & { option_ids: number[]; option_names: string[] }>();
-    for (const sel of selections) {
-      if (!selMap.has(sel.category_id)) {
-        selMap.set(sel.category_id, {
-          category_id: sel.category_id,
-          name: sel.name,
-          type: sel.type,
-          option_ids: [],
-          option_names: [],
-        });
-      }
-      const entry = selMap.get(sel.category_id)!;
-      entry.option_ids.push(sel.option_id);
-      entry.option_names.push(sel.option_name);
-    }
-
-    for (const entry of selMap.values()) {
-      entry.value = entry.option_names.join(', ');
-    }
-
-    return [...textAndBool, ...Array.from(selMap.values())];
+    return this.answersWhere('answer.article_id = ?', articleId);
   }
 
+  /** What every article of a project has in each category, once each. */
   public getAllProjectArticleCategories(projectId: number): ArticleCategory[] {
-    const textAndBool = this.db
+    return this.answersWhere('pc.project_id = ?', projectId);
+  }
+
+  private answersWhere(where: 'answer.article_id = ?' | 'pc.project_id = ?', id: number): ArticleCategory[] {
+    const texts = this.db
       .prepare(
         `
-      SELECT ac.article_id, ac.category_id, ac.value, pc.name, pc.type
-      FROM article_categories ac
-      JOIN project_categories pc ON ac.category_id = pc.id
-      WHERE pc.project_id = ?
+      SELECT answer.article_id, answer.category_id, answer.value, pc.name, pc.type
+      FROM article_categories answer
+      JOIN project_categories pc ON answer.category_id = pc.id
+      WHERE ${where}
     `,
       )
-      .all(projectId) as ArticleCategory[];
-
+      .all(id) as AnswerRow[];
     const selections = this.db
       .prepare(
         `
-      SELECT acs.article_id, acs.category_id, acs.option_id, pco.name as option_name, pc.name, pc.type
-      FROM article_category_selections acs
-      JOIN project_categories pc ON acs.category_id = pc.id
-      JOIN project_category_options pco ON acs.option_id = pco.id
-      WHERE pc.project_id = ?
+      SELECT answer.article_id, answer.category_id, answer.option_id, pco.name as option_name, pc.name, pc.type
+      FROM article_category_selections answer
+      JOIN project_categories pc ON answer.category_id = pc.id
+      JOIN project_category_options pco ON answer.option_id = pco.id
+      WHERE ${where}
+      ORDER BY answer.option_id
     `,
       )
-      .all(projectId) as {
-      article_id: number;
-      category_id: number;
-      option_id: number;
-      option_name: string;
-      name: string;
-      type: ArticleCategory['type'];
-    }[];
+      .all(id) as SelectionRow[];
+    return oneAnswerEach(texts, selections);
+  }
 
-    const selMap = new Map<
-      string,
-      ArticleCategory & { article_id: number; option_ids: number[]; option_names: string[] }
-    >();
-    for (const sel of selections) {
-      const key = `${sel.article_id}-${sel.category_id}`;
-      if (!selMap.has(key)) {
-        selMap.set(key, {
-          article_id: sel.article_id,
-          category_id: sel.category_id,
-          name: sel.name,
-          type: sel.type,
-          option_ids: [],
-          option_names: [],
-        });
-      }
-      const entry = selMap.get(key)!;
-      entry.option_ids.push(sel.option_id);
-      entry.option_names.push(sel.option_name);
+  /** Clears both the text and the options: the one that the type does not use would show up in its place. */
+  private clearAnswer(articleId: number, categoryId: number): void {
+    for (const table of ['article_categories', 'article_category_selections']) {
+      this.db.prepare(`DELETE FROM ${table} WHERE article_id = ? AND category_id = ?`).run(articleId, categoryId);
     }
-
-    for (const entry of selMap.values()) {
-      entry.value = entry.option_names.join(', ');
-    }
-
-    return [...textAndBool, ...Array.from(selMap.values())];
   }
 
   /** `value` is the text, or for a list the option names or ids joined by commas, or the exact option ids. */
@@ -128,8 +90,12 @@ export class ArticleCategoryRepository {
       | { type: string }
       | undefined;
     if (!pc) return;
+    if (value === null || String(value).trim() === '') {
+      this.clearAnswer(articleId, categoryId);
+      return;
+    }
 
-    if (pc.type === 'enum' || pc.type === 'multiselect') {
+    if (isList(pc.type)) {
       this.db
         .prepare('DELETE FROM article_category_selections WHERE article_id = ? AND category_id = ?')
         .run(articleId, categoryId);
@@ -137,7 +103,7 @@ export class ArticleCategoryRepository {
       let idsToInsert: number[] = [];
       if (Array.isArray(value)) {
         idsToInsert = value.map(Number).filter((n) => !isNaN(n));
-      } else if (typeof value === 'string' && value.trim() !== '') {
+      } else {
         const parts = value
           .split(',')
           .map((s) => s.trim())
@@ -162,21 +128,15 @@ export class ArticleCategoryRepository {
         }
       }
     } else {
-      if (value === null || value === '') {
-        this.db
-          .prepare('DELETE FROM article_categories WHERE article_id = ? AND category_id = ?')
-          .run(articleId, categoryId);
-      } else {
-        this.db
-          .prepare(
-            `
-          INSERT INTO article_categories (article_id, category_id, value)
-          VALUES (?, ?, ?)
-          ON CONFLICT(article_id, category_id) DO UPDATE SET value = excluded.value
-        `,
-          )
-          .run(articleId, categoryId, String(value));
-      }
+      this.db
+        .prepare(
+          `
+        INSERT INTO article_categories (article_id, category_id, value)
+        VALUES (?, ?, ?)
+        ON CONFLICT(article_id, category_id) DO UPDATE SET value = excluded.value
+      `,
+        )
+        .run(articleId, categoryId, String(value));
     }
   }
 }
