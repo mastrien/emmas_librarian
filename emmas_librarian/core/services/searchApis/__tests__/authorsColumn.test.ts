@@ -40,7 +40,21 @@ describe.each(DATABASES)('the authors column of %s', (_database, normalize) => {
 
   it('drops the degrees, but not the initials after a particle', () => {
     expect(normalize(['Howard S. Smith, MD', 'Jane Roe, RN, PhD']).authors).toBe('Howard S. Smith, Jane Roe');
+    expect(normalize(['Aman Allah Zamani, PhD Candidate']).authors).toBe('Aman Allah Zamani');
     expect(normalize(['van Berg, MD', 'Ana Souza']).authors).toBe('van Berg, MD; Ana Souza');
+  });
+
+  // OpenAlex sends some names family first in one piece, and the given name is no title.
+  it.each([
+    'Dall Pozzo, Bryan',
+    'Dall Pozzo, Jean-Paul',
+    'Dall Pozzo, McKenzie',
+    'Dall Pozzo, J.P.',
+    'Dall Pozzo, J.R.R.',
+    'DALL POZZO, BRYAN',
+    'Dall Pozzo, JP',
+  ])('keeps the given name of "%s"', (name) => {
+    expect(normalize([name, 'Ana Souza']).authors).toBe(`${name}; Ana Souza`);
   });
 
   it('puts the suffix after the family name (Crossref 10.1086/126761)', () => {
