@@ -8,6 +8,28 @@ export interface ChangelogRelease {
 /** Release notes shown after an update, newest first. Add new releases at the top. */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    title: 'Versão 1.6.1 — Correções',
+    items: [
+      <>
+        <strong>Autores nas referências:</strong> alguns nomes eram separados de forma errada. &quot;Garcia Lopez, Maria
+        Clara&quot; virava duas pessoas, e em &quot;Smith, MD, PhD&quot; os títulos viravam autores. A correção vale
+        também para a ordem da lista de referências e para a exportação do Biblioshiny.
+      </>,
+      <>
+        <strong>Categorias de lista:</strong> em algumas bibliotecas, trocar ou limpar a resposta de um artigo não
+        aparecia na tela nem na exportação, que continuavam com a resposta antiga. As opções agora aparecem na ordem em
+        que foram criadas.
+      </>,
+      <>
+        <strong>Notas da versão:</strong> em Configurações, elas aparecem formatadas, e não mais com os códigos da
+        página.
+      </>,
+      <>
+        <strong>Agenda:</strong> o aviso de prazos ficou com o texto menor e o ícone maior.
+      </>,
+    ],
+  },
+  {
     title: 'Versão 1.6.0 — Aplicativo para Android',
     items: [
       <>
