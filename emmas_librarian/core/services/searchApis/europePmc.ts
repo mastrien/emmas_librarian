@@ -2,6 +2,7 @@ import type { NormalizedArticle } from '../types';
 import { SEARCH_LIMITS } from '../../../src/utils/searchLimits';
 import { collectPages, rateLimited, type Page, type PageCursor, type PagedResult } from './paginate';
 import { logAndRethrow, type SortBy } from './shared';
+import { joinAuthorNames } from '../../../src/utils/authors';
 
 const EUROPE_PMC_URL = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
 
@@ -115,7 +116,7 @@ export function normalizeEuropePmc(raw: EuropePmcResult): NormalizedArticle {
   return {
     doi: raw.doi || '',
     title,
-    authors: authors.join(', '),
+    authors: joinAuthorNames(authors),
     year,
     abstract: raw.abstractText
       ? raw.abstractText

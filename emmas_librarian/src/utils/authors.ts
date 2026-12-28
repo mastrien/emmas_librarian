@@ -8,18 +8,30 @@ function pairFamilyInitials(parts: string[]): string[] | null {
   return parts.filter((_, i) => i % 2 === 0).map((family, i) => `${family.trim()}, ${parts[i * 2 + 1].trim()}`);
 }
 
+// "Szidarovszky, Tamas, Jono, Maho": the same pairs with the given names written out. A list of full names ("Ana
+// Silva, Bruno Costa") has several words in every part, so most would-be surnames being one word tells them apart.
+function pairFamilyGiven(parts: string[]): string[] | null {
+  const names = parts.map((part) => part.trim());
+  if (names.length % 2 !== 0) return null;
+  const families = names.filter((_, i) => i % 2 === 0);
+  const oneWord = families.filter((family) => !family.includes(' ')).length;
+  if (oneWord <= families.length / 2) return null;
+  return families.map((family, i) => `${family}, ${names[i * 2 + 1]}`);
+}
+
 // "A, B" with one comma is two authors only when both sides look like full names ("Ana Silva, Bruno
 // Costa"); "Doe, John" is one author written family-first.
 function splitCommaList(authors: string): string[] {
-  const parts = authors.split(',');
-  if (parts.length !== 2) return pairFamilyInitials(parts) ?? parts;
+  // Crossref leaves an empty entry where the author is an institution.
+  const parts = authors.split(',').filter((part) => part.trim());
+  if (parts.length !== 2) return pairFamilyInitials(parts) ?? pairFamilyGiven(parts) ?? parts;
   const [first, second] = parts.map((p) => p.trim());
-  return first.includes(' ') && second.includes(' ') ? [first, second] : [authors];
+  return first.includes(' ') && second.includes(' ') ? [first, second] : [`${first}, ${second}`];
 }
 
 /**
  * Individual author names from the `authors` column: ";"-separated ("Silva, A.; Costa, B.", Scopus, Web of Science,
- * manual), ","-separated full names ("Ana Silva, Bruno Costa", OpenAlex) or ","-separated family and initials.
+ * manual), ","-separated full names ("Ana Silva, Bruno Costa", OpenAlex) or ","-separated family and given names.
  *
  * @example splitAuthorNames('Silva, A.; Costa, B.') // ['Silva, A.', 'Costa, B.']
  */
@@ -27,6 +39,41 @@ export function splitAuthorNames(authors?: string | null): string[] {
   if (!authors) return [];
   const raw = authors.includes(';') ? authors.split(';') : authors.includes(',') ? splitCommaList(authors) : [authors];
   return raw.map((name) => name.trim()).filter(Boolean);
+}
+
+/**
+ * The `authors` column for a list of names. A comma inside a name ("Wei, Jason") would be lost among commas, so that
+ * list is joined with ";".
+ *
+ * @example joinAuthorNames(['Wei, Jason', 'Denny Zhou']) // 'Wei, Jason; Denny Zhou'
+ */
+export function joinAuthorNames(names: string[]): string {
+  return names.join(names.some((name) => name.includes(',')) ? '; ' : ', ');
+}
+
+/** The authors as the database sent them, each one apart, or [] when the record has none that can be read. */
+function sourceAuthorNames(cslJson: unknown): string[] {
+  try {
+    const record = typeof cslJson === 'string' ? JSON.parse(cslJson) : cslJson;
+    const people: unknown = record?.author;
+    if (!Array.isArray(people)) return [];
+    return people.map((person) => person?.literal || `${person?.given || ''} ${person?.family || ''}`.trim());
+  } catch {
+    // Malformed record: the column alone is still readable.
+    return [];
+  }
+}
+
+/**
+ * Individual author names of an article. "Dall Pozzo, Bryan Rafael" cannot be told from two people by its text, but
+ * the record of the database keeps the names apart; it is used while the column still says the same, so an edit wins.
+ *
+ * @example articleAuthorNames({ authors: article.authors, csl_json: article.csl_json }) // ['Dall Pozzo, Bryan Rafael']
+ */
+export function articleAuthorNames(article: { authors?: string | null; csl_json?: unknown }): string[] {
+  const names = article.csl_json ? sourceAuthorNames(article.csl_json) : [];
+  const unedited = names.length > 0 && names.join(', ') === article.authors;
+  return unedited ? names.filter(Boolean) : splitAuthorNames(article.authors);
 }
 
 export interface AuthorName {

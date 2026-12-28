@@ -21,6 +21,17 @@ describe('sortCitableArticles', () => {
     expect(ids(sortCitableArticles(list, 'author'))).toEqual([2, 3, 1]);
   });
 
+  it('orders by the surname the database gave when the column is ambiguous (Arca 467)', () => {
+    const pozzo = {
+      ...citable(1, 'Dall Pozzo, Bryan Rafael'),
+      csl_json: { author: [{ family: 'Dall Pozzo, Bryan Rafael' }] },
+    };
+    const list = [citable(2, 'Ana Lima'), pozzo];
+
+    // Read as two people, the first surname would be "Pozzo", after Lima.
+    expect(ids(sortCitableArticles(list, 'author'))).toEqual([1, 2]);
+  });
+
   it('orders by year with undated articles first', () => {
     const list = [citable(1, 'A', 2020), citable(2, 'B'), citable(3, 'C', 1999)];
 

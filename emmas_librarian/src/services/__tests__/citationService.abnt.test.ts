@@ -29,6 +29,19 @@ describe('ABNT reference of a journal article', () => {
     );
   });
 
+  it.each([
+    ['pairs of family and given names (Arca 463)', 'Szidarovszky, Tamas, Jono, Maho', undefined],
+    [
+      'one author with two surnames and two given names (Arca 467)',
+      'Dall Pozzo, Bryan Rafael',
+      JSON.stringify({ author: [{ family: 'Dall Pozzo, Bryan Rafael' }] }),
+    ],
+  ])('names the authors of %s', (_label, authors, csl_json) => {
+    const expected = csl_json ? 'DALL POZZO, Bryan Rafael. ' : 'SZIDAROVSZKY, Tamas; JONO, Maho. ';
+
+    expect(generateCitation(article({ authors, csl_json }))).toMatch(new RegExp(`^${expected}`));
+  });
+
   it.each(['10.1590/abc', 'https://doi.org/10.1590/abc'])('gives the DOI %s once when there is no URL', (doi) => {
     const cite = generateCitation(article({ doi, accessed: '2026-12-12' }));
 

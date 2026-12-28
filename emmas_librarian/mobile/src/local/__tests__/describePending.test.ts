@@ -42,6 +42,18 @@ describe('describePending', () => {
     expect(lines()).toEqual(['+ Página do diário · 21 de novembro', '+ Marcação nova · Oliveira 2022, p. 6']);
   });
 
+  it('names the article by the first surname, whichever way the base wrote the authors (Arca 467)', () => {
+    synced('articles', 'a-2', {
+      project_id: project,
+      title: 'Attosecond',
+      authors: 'Szidarovszky, Tamas, Jono, Maho',
+      year: 2018,
+    });
+    library.create('highlights', { article_id: 'a-2', position_data: '{"boundingRect":{"pageNumber":1}}' });
+
+    expect(lines()).toEqual(['+ Marcação nova · Szidarovszky 2018, p. 1']);
+  });
+
   it('tells a change from a removal, and still names what was removed', () => {
     const link = library.create('project_documents', { project_id: project, title: 'Trello' });
     library.confirm(library.pendingOperations().map((operation) => operation.opId));

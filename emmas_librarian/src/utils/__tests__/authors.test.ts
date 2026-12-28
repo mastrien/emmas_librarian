@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { firstSurname, nameParts, shortAuthorList, splitAuthorNames } from '../authors';
+import {
+  articleAuthorNames,
+  firstSurname,
+  joinAuthorNames,
+  nameParts,
+  shortAuthorList,
+  splitAuthorNames,
+} from '../authors';
 
 describe('splitAuthorNames', () => {
   it.each([
@@ -16,6 +23,22 @@ describe('splitAuthorNames', () => {
       'Webster, PJ, Moore, A. M., Dupont, J.-P.',
       ['Webster, PJ', 'Moore, A. M.', 'Dupont, J.-P.'],
     ],
+    [
+      'family and given names joined by commas (Arca 463)',
+      'Szidarovszky, Tamas, Jono, Maho, Yamanouchi, Kaoru',
+      ['Szidarovszky, Tamas', 'Jono, Maho', 'Yamanouchi, Kaoru'],
+    ],
+    [
+      'the same with a surname of two words',
+      'Abad, Zahra Shakeri, Del Ser, Javier, Topol, Eric J.',
+      ['Abad, Zahra Shakeri', 'Del Ser, Javier', 'Topol, Eric J.'],
+    ],
+    [
+      'full names, two of them of one word',
+      'Platão, Ana Silva, Bruno Costa, Sócrates',
+      ['Platão', 'Ana Silva', 'Bruno Costa', 'Sócrates'],
+    ],
+    ['full names after an empty one', ', Ana Silva', ['Ana Silva']],
     ['an odd list, which cannot be pairs', 'Ana Silva, B, Carla Mendes', ['Ana Silva', 'B', 'Carla Mendes']],
     ['one name', 'Instituto Estadual de Meteorologia', ['Instituto Estadual de Meteorologia']],
     ['empty entries and spaces', ' Silva, A.; ; Costa, B. ;', ['Silva, A.', 'Costa, B.']],
@@ -23,6 +46,51 @@ describe('splitAuthorNames', () => {
     ['null', null, []],
   ])('splits %s', (_label, raw, expected) => {
     expect(splitAuthorNames(raw)).toEqual(expected);
+  });
+});
+
+describe('joinAuthorNames', () => {
+  it.each([
+    ['full names with commas', ['Ana Silva', 'Bruno Costa'], 'Ana Silva, Bruno Costa'],
+    ['with semicolons when a name has a comma', ['Wei, Jason', 'Denny Zhou'], 'Wei, Jason; Denny Zhou'],
+    ['nothing', [], ''],
+  ])('joins %s', (_label, names, column) => {
+    expect(joinAuthorNames(names)).toBe(column);
+    expect(splitAuthorNames(column)).toEqual(names);
+  });
+});
+
+describe('articleAuthorNames', () => {
+  const oneAuthor = JSON.stringify({ author: [{ family: 'Dall Pozzo, Bryan Rafael' }] });
+
+  it('keeps whole a name the text alone cannot tell from two (Arca 467)', () => {
+    expect(splitAuthorNames('Dall Pozzo, Bryan Rafael')).toHaveLength(2);
+    expect(articleAuthorNames({ authors: 'Dall Pozzo, Bryan Rafael', csl_json: oneAuthor })).toEqual([
+      'Dall Pozzo, Bryan Rafael',
+    ]);
+  });
+
+  it('reads given and family names, and literal ones, from a record already parsed', () => {
+    const csl_json = { author: [{ given: 'Wei,', family: 'Jason' }, { literal: 'Denny Zhou' }] };
+
+    expect(articleAuthorNames({ authors: 'Wei, Jason, Denny Zhou', csl_json })).toEqual(['Wei, Jason', 'Denny Zhou']);
+  });
+
+  it('follows the column once it was edited', () => {
+    expect(articleAuthorNames({ authors: 'Lima, C.; Costa, B.', csl_json: oneAuthor })).toEqual([
+      'Lima, C.',
+      'Costa, B.',
+    ]);
+  });
+
+  it.each([
+    ['no record', undefined],
+    ['an empty record', '{}'],
+    ['a malformed record', '{"author":'],
+    ['authors that are not a list', '{"author":"Ana"}'],
+    ['a null record', 'null'],
+  ])('falls back to the column with %s', (_label, csl_json) => {
+    expect(articleAuthorNames({ authors: 'Ana Silva, Bruno Costa', csl_json })).toEqual(['Ana Silva', 'Bruno Costa']);
   });
 });
 

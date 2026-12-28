@@ -3,6 +3,7 @@ import { SEARCH_LIMITS } from '../../../src/utils/searchLimits';
 import { parseArxivFeed, type ArxivEntry } from './atomFeed';
 import { collectPages, rateLimited, withNote, type Page, type PagedResult } from './paginate';
 import { logAndRethrow, type SortBy } from './shared';
+import { joinAuthorNames } from '../../../src/utils/authors';
 
 const ARXIV_URL = 'https://export.arxiv.org/api/query';
 
@@ -90,7 +91,7 @@ export function normalizeArxiv(entry: ArxivEntry): NormalizedArticle {
   return {
     doi,
     title: entry.title,
-    authors: authors.join(', '),
+    authors: joinAuthorNames(authors),
     year,
     abstract: entry.summary || undefined,
     authorKeywords: entry.primaryCategory,
